@@ -1,0 +1,35 @@
+# waypost-ui contract (schema_version "1") — https://github.com/Farzin312/waypost-ui
+# Deterministic UI policy for this repo. Nothing here mandates a palette, layout, or
+# component library: raw colors are only checked outside tokens.sources and art_slots.
+#   art_slots: path globs, directories, or component names where bespoke visuals stay 100% free.
+#   shells:    files that own top-level <header>/<nav> chrome; page routes must not re-create it.
+#   budgets:   runtime census limits used by `waypost-ui probe`.
+schema_version: "1"
+framework: nextjs
+tokens:
+  sources:
+    - src/styles/tokens.css
+  dtcg_sources: []
+  css_output: ""
+art_slots: []
+shells:
+  - id: root-layout
+    file: src/app/layout.tsx
+    routes:
+      - /**
+    owns_heading: false
+budgets:
+  max_rendered_colors: 32
+  max_font_sizes: 10
+  max_radii: 8
+  min_touch_target_px: 44
+  min_desktop_target_px: 24
+  max_dom_nodes: 2500
+  max_transfer_kb: 600
+routes:
+  - path: /
+    shell: root-layout
+    viewports:
+      - 1440x900
+      - 390x844
+baseline: .waypost-ui.baseline.json

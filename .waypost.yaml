@@ -1,0 +1,98 @@
+# Waypost v1 repository contract. See https://github.com/Farzin312/waypost
+schema_version: "1"
+name: 2026-12-09-idea-branch-product-and-technical-eaea7fc9
+extends: builtin:app-ui@1.2.0
+policy:
+    trust_paths:
+        - .agents
+        - .agents/**
+        - .claude
+        - .claude/**
+        - ui/contract.v1.yaml
+        - '**/ui/contract.v1.yaml'
+        - .waypost-ui.baseline.json
+        - '**/.waypost-ui.baseline.json'
+boundaries:
+    enabled: true
+    mode: enforce
+    no_cycles: true
+    enforce_declared_deps: true
+components:
+    - id: idea-branch
+      root: .
+      kind: package
+      language: typescript
+      description: idea-branch
+      paths:
+        - '**'
+checks:
+    - id: ts-typecheck
+      command: npm run typecheck
+      paths:
+        - '**/*.ts'
+        - '**/*.tsx'
+        - '**/*.mts'
+        - '**/*.cts'
+        - tsconfig*.json
+        - package.json
+      required: true
+      timeout_seconds: 180
+      requires_bin: npm
+    - id: ts-test
+      command: npm test
+      paths:
+        - '**/*.ts'
+        - '**/*.tsx'
+        - '**/*.mts'
+        - '**/*.cts'
+        - tsconfig*.json
+        - package.json
+        - '**/*.js'
+        - '**/*.jsx'
+        - '**/*.mjs'
+        - '**/*.cjs'
+      required: true
+      timeout_seconds: 300
+      requires_bin: npm
+    - id: lint
+      command: npm run lint
+      paths:
+        - '**/*.ts'
+        - '**/*.tsx'
+        - '**/*.mts'
+        - '**/*.cts'
+        - tsconfig*.json
+        - package.json
+        - '**/*.js'
+        - '**/*.jsx'
+        - '**/*.mjs'
+        - '**/*.cjs'
+      required: false
+      timeout_seconds: 180
+      requires_bin: npm
+    - id: ui-static
+      command: waypost-ui static --dir . --contract ui/contract.v1.yaml
+      paths:
+        - '**/*.css'
+        - '**/*.scss'
+        - '**/*.ts'
+        - '**/*.tsx'
+        - '**/*.js'
+        - '**/*.jsx'
+        - '**/*.vue'
+        - '**/*.svelte'
+        - '**/*.html'
+        - package.json
+        - ui/**
+        - tokens/**
+        - DESIGN.md
+        - .waypost-ui.baseline.json
+      required: true
+      timeout_seconds: 120
+      description: Static UI contract verification
+      requires_bin: waypost-ui
+      report: .waypost/ui-static.findings.json
+agents_policy:
+    mode: enforce
+guard_policy:
+    mode: enforce

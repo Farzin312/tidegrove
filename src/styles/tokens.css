@@ -1,0 +1,8 @@
+/* Placeholder tokens; will be locked during Stage 4 of the Waypost UI loop. */
+:root {
+  --color-bg: #fff9ec;
+  --color-surface: #ffffff;
+  --color-ink: #1e2d24;
+  --color-accent: #2ea44f;
+  --radius-card: 18px;
+}
