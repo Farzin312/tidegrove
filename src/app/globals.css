@@ -13,7 +13,9 @@
 /* ───────────── 1. Paper base ───────────── */
 *, *::before, *::after { box-sizing: border-box; }
 html {
-  background: var(--color-bg);
+  background-color: var(--color-bg);
+  background-image: var(--paper-texture);
+  background-size: 360px 360px;
   scroll-padding-top: calc(var(--header-h) + var(--space-5));
   scroll-padding-bottom: calc(var(--dock-h) + 128px);
   -webkit-text-size-adjust: 100%;
@@ -23,11 +25,15 @@ html:has(dialog.journal-drawer[open]) { overflow: hidden; }
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--color-bg);
+  background-color: var(--color-bg);
+  background-image: var(--paper-texture);
+  background-size: 360px 360px;
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-md);
   line-height: var(--leading-body);
+  font-optical-sizing: auto;
+  font-kerning: normal;
   -webkit-font-smoothing: antialiased;
 }
 h1, h2, h3, h4 {
@@ -164,11 +170,13 @@ img, svg { display: block; }
   .story-btn, .gardener-fab, .wood-stake { transition: none; }
 }
 
-/* ───────────── 4. Provenance (Flat Editorial Grammar) ───────────── */
+/* ───────────── 4. Provenance (Heirloom Archival Bookplate Grammar) ───────────── */
 .provenance-human {
   border: var(--border-soft);
-  border-left: 3px solid var(--color-moss);
-  background: var(--color-surface);
+  border-top: 2px solid var(--color-moss);
+  background-color: var(--color-surface);
+  background-image: var(--paper-texture);
+  background-size: 360px 360px;
 }
 .provenance-ai {
   border: 1.5px dashed var(--color-accent-sky);

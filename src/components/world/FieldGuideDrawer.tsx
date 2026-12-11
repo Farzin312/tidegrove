@@ -35,6 +35,8 @@ export interface FieldGuideDrawerProps {
   onTryAction: (action: NonNullable<TutorialTourStep["tryAction"]>["id"]) => void;
 }
 
+const ROMAN_NUMERALS = ["I", "II", "III", "IV", "V", "VI"] as const;
+
 const WEATHER_ORDER = [
   "golden_sunbreak",
   "sunlit_breeze",
@@ -88,13 +90,17 @@ export function FieldGuideDrawer({
       return (
         <figure className="guide-visual guide-visual--art">
           <img src={s.artSrc} alt={s.artAlt ?? s.title} className="guide-visual__img" />
+          <figcaption className="guide-plate-caption">
+            Plate {ROMAN_NUMERALS[s.stepNumber - 1]} · {s.eyebrow}
+          </figcaption>
         </figure>
       );
     }
 
     if (s.visualKind === "controls") {
       return (
-        <div className="guide-visual guide-visual--diagram" aria-label="Visual keyboard and camera controls">
+        <figure className="guide-visual guide-visual--diagram" aria-label="Visual keyboard and camera controls">
+          <figcaption className="guide-plate-caption">Plate II · Wayfarer Compass &amp; Keys</figcaption>
           <div className="guide-keycluster">
             <div className="guide-wasd">
               <span className="guide-wasd__row"><kbd className="guide-kbd">W</kbd></span>
@@ -103,24 +109,25 @@ export function FieldGuideDrawer({
                 <kbd className="guide-kbd">S</kbd>
                 <kbd className="guide-kbd">D</kbd>
               </span>
-              <span className="guide-visual__caption">Walk or click ground</span>
+              <span className="guide-visual__caption">Walk or click meadow</span>
             </div>
             <div className="guide-keylist">
               <div className="guide-keypair"><kbd className="guide-kbd">Shift</kbd><span>Sprint</span></div>
               <div className="guide-keypair"><kbd className="guide-kbd">Space</kbd><span>Hop</span></div>
               <div className="guide-keypair"><kbd className="guide-kbd">E</kbd><span>Inspect</span></div>
               <div className="guide-keypair"><kbd className="guide-kbd">V</kbd><span>Wave</span></div>
-              <div className="guide-keypair"><kbd className="guide-kbd">R</kbd><span>Reset Cam</span></div>
+              <div className="guide-keypair"><kbd className="guide-kbd">R</kbd><span>Recenter</span></div>
               <div className="guide-keypair"><kbd className="guide-kbd">Drag</kbd><span>Orbit 360°</span></div>
             </div>
           </div>
-        </div>
+        </figure>
       );
     }
 
     if (s.visualKind === "wayfarer") {
       return (
-        <div className="guide-visual guide-visual--diagram" aria-label="Wayfarer progression diagram">
+        <figure className="guide-visual guide-visual--diagram" aria-label="Wayfarer progression diagram">
+          <figcaption className="guide-plate-caption">Plate III · Real-Life Prestige Lineage</figcaption>
           <div className="guide-flow">
             <div className="guide-flow__node">
               <img src="/art/hud-wayfarer.webp" width={36} height={36} alt="" />
@@ -140,13 +147,14 @@ export function FieldGuideDrawer({
               <span>Cloaks, Circlets &amp; Glider</span>
             </div>
           </div>
-        </div>
+        </figure>
       );
     }
 
     if (s.visualKind === "spells") {
       return (
-        <div className="guide-visual guide-visual--diagram" aria-label="Four garden spells">
+        <figure className="guide-visual guide-visual--diagram" aria-label="Four garden spells">
+          <figcaption className="guide-plate-caption">Plate V · The Four Botanical Spells</figcaption>
           <div className="guide-spell-grid">
             {SPELLS.map((sp) => (
               <div key={sp.kind} className="guide-spell-tile">
@@ -155,12 +163,13 @@ export function FieldGuideDrawer({
               </div>
             ))}
           </div>
-        </div>
+        </figure>
       );
     }
 
     return (
-      <div className="guide-visual guide-visual--diagram" aria-label="External AI MCP connection flow">
+      <figure className="guide-visual guide-visual--diagram" aria-label="External AI MCP connection flow">
+        <figcaption className="guide-plate-caption">Plate VI · Visitor Pass &amp; MCP Harbor</figcaption>
         <div className="guide-flow">
           <div className="guide-flow__node">
             <img src="/art/companion-barnaby.webp" width={36} height={36} alt="" />
@@ -180,7 +189,7 @@ export function FieldGuideDrawer({
             <span>Zero-login gentle check-in</span>
           </div>
         </div>
-      </div>
+      </figure>
     );
   };
 
@@ -188,7 +197,7 @@ export function FieldGuideDrawer({
     <JournalDrawer
       open={open}
       onClose={handleClose}
-      eyebrow={tab === "tour" ? `Visual Walkthrough · Step ${step.stepNumber} of ${TUTORIAL_TOUR_STEPS.length}` : "Tidegrove Field Guide"}
+      eyebrow={tab === "tour" ? `Field Folio · Plate ${ROMAN_NUMERALS[step.stepNumber - 1]} of VI` : "Tidegrove Field Almanac"}
       title={tab === "tour" ? step.title : "How to Play & Master Your Sanctuary"}
       lead={<img src="/art/hud-guide.webp" width={38} height={38} alt="" />}
       width={480}
@@ -267,9 +276,12 @@ export function FieldGuideDrawer({
                   type="button"
                   className="guide-progress__step"
                   data-state={idx === stepIdx ? "active" : idx < stepIdx ? "done" : "ahead"}
+                  aria-current={idx === stepIdx ? "step" : undefined}
                   aria-label={`Jump to step ${s.stepNumber}: ${s.title}`}
                   onClick={() => setStepIdx(idx)}
-                />
+                >
+                  {ROMAN_NUMERALS[idx]}
+                </button>
               ))}
             </div>
 
@@ -278,10 +290,13 @@ export function FieldGuideDrawer({
             <p className="guide-summary">{step.summary}</p>
 
             <ul className="guide-highlights">
-              {step.highlights.map((item) => (
+              {step.highlights.map((item, idx) => (
                 <li key={item.label} className="guide-highlight">
-                  <strong>{item.label}</strong>
-                  <span>{item.detail}</span>
+                  <span className="guide-highlight__num" aria-hidden="true">0{idx + 1}</span>
+                  <div className="guide-highlight__body">
+                    <strong>{item.label}</strong>
+                    <span>{item.detail}</span>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -322,10 +337,13 @@ export function FieldGuideDrawer({
             <section className="shrine__block">
               <h3 className="shrine__heading">Mouse, Trackpad &amp; Touch</h3>
               <ul className="guide-highlights">
-                {POINTER_CONTROLS.map((p) => (
+                {POINTER_CONTROLS.map((p, idx) => (
                   <li key={p.gesture} className="guide-highlight">
-                    <strong>{p.gesture}</strong>
-                    <span>{p.action}</span>
+                    <span className="guide-highlight__num" aria-hidden="true">0{idx + 1}</span>
+                    <div className="guide-highlight__body">
+                      <strong>{p.gesture}</strong>
+                      <span>{p.action}</span>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -392,12 +410,15 @@ export function FieldGuideDrawer({
             <section className="shrine__block">
               <h3 className="shrine__heading">Six Living Weather Moods</h3>
               <ul className="guide-highlights">
-                {WEATHER_ORDER.map((kind) => {
+                {WEATHER_ORDER.map((kind, idx) => {
                   const w = WEATHER_CATALOG[kind];
                   return (
                     <li key={kind} className="guide-highlight">
-                      <strong>{w.label}</strong>
-                      <span>{w.poeticLine}</span>
+                      <span className="guide-highlight__num" aria-hidden="true">0{idx + 1}</span>
+                      <div className="guide-highlight__body">
+                        <strong>{w.label}</strong>
+                        <span>{w.poeticLine}</span>
+                      </div>
                     </li>
                   );
                 })}

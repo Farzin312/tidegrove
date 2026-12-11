@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Newsreader } from "next/font/google";
 import { GardenShell } from "@/components/shell/GardenShell";
 import "./globals.css";
 
-/* Refined optical editorial serif for titles, islands, and the Tidegrove wordmark. */
+/* Engraved optical display serif for titles, islands, Roman plates, and the Tidegrove wordmark. */
 const fraunces = Fraunces({
   subsets: ["latin"],
   axes: ["SOFT", "WONK", "opsz"],
@@ -11,10 +11,12 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
-/* Crisp architectural sans-serif for controls, navigation, and body prose. */
-const jakarta = Plus_Jakarta_Sans({
+/* Heirloom optical book serif for vintage parchment prose, field journals, tabs, and controls. */
+const newsreader = Newsreader({
   subsets: ["latin"],
-  variable: "--font-jakarta",
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -53,7 +55,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fraunces.variable} ${jakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${fraunces.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <GardenShell>{children}</GardenShell>
