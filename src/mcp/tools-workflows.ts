@@ -490,6 +490,25 @@ export function registerWorkflowTools(
     },
   );
 
+  // 18. get_daily_surfacing (one-call daily life reminder + Drift Spirits + Morning Dew for any external AI agent)
+  server.registerTool(
+    "get_daily_surfacing",
+    {
+      title: "Daily Life Surfacing & Gentle Reminders",
+      description:
+        "Single-call daily check-in for external AI assistants (Claude, Codex, ChatGPT, Siri Shortcuts) so the user never has to open the game UI to stay on track: returns Living Weather, Morning Dew due ideas, active non-private Drift Spirits (real-life friction), 7-day Body Tide, next Learning Atlas path step, and one calm next action.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () => {
+      try {
+        return okTool(wrapUntrustedDataEnvelope(await service.getDailySurfacing(actor)));
+      } catch (e) {
+        return errTool(e);
+      }
+    },
+  );
+
   // Read-only MCP Resources
   server.registerResource(
     "garden-summary",

@@ -1,24 +1,28 @@
 "use client";
 
 /**
- * `/world` — the 3D Living Sanctuary: the Three.js island (SanctuaryCanvas) under a
- * quiet game HUD — wizard status pill, realm pills, context banner, virtual
- * thumbstick and the four-spell deck. Falls back to a 2D clearing without WebGL.
+ * `/world` — Tidegrove Living Archipelago & 3D Sanctuary.
+ * Flat matte smoked-walnut HUD over the handcrafted Three.js island, with live 3D
+ * Wayfarer Character Studio, Multi-Island Sea Chart & Sky-Skiff voyages, real-life
+ * Drift Spirits, Learning Atlas Paths, and zero static speech-bubble clutter.
  */
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MutableRefObject, PointerEvent as ReactPointerEvent } from "react";
+import { buildArchipelago, selectIslandIdeas, type ArchipelagoIsland, type TravelVessel } from "@/contracts/archipelago";
+import type { RealLifeUnlockKey, RealLifeUnlockStatus, WayfarerEmote, WayfarerProfile } from "@/contracts/avatar";
+import { deriveDriftEncounters, type DriftEncounter } from "@/contracts/encounters";
 import type { GardenerTurnResponse, WateringResult } from "@/contracts/garden-economy";
 import type { IdeaSummaryView } from "@/contracts/types";
 import { DEFAULT_SANCTUARY_SETTINGS, type HabitSystemRecord, type LearningNodeRecord, type LifeQuestRecord, type SanctuarySettings } from "@/contracts/quests";
 import type { TrajectoryBaseline } from "@/contracts/trajectory";
 import { VITALITY_META, type LifeSanctuaryState } from "@/contracts/vitality";
 import { GARDEN_REALMS, WEATHER_CATALOG, type GardenRealmId, type ResolvedWeather, type WeatherMood } from "@/contracts/weather";
-import { CompanionAvatar, GardenGlyph, PlantSprite, STAGE_LABELS } from "@/components/art/GardenSprites";
+import { CompanionAvatar, GardenGlyph, PlantSprite } from "@/components/art/GardenSprites";
 import { GARDEN_REFRESH_EVENT, emitGardenRefresh, useGardenShell } from "@/components/shell/GardenShell";
-import { StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives";
-import { CrossroadsDrawer, PlantInspectorDrawer, SowSeedDrawer, VitalityShrineDrawer, isPrivateIdea, provenanceLabel, sanctuaryApi, type CrossroadsResolved, type VitalityLogged } from "./SanctuaryModals";
+import { ArchipelagoDrawer } from "./ArchipelagoDrawer";
+import { CharacterStudioDrawer } from "./CharacterStudioDrawer";
+import { REALM_SHORT_LABELS, SPELLS, SanctuarySelectionPlate, VirtualThumbstick, keepCanvasFocus } from "./SanctuaryHudParts";
+import { CrossroadsDrawer, PlantInspectorDrawer, SowSeedDrawer, VitalityShrineDrawer, isPrivateIdea, sanctuaryApi, type CrossroadsResolved, type VitalityLogged } from "./SanctuaryModals";
 import { QuestsAndSettingsDrawer } from "./SanctuaryQuestsModal";
 import { TrajectoryAndWeatherDrawer } from "./TrajectoryAndWeatherDrawer";
 import { SANCTUARY_STATIONS, computeGardenerRank, type ActiveSpellCast, type HotkeySpellKind, type SanctuaryCanvasProps, type SanctuaryProximity, type SanctuarySceneCallbacks, type SanctuaryStationInfo, type SanctuaryTeleportTarget, type SpellKind } from "./world-types";
@@ -29,83 +33,21 @@ const SanctuaryCanvas = dynamic<SanctuaryCanvasProps>(() => import("./SanctuaryC
   loading: () => <div className="sanctuary-loading" role="status">Raising the island…</div>,
 });
 
-/** World-unit radii within which a plant or station counts as "near" the Wayfarer. */
 const NEAR_IDEA = 3.2;
 const NEAR_STATION = 4;
 
 const DEFAULT_WEATHER: ResolvedWeather = { ...WEATHER_CATALOG.sunlit_breeze, reason: "Balanced everyday rhythm across your living terraces." };
 const DEFAULT_BASELINE: TrajectoryBaseline = { currentIdeasCount: 0, currentBloomsCount: 0, currentLearningBuilt: 0, currentRootedHabits: 0, currentVitalityAura: 0.35, activeAimsCount: 0 };
 
-const REALM_SHORT_LABELS: Record<GardenRealmId, string> = {
-  meadow_hearth: "Meadow",
-  sunlit_spring: "Spring",
-  starlight_terrace: "Observatory",
-  wildrose_hedge: "Hedge",
-  lantern_pier: "Pier",
-};
-
-const SPELLS: Array<{ kind: Exclude<SpellKind, "vitality">; label: string; art: string; hint: string }> = [
-  { kind: "water", label: "Water", art: "/art/spell-rain-cloud.webp", hint: "Rain Cloud: water and grow the chosen plant" },
-  { kind: "plant", label: "Plant", art: "/art/spell-sow-seed.webp", hint: "Sow Seed: plant a new thought" },
-  { kind: "branch", label: "Branch", art: "/art/spell-arcane-branch.webp", hint: "Arcane Branch: Pip grows a counter-branch via MCP" },
-  { kind: "storm", label: "Storm", art: "/art/spell-storm-sight.webp", hint: "Storm Sight: Bramble runs a weather pre-mortem via MCP" },
-];
-
 const GARDENER_SPELLS = {
   branch: { companionId: "pip", message: "Create a counterargument branch for this seed", tool: "branch_and_link" },
   storm: { companionId: "bramble", message: "Run a weather pre-mortem on this seed", tool: "manage_goals_and_scenarios" },
 } as const;
 
-type Drawer = "vitality" | "crossroads" | "quests" | "weather" | "trajectory" | "sow" | "inspect" | null;
+type Drawer = "vitality" | "crossroads" | "quests" | "weather" | "trajectory" | "sow" | "inspect" | "character" | "archipelago" | null;
 type SpellTrace = { kind: "branch" | "storm"; tool: string; ok: boolean; summary: string; companionId: "pip" | "bramble"; ideaId: string; ideaTitle: string };
-type Joystick = MutableRefObject<{ x: number; y: number }>;
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-
-/* ───────────── Virtual thumbstick (zero React state while dragging) ───────────── */
-
-function VirtualThumbstick({ joystickRef }: { joystickRef: Joystick }) {
-  const knobRef = useRef<HTMLSpanElement>(null);
-  const center = useRef({ x: 0, y: 0, r: 30 });
-  const move = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const { x, y, r } = center.current;
-    let dx = event.clientX - x;
-    let dy = event.clientY - y;
-    const len = Math.hypot(dx, dy);
-    if (len > r) {
-      dx = (dx / len) * r;
-      dy = (dy / len) * r;
-    }
-    joystickRef.current = { x: dx / r, y: -dy / r };
-    if (knobRef.current) knobRef.current.style.transform = `translate(${dx}px, ${dy}px)`;
-  };
-  const release = (event: ReactPointerEvent<HTMLDivElement>) => {
-    joystickRef.current = { x: 0, y: 0 };
-    delete event.currentTarget.dataset.dragging;
-    if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)";
-  };
-  return (
-    <div
-      className="thumbstick"
-      role="application"
-      aria-label="Movement thumbstick: drag to walk the wizard"
-      onPointerDown={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        center.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, r: (rect.width - 44) / 2 };
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.dataset.dragging = "true";
-        move(event);
-      }}
-      onPointerMove={move}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
-    >
-      <span ref={knobRef} className="thumbstick__knob" aria-hidden="true" />
-    </div>
-  );
-}
 
 /* ───────────── Workspace ───────────── */
 
@@ -117,10 +59,14 @@ export function SanctuaryWorldWorkspace() {
   const [learningNodes, setLearningNodes] = useState<LearningNodeRecord[]>([]);
   const [habits, setHabits] = useState<HabitSystemRecord[]>([]);
   const [settings, setSettings] = useState<SanctuarySettings>(DEFAULT_SANCTUARY_SETTINGS);
+  const [unlocks, setUnlocks] = useState<Record<RealLifeUnlockKey, RealLifeUnlockStatus> | null>(null);
   const [pendingGateCount, setPendingGateCount] = useState(0);
+
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
   const [selectedStation, setSelectedStation] = useState<SanctuaryStationInfo | null>(null);
+  const [selectedEncounter, setSelectedEncounter] = useState<DriftEncounter | null>(null);
   const [near, setNear] = useState<{ idea: IdeaSummaryView | null; station: SanctuaryStationInfo | null }>({ idea: null, station: null });
+
   const [webglFailed, setWebglFailed] = useState(false);
   const [activeSpell, setActiveSpell] = useState<ActiveSpellCast | null>(null);
   const [busySpell, setBusySpell] = useState<SpellKind | null>(null);
@@ -131,6 +77,11 @@ export function SanctuaryWorldWorkspace() {
   const [trajectoryBaseline, setTrajectoryBaseline] = useState<TrajectoryBaseline>(DEFAULT_BASELINE);
   const [activeRealm, setActiveRealm] = useState<GardenRealmId>("meadow_hearth");
   const [teleportTarget, setTeleportTarget] = useState<SanctuaryTeleportTarget | null>(null);
+
+  const [draftWayfarer, setDraftWayfarer] = useState<WayfarerProfile | null>(null);
+  const [activeEmote, setActiveEmote] = useState<{ kind: WayfarerEmote; nonce: number } | null>(null);
+  const [voyage, setVoyage] = useState<{ islandId: string; vessel: TravelVessel; nonce: number } | null>(null);
+
   const joystickRef = useRef({ x: 0, y: 0 });
   const proximityRef = useRef<SanctuaryProximity | null>(null);
   const spellCounter = useRef(0);
@@ -141,7 +92,18 @@ export function SanctuaryWorldWorkspace() {
   const rank = useMemo(() => computeGardenerRank(wallet, ideas.length, lifeState), [wallet, ideas.length, lifeState]);
   const aura = Math.round((lifeState?.vitalityAura ?? 0.35) * 100);
   const choicePending = Boolean(lifeState && !lifeState.dailyChoice.chosenOptionId);
+  const archipelago = useMemo(() => buildArchipelago(settings.customIslands), [settings.customIslands]);
+  const activeIsland = useMemo(
+    () => archipelago.find((i) => i.id === settings.activeIslandId) ?? archipelago[0],
+    [archipelago, settings.activeIslandId],
+  );
+  const islandIdeas = useMemo(() => selectIslandIdeas(activeIsland, ideas).ideas, [activeIsland, ideas]);
   const selectedIdea = ideas.find((idea) => idea.id === selectedIdeaId) ?? null;
+  const liveWayfarer = draftWayfarer ?? settings.wayfarer;
+  const encounters = useMemo(
+    () => deriveDriftEncounters({ ideas, lifeState, learningNodes, habits }),
+    [ideas, lifeState, learningNodes, habits],
+  );
   const masteryCount = useMemo(
     () => learningNodes.filter((n) => n.level === "built" || n.level === "mastered").length,
     [learningNodes],
@@ -153,7 +115,14 @@ export function SanctuaryWorldWorkspace() {
       sanctuaryApi<{ ideas: IdeaSummaryView[] }>("/api/ideas?limit=40"),
       sanctuaryApi<LifeSanctuaryState & { weather?: ResolvedWeather; trajectoryBaseline?: TrajectoryBaseline }>("/api/vitality"),
       sanctuaryApi<{ pendingApprovals?: unknown[] }>("/api/gate"),
-      sanctuaryApi<{ quests: LifeQuestRecord[]; learningNodes?: LearningNodeRecord[]; habits?: HabitSystemRecord[]; settings: SanctuarySettings; weather?: ResolvedWeather }>("/api/quests"),
+      sanctuaryApi<{
+        quests: LifeQuestRecord[];
+        learningNodes?: LearningNodeRecord[];
+        habits?: HabitSystemRecord[];
+        settings: SanctuarySettings;
+        weather?: ResolvedWeather;
+        unlocks?: Record<RealLifeUnlockKey, RealLifeUnlockStatus>;
+      }>("/api/quests"),
     ]);
     if (ideaRes.status === "fulfilled") setIdeas(ideaRes.value.ideas ?? []);
     if (lifeRes.status === "fulfilled") {
@@ -168,6 +137,7 @@ export function SanctuaryWorldWorkspace() {
       if (questRes.value.habits) setHabits(questRes.value.habits);
       if (questRes.value.settings) setSettings(questRes.value.settings);
       if (questRes.value.weather) setWeather(questRes.value.weather);
+      if (questRes.value.unlocks) setUnlocks(questRes.value.unlocks);
     }
   }, []);
 
@@ -190,16 +160,35 @@ export function SanctuaryWorldWorkspace() {
     return () => window.clearTimeout(timer);
   }, [trace]);
 
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !drawer) {
+        setSelectedIdeaId(null);
+        setSelectedStation(null);
+        setSelectedEncounter(null);
+      }
+    };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [drawer]);
+
   /* ── Scene callbacks (stable identity so the canvas never re-initialises) ── */
   const callbacks = useMemo<SanctuarySceneCallbacks>(
     () => ({
       onSelectIdea: (idea) => {
         setSelectedIdeaId(idea?.id ?? null);
         setSelectedStation(null);
+        setSelectedEncounter(null);
       },
       onSelectStation: (station) => {
         setSelectedStation(station);
         setSelectedIdeaId(null);
+        setSelectedEncounter(null);
+      },
+      onSelectEncounter: (encounter) => {
+        setSelectedEncounter(encounter);
+        setSelectedIdeaId(null);
+        setSelectedStation(null);
       },
       onProximityChange: (proximity) => {
         proximityRef.current = proximity;
@@ -210,26 +199,26 @@ export function SanctuaryWorldWorkspace() {
       onWebGLUnavailable: () => setWebglFailed(true),
       onInteractNearest: (target) => interactRef.current(target),
       onHotkeySpell: (kind) => spellRef.current(kind),
-      onRealmChange: (realmId) => {
-        setActiveRealm(realmId);
-        const realm = GARDEN_REALMS.find((r) => r.id === realmId);
-        if (realm) setHint(`${realm.name} — ${realm.gardeningStyle}`);
-      },
+      onRealmChange: (realmId) => setActiveRealm(realmId),
     }),
     [],
   );
 
-  /* ── Spells ── */
+  /* ── Spells & Emotes ── */
   const cast = useCallback((spell: Omit<ActiveSpellCast, "id">) => {
     const next = { ...spell, id: (spellCounter.current += 1) };
     setActiveSpell(next);
     window.setTimeout(() => setActiveSpell((cur) => (cur?.id === next.id ? null : cur)), 4500);
   }, []);
 
+  const triggerEmote = useCallback((kind: WayfarerEmote) => {
+    setActiveEmote({ kind, nonce: (spellCounter.current += 1) });
+  }, []);
+
   const spellTarget = (openOnly: boolean) => {
     const nearIdea = near.idea ? ideas.find((i) => i.id === near.idea?.id) ?? near.idea : null;
     const closestIdea = proximityRef.current?.nearestIdea ? ideas.find((i) => i.id === proximityRef.current?.nearestIdea?.id) ?? proximityRef.current.nearestIdea : null;
-    const fallback = ideas.find((i) => !openOnly || i.state !== "archived") ?? null;
+    const fallback = islandIdeas.find((i) => !openOnly || i.state !== "archived") ?? ideas.find((i) => !openOnly || i.state !== "archived") ?? null;
     const target = selectedIdea ?? nearIdea ?? closestIdea ?? fallback;
     if (!target || (openOnly && target.state === "archived")) return null;
     if (!selectedIdea) setSelectedIdeaId(target.id);
@@ -238,7 +227,7 @@ export function SanctuaryWorldWorkspace() {
 
   const castWater = async (given?: IdeaSummaryView) => {
     const idea = given ?? spellTarget(false);
-    if (!idea) return setHint("Walk near or tap a plant first!");
+    if (!idea) return setHint("Walk near or tap a plant first.");
     if (busySpell) return;
     setBusySpell("water");
     try {
@@ -257,7 +246,7 @@ export function SanctuaryWorldWorkspace() {
 
   const castGardener = async (kind: "branch" | "storm", given?: IdeaSummaryView) => {
     const idea = given ?? spellTarget(true);
-    if (!idea) return setHint("Walk near or tap a plant first!");
+    if (!idea) return setHint("Walk near or tap a plant first.");
     if (busySpell) return;
     const spell = GARDENER_SPELLS[kind];
     setBusySpell(kind);
@@ -302,7 +291,7 @@ export function SanctuaryWorldWorkspace() {
     });
     if (res.settings) setSettings(res.settings);
     if (res.weather) setWeather(res.weather);
-    setHint(mood === "auto" ? "Weather Compass set to Auto (follows your life)" : `Sky shifted to ${WEATHER_CATALOG[mood].label}`);
+    setHint(mood === "auto" ? "Weather Compass follows your real life" : `Sky shifted to ${WEATHER_CATALOG[mood].label}`);
   };
 
   const travelToRealm = (realmId: GardenRealmId) => {
@@ -310,6 +299,26 @@ export function SanctuaryWorldWorkspace() {
     if (!realm) return;
     setActiveRealm(realmId);
     setTeleportTarget({ id: realmId, pos: realm.anchorPos, nonce: (spellCounter.current += 1) });
+  };
+
+  const sailToIsland = (island: ArchipelagoIsland, vessel: TravelVessel, nextSettings?: SanctuarySettings) => {
+    if (nextSettings) setSettings(nextSettings);
+    setSelectedIdeaId(null);
+    setSelectedStation(null);
+    setSelectedEncounter(null);
+    setVoyage({ islandId: island.id, vessel, nonce: (spellCounter.current += 1) });
+    playGardenChime("bloom");
+    setHint(vessel === "cloud_glider" ? `Soaring on Cloud-Glider to ${island.name}` : `Sailing Sky-Skiff to ${island.name}`);
+  };
+
+  const resolveEncounter = (encounter: DriftEncounter) => {
+    setSelectedEncounter(null);
+    if (encounter.resolveDrawer === "inspect" && encounter.targetIdeaId) {
+      setSelectedIdeaId(encounter.targetIdeaId);
+      setDrawer("inspect");
+      return;
+    }
+    setDrawer(encounter.resolveDrawer);
   };
 
   const onPlanted = (idea: IdeaSummaryView) => {
@@ -328,6 +337,7 @@ export function SanctuaryWorldWorkspace() {
     cast({ kind: "vitality", targetIdeaId: null });
     void refreshWallet(state.wallet);
     showRewardToast({ text: `${meta.label} logged — ${auraCue}!`, sunbeams: meta.sunbeams, dewdrops: meta.dewdrops });
+    void loadAll();
   };
 
   const onCrossroads = ({ state, spawnedIdeaId, sunbeams, dewdrops, label }: CrossroadsResolved) => {
@@ -337,76 +347,48 @@ export function SanctuaryWorldWorkspace() {
     emitGardenRefresh({ source: "sanctuary", affectedIdeaIds: spawnedIdeaId ? [spawnedIdeaId] : [] });
   };
 
-  /* ── Context banner ── */
-  const focusStation = selectedStation ?? (selectedIdea ? null : near.station);
-  const focusIdea = selectedIdea ?? (selectedStation ? null : near.idea);
   const clearFocus = () => {
     setSelectedIdeaId(null);
     setSelectedStation(null);
+    setSelectedEncounter(null);
   };
 
-  const stationAction = (station: SanctuaryStationInfo) => {
-    switch (station.kind) {
-      case "vitality":
-        return <StoryButton variant="sun" size="sm" onClick={() => setDrawer("vitality")}>Open Vitality Hearth</StoryButton>;
-      case "choices":
-        return <StoryButton variant="sun" size="sm" onClick={() => setDrawer("crossroads")}>Make Today&apos;s Choice</StoryButton>;
-      case "companion": {
-        const id = station.companionId ?? "bramble";
-        return <StoryButton variant="primary" size="sm" onClick={() => openGardener({ companionId: id })}>Talk to {station.name || "Bramble"} (MCP)</StoryButton>;
-      }
-      case "stall":
-        return <Link className={storyButtonClass({ variant: "sun", size: "sm" })} href={station.routeHref || "/market"}>Visit Seed Stall</Link>;
-      case "gate":
-        return <Link className={storyButtonClass({ variant: "primary", size: "sm" })} href={station.routeHref || "/gate"}>Open Garden Gate{pendingGateCount ? ` · ${pendingGateCount} waiting` : ""}</Link>;
-    }
-  };
-
-  const banner = focusIdea ? (
-    <div className="sanctuary-banner" role="region" aria-label="Nearby plant">
-      <PlantSprite stage={focusIdea.growthStage} isPrivateGreenhouse={isPrivateIdea(focusIdea)} authorship={focusIdea.authorship} size={44} />
-      <div className="sanctuary-banner__text">
-        <p className="sanctuary-banner__title">{focusIdea.title}</p>
-        <p className="sanctuary-banner__meta">
-          <span className="sanctuary-banner__stage">{STAGE_LABELS[focusIdea.growthStage]}</span> {provenanceLabel(focusIdea)}
-        </p>
-      </div>
-      <div className="sanctuary-banner__actions">
-        <StoryButton variant="paper" size="sm" onClick={() => { setSelectedIdeaId(focusIdea.id); setDrawer("inspect"); }}>Journal</StoryButton>
-        <StoryButton variant="water" size="sm" onClick={() => openGardener({ focusedIdeaId: focusIdea.id, focusedIdeaTitle: focusIdea.title })}>Ask MCP</StoryButton>
-      </div>
-      {selectedIdea ? <StoryButton variant="ghost" iconOnly aria-label="Clear selection" onClick={clearFocus}><GardenGlyph name="close" size={18} /></StoryButton> : null}
-    </div>
-  ) : focusStation ? (
-    <div className="sanctuary-banner" role="region" aria-label="Nearby station">
-      {focusStation.companionId ? <CompanionAvatar companionId={focusStation.companionId} size={44} bob={false} /> : <GardenGlyph name={focusStation.kind === "gate" ? "gate" : focusStation.kind === "stall" ? "stall" : "sun"} tone="sun" size={32} />}
-      <div className="sanctuary-banner__text">
-        <p className="sanctuary-banner__title">{focusStation.stationTitle}</p>
-        <p className="sanctuary-banner__meta">{focusStation.name}</p>
-      </div>
-      <div className="sanctuary-banner__actions">{stationAction(focusStation)}</div>
-      {selectedStation ? <StoryButton variant="ghost" iconOnly aria-label="Clear selection" onClick={clearFocus}><GardenGlyph name="close" size={18} /></StoryButton> : null}
-    </div>
-  ) : null;
+  const selectionPlate = (
+    <SanctuarySelectionPlate
+      selectedIdea={selectedIdea}
+      selectedStation={selectedStation}
+      selectedEncounter={selectedEncounter}
+      nearIdea={near.idea}
+      nearStation={near.station}
+      pendingGateCount={pendingGateCount}
+      onInspectIdea={() => setDrawer("inspect")}
+      onAskMcp={(idea) => openGardener({ focusedIdeaId: idea.id, focusedIdeaTitle: idea.title })}
+      onResolveEncounter={resolveEncounter}
+      onOpenDrawer={(next) => setDrawer(next)}
+      onTalkCompanion={(companionId) => openGardener({ companionId })}
+      onInteractNearest={() => interactRef.current({ idea: near.idea, station: near.idea ? null : near.station })}
+      onClear={clearFocus}
+    />
+  );
 
   const directMode = webglFailed || settings.playStyle === "direct_fast";
 
   return (
     <main className="sanctuary-page" data-webgl={directMode ? "fallback" : "live"}>
-      <h1 className="sanctuary-sr-title">Tidegrove Fairy-Tale Living Sanctuary</h1>
+      <h1 className="sanctuary-sr-title">Tidegrove Living Archipelago &amp; Sanctuary</h1>
 
       {directMode ? (
         <section className="sanctuary-clearing" aria-label="Sanctuary clearing (Direct Mode)">
           <p className="sanctuary-clearing__note">
             {webglFailed
-              ? "Your device is resting its 3D lantern, so Tidegrove opens as a sunlit clearing. Every action still works."
-              : "Fast Direct Mode — zero walking needed. Switch back to 3D Fairy-Tale World anytime inside Aims & Mode."}
+              ? "3D lantern resting — Tidegrove opened in fast sunlit clearing mode. Every real-life action works identically."
+              : `Fast Direct Mode on ${activeIsland.name} — switch back to 3D Living Archipelago anytime inside Paths & Aims.`}
           </p>
           <ul className="sanctuary-clearing__stations">
             {SANCTUARY_STATIONS.map((station) => (
               <li key={station.id}>
                 <button type="button" className="sanctuary-tile sanctuary-tile--station" data-kind={station.kind} aria-pressed={selectedStation?.id === station.id} onClick={() => callbacks.onSelectStation(station)}>
-                  {station.companionId ? <CompanionAvatar companionId={station.companionId} size={40} bob={false} /> : <GardenGlyph name={station.kind === "gate" ? "gate" : station.kind === "stall" ? "stall" : "sun"} tone="sun" size={28} />}
+                  {station.companionId ? <CompanionAvatar companionId={station.companionId} size={36} bob={false} /> : <GardenGlyph name={station.kind === "gate" ? "gate" : station.kind === "stall" ? "stall" : "sun"} tone="sun" size={24} />}
                   <span>{station.stationTitle}</span>
                   {station.kind === "choices" && choicePending ? <span className="realm-pill__dot" aria-label="Choice waiting" /> : null}
                 </button>
@@ -414,115 +396,180 @@ export function SanctuaryWorldWorkspace() {
             ))}
           </ul>
           <ul className="sanctuary-clearing__plots">
-            {ideas.map((idea) => (
+            {islandIdeas.map((idea) => (
               <li key={idea.id}>
                 <button type="button" className="sanctuary-tile" aria-pressed={selectedIdeaId === idea.id} onClick={() => callbacks.onSelectIdea(idea)}>
-                  <PlantSprite stage={idea.growthStage} isPrivateGreenhouse={isPrivateIdea(idea)} authorship={idea.authorship} hydratedRecently={idea.hydratedRecently} wateringActive={activeSpell?.kind === "water" && activeSpell.targetIdeaId === idea.id} size={64} />
+                  <PlantSprite stage={idea.growthStage} isPrivateGreenhouse={isPrivateIdea(idea)} authorship={idea.authorship} hydratedRecently={idea.hydratedRecently} wateringActive={activeSpell?.kind === "water" && activeSpell.targetIdeaId === idea.id} size={58} />
                   <span className="sanctuary-tile__title">{idea.title}</span>
                 </button>
               </li>
             ))}
-            {ideas.length === 0 ? <li className="sanctuary-clearing__empty">No plants yet — cast Plant to sow your first seed.</li> : null}
+            {islandIdeas.length === 0 ? <li className="sanctuary-clearing__empty">No plants on this island yet — cast Plant to sow your first seed.</li> : null}
           </ul>
         </section>
       ) : (
         <div className="sanctuary-stage">
-          <SanctuaryCanvas ideas={ideas} wallet={wallet} lifeState={lifeState} selectedIdeaId={selectedIdeaId} pendingGateCount={pendingGateCount} activeSpell={activeSpell} quietMode={quietMode || settings.playStyle === "calm_garden"} joystickRef={joystickRef} callbacks={callbacks} weather={weather} teleportTarget={teleportTarget} masteryCount={masteryCount} />
+          <SanctuaryCanvas
+            ideas={islandIdeas}
+            wallet={wallet}
+            lifeState={lifeState}
+            selectedIdeaId={selectedIdeaId}
+            pendingGateCount={pendingGateCount}
+            activeSpell={activeSpell}
+            quietMode={quietMode || settings.playStyle === "calm_garden"}
+            joystickRef={joystickRef}
+            callbacks={callbacks}
+            weather={weather}
+            teleportTarget={teleportTarget}
+            masteryCount={masteryCount}
+            wayfarer={liveWayfarer}
+            activeEmote={activeEmote}
+            portraitFocus={drawer === "character"}
+            activeIsland={activeIsland}
+            voyage={voyage}
+            encounters={encounters}
+          />
         </div>
       )}
 
       <div className="sanctuary-hud">
         <div className="sanctuary-hud__top">
-          <div className="sanctuary-hud__left">
-            <button type="button" className="wizard-pill" title={`Rank ${rank.rank} · ${rank.title} (${rank.xp} XP). Open Life Attributes`} onClick={() => setDrawer("vitality")}>
-              <span className="wizard-pill__rank">
-                Rank {rank.rank} · <span className="wizard-pill__title">{rank.title}</span>
-              </span>
-              <span className="wizard-pill__xp" aria-hidden="true">
-                <span className="wizard-pill__xp-fill" style={{ width: `${Math.round(rank.progress * 100)}%` }} />
-              </span>
-              <span className="wizard-pill__row">
-                <span className="wizard-pill__pips" aria-hidden="true">
-                  {Array.from({ length: rank.maxPips }, (_, i) => (
-                    <span key={i} className="wizard-pill__pip" data-lit={i < rank.pips || undefined} />
-                  ))}
-                </span>
-                <span className="wizard-pill__aura">Body Tide {aura}%</span>
-              </span>
+          <div className="hud-bar hud-status" aria-label="Current island, weather, and body tide">
+            <button type="button" className="hud-status__btn" title={`${activeIsland.name} — ${activeIsland.subtitle}`} onMouseDown={keepCanvasFocus} onClick={() => setDrawer("archipelago")}>
+              <img src="/art/hud-archipelago.webp" width={20} height={20} alt="" />
+              <span className="hud-status__island">{activeIsland.name}</span>
             </button>
-            <button type="button" className="realm-pill realm-pill--weather" title={`${weather.label}: ${weather.reason}`} onClick={() => setDrawer("weather")}>
-              <img src="/art/weather-compass.webp" width={22} height={22} alt="" />
+            <span className="hud-divider" aria-hidden="true" />
+            <button type="button" className="hud-status__btn hud-status__weather" title={`${weather.label} — ${weather.reason}`} onMouseDown={keepCanvasFocus} onClick={() => setDrawer("weather")}>
+              <img src="/art/weather-compass.webp" width={18} height={18} alt="" />
               <span>{weather.label}</span>
             </button>
+            <span className="hud-divider" aria-hidden="true" />
+            <button type="button" className="hud-status__btn hud-status__tide" title={`Body Tide ${aura}% · ${rank.title}. Open Tidemark Vitality`} onMouseDown={keepCanvasFocus} onClick={() => setDrawer("vitality")}>
+              Tide {aura}%
+            </button>
           </div>
-          <div className="realm-pills">
-            <button type="button" className="realm-pill" onClick={() => setDrawer("quests")}>
-              <GardenGlyph name="meadow" size={18} /> Aims
+
+          <div className="hud-bar hud-actions" role="toolbar" aria-label="Sanctuary tools">
+            <button type="button" className="hud-action" title="Customize Your Wayfarer & View Real-Life Unlocks" onMouseDown={keepCanvasFocus} onClick={() => setDrawer("character")}>
+              <img className="hud-action__icon" src="/art/hud-wayfarer.webp" width={20} height={20} alt="" />
+              <span className="hud-action__label">Wayfarer</span>
             </button>
-            <button type="button" className="realm-pill realm-pill--vitality" onClick={() => setDrawer("vitality")}>
-              <GardenGlyph name="sun" tone="sun" size={18} /> Vitality
+            <button type="button" className="hud-action" title="Living Archipelago Sea Chart, Sky-Skiff Voyages & Drift Spirits" onMouseDown={keepCanvasFocus} onClick={() => setDrawer("archipelago")}>
+              <img className="hud-action__icon" src="/art/hud-archipelago.webp" width={20} height={20} alt="" />
+              <span className="hud-action__label">Islands</span>
+              {encounters.length > 0 ? <span className="hud-action__badge" aria-label={`${encounters.length} active Drift Spirits`}>{encounters.length}</span> : null}
             </button>
-            <button type="button" className="realm-pill" onClick={() => setDrawer("trajectory")}>
-              <GardenGlyph name="cloud" size={18} /> Horizon
+            <button type="button" className="hud-action" title="Learning Atlas Paths, Life Aims & Daily Habits" onMouseDown={keepCanvasFocus} onClick={() => setDrawer("quests")}>
+              <img className="hud-action__icon" src="/art/hud-aims.webp" width={20} height={20} alt="" />
+              <span className="hud-action__label">Paths &amp; Aims</span>
             </button>
-            <button type="button" className="realm-pill" onClick={() => setDrawer("crossroads")}>
-              <GardenGlyph name="sparkle" size={18} /> Crossroads
-              {choicePending ? <span className="realm-pill__dot"><span className="visually-hidden"> — today&apos;s choice is waiting</span></span> : null}
+            <button type="button" className="hud-action" title="Horizon Trajectory Simulator & Weather" onMouseDown={keepCanvasFocus} onClick={() => setDrawer("trajectory")}>
+              <img className="hud-action__icon" src="/art/hud-horizon.webp" width={20} height={20} alt="" />
+              <span className="hud-action__label">Horizon</span>
+            </button>
+            <button type="button" className="hud-action" title="Daily Crossroads" onMouseDown={keepCanvasFocus} onClick={() => setDrawer("crossroads")}>
+              <img className="hud-action__icon" src="/art/hud-crossroads.webp" width={20} height={20} alt="" />
+              <span className="hud-action__label">Crossroads</span>
+              {choicePending ? <span className="hud-action__dot" aria-label="Choice waiting" /> : null}
             </button>
           </div>
         </div>
 
         <div className="sanctuary-hud__center">
-          {!directMode ? (
-            <nav className="realm-travel" aria-label="Travel across garden realms">
-              {GARDEN_REALMS.map((realm) => (
-                <button
-                  key={realm.id}
-                  type="button"
-                  className="realm-travel__btn"
-                  aria-pressed={activeRealm === realm.id}
-                  title={`${realm.name} — ${realm.gardeningStyle}`}
-                  onClick={() => travelToRealm(realm.id)}
-                >
-                  {REALM_SHORT_LABELS[realm.id]}
-                </button>
-              ))}
-            </nav>
-          ) : null}
           {hint ? <p className="spell-hint" role="status">{hint}</p> : null}
           {trace ? (
             <div className="spell-trace" role="status" data-ok={trace.ok ? "true" : "false"}>
-              <CompanionAvatar companionId={trace.companionId} size={36} bob={false} />
+              <CompanionAvatar companionId={trace.companionId} size={34} bob={false} />
               <div className="spell-trace__text">
                 <code className="spell-trace__tool">mcp://{trace.tool}</code>
                 <p className="spell-trace__summary">{trace.summary}</p>
               </div>
               <div className="spell-trace__actions">
-                <StoryButton variant="paper" size="sm" onClick={() => openGardener({ companionId: trace.companionId, focusedIdeaId: trace.ideaId, focusedIdeaTitle: trace.ideaTitle })}>Open Full MCP Trace</StoryButton>
-                <StoryButton variant="ghost" iconOnly aria-label="Dismiss spell trace" onClick={() => setTrace(null)}><GardenGlyph name="close" size={18} /></StoryButton>
+                <button type="button" className="hud-btn hud-btn--primary" onMouseDown={keepCanvasFocus} onClick={() => openGardener({ companionId: trace.companionId, focusedIdeaId: trace.ideaId, focusedIdeaTitle: trace.ideaTitle })}>Inspect Trace</button>
+                <button type="button" className="hud-btn hud-btn--close" aria-label="Dismiss spell trace" onMouseDown={keepCanvasFocus} onClick={() => setTrace(null)}><GardenGlyph name="close" size={16} /></button>
               </div>
             </div>
           ) : null}
-          {banner}
+          {selectionPlate}
         </div>
 
         <div className="sanctuary-hud__bottom">
           {directMode ? <span /> : (
             <div className="sanctuary-move">
               <VirtualThumbstick joystickRef={joystickRef} />
-              <span className="sanctuary-move__hint" aria-hidden="true">WASD Move · Shift Glide · Space Hop · Drag Orbit · E Tend · 1–4 Cast</span>
+              <span className="sanctuary-move__hint" aria-hidden="true">WASD · Shift · Space · E · V Wave · R Reset · Drag</span>
             </div>
           )}
-          <nav className="spell-deck" aria-label="Spell deck">
-            {SPELLS.map((spell) => (
-              <button key={spell.kind} type="button" className="spell-card" data-spell={spell.kind} title={spell.hint} aria-label={`${spell.label} spell — ${spell.hint}`} aria-busy={busySpell === spell.kind || undefined} disabled={Boolean(busySpell) && busySpell !== spell.kind} onClick={() => onSpell(spell.kind)}>
-                <img className="spell-card__art" src={spell.art} width={40} height={40} alt="" draggable={false} />
-                <span className="spell-card__label">{spell.label}</span>
-              </button>
-            ))}
-          </nav>
+          <div className="sanctuary-dock">
+            {!directMode ? (
+              <>
+                <nav className="realm-travel" aria-label="Travel across island realms">
+                  {GARDEN_REALMS.map((realm) => (
+                    <button
+                      key={realm.id}
+                      type="button"
+                      className="realm-travel__btn"
+                      aria-pressed={activeRealm === realm.id}
+                      title={`${realm.name} — ${realm.gardeningStyle}`}
+                      onMouseDown={keepCanvasFocus}
+                      onClick={() => travelToRealm(realm.id)}
+                    >
+                      {REALM_SHORT_LABELS[realm.id]}
+                    </button>
+                  ))}
+                </nav>
+                <span className="hud-divider" aria-hidden="true" />
+              </>
+            ) : null}
+            <nav className="spell-deck" aria-label="Garden actions">
+              {SPELLS.map((spell) => (
+                <button
+                  key={spell.kind}
+                  type="button"
+                  className="spell-card"
+                  data-spell={spell.kind}
+                  title={spell.hint}
+                  aria-label={`${spell.label} — ${spell.hint}`}
+                  aria-busy={busySpell === spell.kind || undefined}
+                  disabled={Boolean(busySpell) && busySpell !== spell.kind}
+                  onMouseDown={keepCanvasFocus}
+                  onClick={() => onSpell(spell.kind)}
+                >
+                  <span className="spell-card__key" aria-hidden="true">{spell.keyHint}</span>
+                  <img className="spell-card__art" src={spell.art} width={32} height={32} alt="" draggable={false} />
+                  <span className="spell-card__label">{spell.label}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
         </div>
       </div>
+
+      <CharacterStudioDrawer
+        open={drawer === "character"}
+        onClose={() => setDrawer(null)}
+        profile={settings.wayfarer}
+        unlocks={unlocks}
+        onDraftChange={setDraftWayfarer}
+        onSaved={(next) => {
+          setSettings(next);
+          showRewardToast("Wayfarer updated across your Archipelago.");
+        }}
+        onEmote={triggerEmote}
+      />
+
+      <ArchipelagoDrawer
+        open={drawer === "archipelago"}
+        onClose={() => setDrawer(null)}
+        settings={settings}
+        ideas={ideas}
+        encounters={encounters}
+        unlocks={unlocks}
+        onSailToIsland={sailToIsland}
+        onSettingsUpdated={setSettings}
+        onResolveEncounter={resolveEncounter}
+      />
 
       <VitalityShrineDrawer open={drawer === "vitality"} onClose={() => setDrawer(null)} lifeState={lifeState} onLogged={onVitalityLogged} onStateChange={setLifeState} />
       <CrossroadsDrawer open={drawer === "crossroads"} onClose={() => setDrawer(null)} lifeState={lifeState} onResolved={onCrossroads} />
@@ -538,22 +585,25 @@ export function SanctuaryWorldWorkspace() {
           if (nextWallet) void refreshWallet(nextWallet);
           cast({ kind: "vitality", targetIdeaId: null, leveledUp: Boolean(leveledUpTitle) });
           showRewardToast({ text: leveledUpTitle ? `Life Aim leveled up: ${leveledUpTitle}!` : "Life Aim progress logged!", sunbeams: leveledUpTitle ? 35 : 15, dewdrops: leveledUpTitle ? 20 : 10, levelUp: Boolean(leveledUpTitle) });
+          void loadAll();
         }}
         onLearningChanged={(nextNodes, nextWallet) => {
           setLearningNodes(nextNodes);
           if (nextWallet) void refreshWallet(nextWallet);
           cast({ kind: "vitality", targetIdeaId: null, leveledUp: true });
-          showRewardToast({ text: "Learning Atlas mastery expanded!", sunbeams: 25, dewdrops: 15, levelUp: true });
+          showRewardToast({ text: "Learning Atlas path verified!", sunbeams: 25, dewdrops: 15, levelUp: true });
+          void loadAll();
         }}
         onHabitsChanged={(nextHabits, nextWallet, label) => {
           setHabits(nextHabits);
           if (nextWallet) void refreshWallet(nextWallet);
           cast({ kind: "vitality", targetIdeaId: null });
-          showRewardToast(label ?? "Daily system logged!", { sunbeams: 15, dewdrops: 15 });
+          showRewardToast(label ?? "Daily system logged!");
+          void loadAll();
         }}
         onSettingsChanged={(next) => {
           setSettings(next);
-          showRewardToast(`Switched Sanctuary mode`);
+          showRewardToast("Sanctuary mode updated.");
         }}
       />
       <TrajectoryAndWeatherDrawer

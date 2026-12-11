@@ -20,3 +20,5 @@ data/*.db-wal
 .DS_Store
 *.log
 *.tsbuildinfo
+.vercel
+.env*

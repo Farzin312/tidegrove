@@ -177,6 +177,39 @@ checks:
       description: Static UI contract verification
       requires_bin: waypost-ui
       report: .waypost/ui-static.findings.json
+    - id: visual-standards
+      command: node scripts/check-visual-standards.mjs
+      paths:
+        - '**/*.css'
+        - 'scripts/check-visual-standards.mjs'
+      required: true
+      timeout_seconds: 60
+      description: Flat architectural visual craft & zero-gradient standards gate
+skills:
+    - id: tidegrove-visual-craft
+      source: repo
+      kind: invariant
+      trigger: auto
+      paths:
+          - src/styles/**
+          - src/app/**/*.css
+          - src/components/**/*.css
+          - src/components/shell/**
+          - src/components/ui/**
+    - id: tidegrove-world-controls
+      source: repo
+      kind: invariant
+      trigger: auto
+      paths:
+          - src/components/world/**
+          - src/contracts/avatar.ts
+          - src/contracts/archipelago.ts
+          - src/contracts/encounters.ts
+agents:
+    - id: visual-critic
+      kind: invariant
+      purpose: context-isolation
+      read_only: true
 agents_policy:
     mode: enforce
 guard_policy:

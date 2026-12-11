@@ -1,10 +1,10 @@
-/* The 3D Living Sanctuary (/world): game viewport, HUD, thumbstick, spell deck, 2D clearing and drawers. Tokens only. */
+/* Tidegrove Living Sanctuary (/world) — flat matte smoked-walnut HUD + architectural drawers. Zero gradients, zero comic borders, touch-only thumbstick. Tokens only. */
 
 /* ───────────── 1. Viewport ───────────── */
 .sanctuary-page {
   position: relative; isolation: isolate; overflow: hidden; width: 100%;
   min-height: calc(100dvh - var(--header-h) - var(--dock-h)); height: calc(100dvh - var(--header-h) - var(--dock-h));
-  background: radial-gradient(120% 80% at 50% 0%, var(--color-tint-sky), var(--color-tint-leaf) 60%, var(--color-bg));
+  background: var(--color-bg);
   color: var(--color-ink);
 }
 .sanctuary-stage { position: absolute; inset: 0; z-index: 0; touch-action: none; }
@@ -12,10 +12,10 @@
 .sanctuary-stage > * { width: 100%; height: 100%; }
 .sanctuary-loading {
   display: grid; place-items: center; width: 100%; height: 100%;
-  font-family: var(--font-playful); font-size: var(--text-lg); color: var(--color-ink-soft);
+  font-family: var(--font-display); font-size: var(--text-lg); color: var(--color-ink-soft);
 }
 
-/* ───────────── 2. HUD frame (clicks pass through to the island) ───────────── */
+/* ───────────── 2. Minimalist HUD Frame (clicks pass through to 3D) ───────────── */
 .sanctuary-hud {
   position: absolute; inset: 0; z-index: 2; pointer-events: none;
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto;
@@ -23,305 +23,395 @@
   padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
 }
 .sanctuary-hud button, .sanctuary-hud a, .sanctuary-hud .thumbstick, .sanctuary-hud__center > * { pointer-events: auto; }
-.sanctuary-hud__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.sanctuary-hud__top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); min-width: 0; max-width: 100%; }
 .sanctuary-hud__center {
   display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: var(--space-2);
   min-width: 0; max-width: 100%; min-height: 0; padding-bottom: var(--space-3); pointer-events: none;
 }
 .sanctuary-hud__bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-3); min-width: 0; max-width: 100%; }
 
-/* Shared parchment-and-ink HUD surface: ink on near-opaque parchment keeps text well above 4.5:1. */
-.wizard-pill, .realm-pill, .sanctuary-banner, .spell-trace, .spell-hint, .spell-card, .thumbstick {
-  border: var(--border-ink); background: var(--color-bg-glass); color: var(--color-ink);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+/* Shared flat smoked-walnut glass surface (zero gradients, zero thick comic strokes) */
+.hud-bar, .sanctuary-banner, .spell-trace, .spell-hint, .sanctuary-dock, .sanctuary-proximity {
+  border: 1px solid var(--color-hud-border);
+  background: var(--color-hud-surface);
+  color: var(--color-hud-ink);
+  box-shadow: var(--shadow-hud);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
 
-/* ───────────── 3. Wizard status pill ───────────── */
-.sanctuary-hud__left { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; max-width: min(260px, 100% - 132px); }
-.wizard-pill {
-  display: grid; gap: 5px; min-width: 0; width: 100%; min-height: var(--target-min);
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); box-shadow: var(--shadow-story);
-  font-family: var(--font-playful); text-align: left; cursor: pointer;
-  transition: transform var(--duration-quick) var(--ease-spring), box-shadow var(--duration-quick) ease;
+/* ───────────── 3. Top-Left Island, Atmosphere & Body Tide Bar ───────────── */
+.hud-status {
+  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
+  border-radius: var(--radius-md); overflow: hidden;
 }
-.wizard-pill:hover { transform: translateY(-1px); }
-.wizard-pill:active { transform: translateY(2px); box-shadow: var(--shadow-pressed); }
-.wizard-pill__rank { overflow: hidden; font-size: var(--text-sm); font-weight: 700; line-height: var(--leading-tight); white-space: nowrap; text-overflow: ellipsis; }
-.wizard-pill__title { color: var(--color-accent-plum); }
-.wizard-pill__xp { display: block; height: 6px; overflow: hidden; border: 1px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-surface-sunk); }
-.wizard-pill__xp-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--color-moss), var(--color-marigold)); transition: width var(--duration-calm) var(--ease-soft); }
-.wizard-pill__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.wizard-pill__pips { display: inline-flex; gap: 3px; }
-.wizard-pill__pip { width: 9px; height: 9px; border: 1.5px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-surface); }
-.wizard-pill__pip[data-lit] { background: var(--color-sparkle); box-shadow: 0 0 6px var(--color-glow-warm); }
-.wizard-pill__aura { font-size: var(--text-xs); font-weight: 700; color: var(--color-accent-sun); white-space: nowrap; }
+.hud-status__btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px;
+  padding: 0 var(--space-3); border: 0; background: transparent; color: var(--color-hud-ink);
+  font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: background-color var(--duration-quick) ease;
+}
+.hud-status__btn:hover { background: var(--color-hud-surface-hover); }
+.hud-status__island { font-family: var(--font-display); font-size: var(--text-sm); font-weight: 600; color: var(--color-hud-ink); }
+.hud-status__weather { color: var(--color-hud-muted); font-weight: 600; }
+.hud-status__tide { color: var(--color-hud-gold); font-variant-numeric: tabular-nums; }
+.hud-divider { width: 1px; align-self: stretch; margin: 9px 0; background: var(--color-hud-border); flex-shrink: 0; }
 
-/* ───────────── 4. Realm pills ───────────── */
-.realm-pills { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); flex-shrink: 0; }
-.realm-pill {
-  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--target-min);
-  padding: 0 var(--space-3); border-radius: var(--radius-pill); box-shadow: var(--shadow-pressed);
-  font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 700; cursor: pointer;
-  transition: transform var(--duration-quick) var(--ease-spring);
+/* ───────────── 4. Top-Right Unified Sanctuary Actions Bar ───────────── */
+.hud-actions {
+  display: inline-flex; align-items: center; border-radius: var(--radius-md); overflow: hidden; flex-shrink: 0;
 }
-.realm-pill:hover { transform: translateY(-1px); }
-.realm-pill:active { transform: translateY(1px); }
-.realm-pill--vitality { box-shadow: var(--shadow-pressed), 0 0 14px var(--color-glow-warm); }
-.realm-pill--weather { padding: 0 var(--space-3) 0 var(--space-2); font-size: var(--text-xs); max-width: 100%; }
-.realm-pill--weather span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.realm-travel {
-  display: flex; flex-wrap: nowrap; gap: 4px; max-width: 100%; overflow-x: auto; padding: 3px;
-  border: var(--border-soft); border-radius: var(--radius-pill); background: var(--color-bg-glass);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); scrollbar-width: none;
+.hud-action {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+  padding: 0 11px; border: 0; border-left: 1px solid var(--color-hud-border);
+  background: transparent; color: var(--color-hud-ink); cursor: pointer;
+  font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; white-space: nowrap;
+  transition: background-color var(--duration-quick) ease;
 }
-.realm-travel::-webkit-scrollbar { display: none; }
-.realm-travel__btn {
-  flex-shrink: 0; min-height: 36px; padding: 0 var(--space-3); border: 1.5px solid transparent; border-radius: var(--radius-pill);
-  background: transparent; color: var(--color-ink-soft); font-family: var(--font-playful); font-size: var(--text-xs); font-weight: 700; cursor: pointer;
-  transition: background var(--duration-quick) ease, color var(--duration-quick) ease, border-color var(--duration-quick) ease;
+.hud-action:first-child { border-left: 0; }
+.hud-action:hover { background: var(--color-hud-surface-hover); }
+.hud-action__icon { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+.hud-action__dot, .realm-pill__dot {
+  width: 7px; height: 7px; border-radius: var(--radius-pill); background: var(--color-hud-gold); flex-shrink: 0;
 }
-.realm-travel__btn[aria-pressed="true"] { border-color: var(--color-ink); background: var(--color-tint-leaf); color: var(--color-accent-leaf); }
-@media (max-width: 819px) { .realm-travel__btn { min-height: var(--target-min); } }
-.realm-pill__dot {
-  position: absolute; top: -3px; right: -3px; width: 12px; height: 12px;
-  border: 2px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-clay);
-  animation: sanctuary-pulse 1.8s ease-in-out infinite;
+.hud-action__badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: var(--radius-pill); background: var(--color-hud-gold); color: var(--color-hud-action-ink);
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; line-height: 1;
 }
-.sanctuary-tile .realm-pill__dot { position: static; flex-shrink: 0; }
-@keyframes sanctuary-pulse { 50% { transform: scale(1.25); box-shadow: 0 0 0 4px var(--color-glow-warm); } }
 
-/* ───────────── 5. Context banner, spell trace & hint ───────────── */
+/* ───────────── 5. Whisper Proximity Prompt & Explicit Selection Plate ───────────── */
+.sanctuary-proximity {
+  display: inline-flex; align-items: center; gap: var(--space-2); max-width: min(100%, 420px);
+  padding: 6px 14px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 600;
+  cursor: pointer; transition: background-color var(--duration-quick) ease;
+  animation: sanctuary-rise 180ms var(--ease-soft) both;
+}
+.sanctuary-proximity:hover { background: var(--color-hud-surface-hover); }
+.sanctuary-proximity__key {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px;
+  border: 1px solid var(--color-hud-border-gold); border-radius: 5px;
+  color: var(--color-hud-gold); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700;
+}
+.sanctuary-proximity__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .sanctuary-banner, .spell-trace {
-  display: flex; align-items: center; gap: var(--space-2); width: min(100%, 460px); max-width: 100%; min-width: 0;
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); box-shadow: var(--shadow-story);
-  animation: sanctuary-rise var(--duration-calm) var(--ease-spring) both;
+  display: flex; align-items: center; gap: var(--space-3); width: min(100%, 520px); max-width: 100%; min-width: 0;
+  padding: 10px var(--space-4); border-color: var(--color-hud-border-gold); border-radius: var(--radius-md);
+  animation: sanctuary-rise 200ms var(--ease-soft) both;
 }
 .sanctuary-banner__text, .spell-trace__text { flex: 1 1 0%; min-width: 0; }
 .sanctuary-banner__title {
-  margin: 0; overflow: hidden; font-family: var(--font-display); font-size: var(--text-md); font-weight: 700;
-  line-height: var(--leading-snug); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
+  margin: 0; overflow: hidden; font-family: var(--font-display); font-size: var(--text-md); font-weight: 600;
+  color: var(--color-hud-ink); line-height: var(--leading-snug);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
 }
-.sanctuary-banner__meta { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-ink-soft); }
-.sanctuary-banner__stage { padding: 1px 6px; border-radius: var(--radius-pill); background: var(--color-tint-leaf); color: var(--color-accent-leaf); font-weight: 700; }
-.sanctuary-banner__actions, .spell-trace__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
-.sanctuary-banner .story-btn, .spell-trace .story-btn { min-height: var(--target-min); }
+.sanctuary-banner__meta { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-hud-muted); display: flex; align-items: center; gap: 6px; }
+.sanctuary-banner__stage { color: var(--color-hud-mint); font-weight: 700; }
+.sanctuary-banner__actions, .spell-trace__actions { display: flex; align-items: center; gap: var(--space-2); flex-shrink: 0; }
+
+.hud-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 var(--space-3);
+  border: 1px solid transparent; border-radius: var(--radius-sm); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 700;
+  text-decoration: none; cursor: pointer; white-space: nowrap; transition: opacity var(--duration-quick) ease, background-color var(--duration-quick) ease;
+}
+.hud-btn--primary { background: var(--color-hud-action-bg); color: var(--color-hud-action-ink); }
+.hud-btn--primary:hover { opacity: 0.92; }
+.hud-btn--accent { border-color: var(--color-hud-border); background: var(--color-hud-secondary-bg); color: var(--color-hud-ink); }
+.hud-btn--accent:hover { background: var(--color-hud-surface-hover); }
+.hud-btn--close { min-width: 36px; padding: 0; background: transparent; color: var(--color-hud-muted); }
+.hud-btn--close:hover { background: var(--color-hud-surface-hover); color: var(--color-hud-ink); }
+
 .spell-trace { align-items: flex-start; flex-wrap: wrap; }
 .spell-trace[data-ok="false"] { border-color: var(--color-danger); }
-.spell-trace__tool { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700; color: var(--color-accent-plum); }
+.spell-trace__tool { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: var(--color-hud-gold); }
 .spell-trace__summary {
-  display: -webkit-box; margin: 2px 0 0; overflow: hidden; font-size: var(--text-sm); line-height: var(--leading-snug);
-  -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  display: -webkit-box; margin: 2px 0 0; overflow: hidden; font-size: var(--text-sm); color: var(--color-hud-ink);
+  line-height: var(--leading-snug); -webkit-line-clamp: 3; -webkit-box-orient: vertical;
 }
-.spell-trace__actions { width: 100%; }
+.spell-trace__actions { width: 100%; justify-content: flex-end; }
 .spell-hint {
-  margin: 0; padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); box-shadow: var(--shadow-pressed);
-  font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 700; text-align: center;
-  animation: sanctuary-rise var(--duration-calm) var(--ease-spring) both;
+  margin: 0; padding: 7px var(--space-4); border-radius: var(--radius-pill);
+  font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; text-align: center;
+  animation: sanctuary-rise 180ms var(--ease-soft) both;
 }
-@keyframes sanctuary-rise { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
+@keyframes sanctuary-rise { from { opacity: 0; transform: translateY(6px); } }
 
-/* ───────────── 6. Virtual thumbstick ───────────── */
-.sanctuary-move { position: relative; display: grid; justify-items: center; }
-.thumbstick {
-  position: relative; display: grid; place-items: center; width: 104px; height: 104px;
-  border-radius: var(--radius-pill); box-shadow: inset 0 0 0 6px var(--color-haze), var(--shadow-pressed);
-  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+/* ───────────── 6. Unified Bottom Command Dock (Realms + Spells in One Clean Bar) ───────────── */
+.sanctuary-dock {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+  padding: 5px; border-radius: var(--radius-md);
 }
-.thumbstick[data-dragging] { cursor: grabbing; }
-.thumbstick__knob {
-  width: 44px; height: 44px; border: var(--border-ink); border-radius: var(--radius-pill);
-  background: radial-gradient(circle at 35% 30%, var(--color-sparkle), var(--color-moss) 70%);
-  box-shadow: var(--shadow-pressed); transition: transform var(--duration-calm) var(--ease-spring); will-change: transform;
+.realm-travel {
+  display: flex; align-items: center; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
 }
-.thumbstick[data-dragging] .thumbstick__knob { transition: none; }
+.realm-travel::-webkit-scrollbar { display: none; }
+.realm-travel__btn {
+  flex-shrink: 0; min-height: 38px; padding: 0 10px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--color-hud-muted); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600;
+  cursor: pointer; transition: background-color var(--duration-quick) ease, color var(--duration-quick) ease;
+}
+.realm-travel__btn:hover { background: var(--color-hud-surface-hover); color: var(--color-hud-ink); }
+.realm-travel__btn[aria-pressed="true"] { background: var(--color-hud-surface-active); color: var(--color-hud-mint); }
+
+.spell-deck { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.spell-card {
+  position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 56px; min-height: 52px; padding: 4px 2px; border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--color-hud-ink); cursor: pointer;
+  font-family: var(--font-body); -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duration-quick) ease, border-color var(--duration-quick) ease, transform var(--duration-quick) ease;
+}
+.spell-card__art { width: 30px; height: 30px; object-fit: contain; transition: transform var(--duration-quick) ease; }
+.spell-card__label { font-size: 0.7rem; font-weight: 600; line-height: 1; color: var(--color-hud-ink); }
+.spell-card__key {
+  display: none; position: absolute; top: 3px; right: 4px; font-family: var(--font-mono); font-size: 0.62rem;
+  color: var(--color-hud-muted); line-height: 1;
+}
+.spell-card:hover { background: var(--color-hud-surface-hover); border-color: var(--color-hud-border); }
+.spell-card:hover .spell-card__art { transform: translateY(-2px); }
+.spell-card:active { transform: translateY(1px); }
+.spell-card:disabled { opacity: 0.45; cursor: not-allowed; }
+.spell-card[aria-busy="true"] { border-color: var(--color-hud-border-gold); background: var(--color-hud-surface-active); }
+
+/* ───────────── 7. Movement Controls (Touch-Only Subtle Pad / Single-Line PC Hint) ───────────── */
+.sanctuary-move { position: relative; display: flex; align-items: flex-end; }
+/* NEVER shown on fine-pointer desktops (even in narrow split panes!) — strictly coarse touch devices only */
+.thumbstick { display: none; }
 .sanctuary-move__hint { display: none; }
 
-/* ───────────── 7. Spell deck ───────────── */
-.spell-deck { display: flex; gap: 6px; }
-.spell-card {
-  display: grid; justify-items: center; align-content: center; gap: 1px; width: 54px; min-height: 64px; padding: 4px 2px;
-  border-radius: var(--radius-md); box-shadow: var(--shadow-story); cursor: pointer;
-  font-family: var(--font-playful); -webkit-tap-highlight-color: transparent;
-  transition: transform var(--duration-quick) var(--ease-spring), box-shadow var(--duration-quick) ease, opacity var(--duration-quick) ease;
-}
-.spell-card__art { width: 40px; height: 40px; object-fit: contain; transition: transform var(--duration-calm) var(--ease-spring); }
-.spell-card__label { font-size: var(--text-xs); font-weight: 700; line-height: 1; }
-.spell-card:hover .spell-card__art { transform: scale(1.1) rotate(-6deg); }
-.spell-card:active { transform: translateY(3px); box-shadow: var(--shadow-pressed); }
-.spell-card:disabled { opacity: 0.55; cursor: not-allowed; }
-.spell-card[aria-busy="true"] { background: var(--color-tint-sun); }
-.spell-card[aria-busy="true"] .spell-card__art { animation: sanctuary-channel 0.9s ease-in-out infinite; }
-.spell-card[data-spell="water"] { border-bottom-color: var(--color-dew); }
-.spell-card[data-spell="plant"] { border-bottom-color: var(--color-moss); }
-.spell-card[data-spell="branch"] { border-bottom-color: var(--color-plum); }
-.spell-card[data-spell="storm"] { border-bottom-color: var(--color-accent-frost); }
-@keyframes sanctuary-channel { 50% { transform: scale(1.12) rotate(8deg); } }
-
-/* ───────────── 8. 2D clearing (no-WebGL fallback) ───────────── */
-.sanctuary-clearing {
-  position: absolute; inset: 0; z-index: 0; overflow-y: auto; overscroll-behavior: contain;
-  display: grid; align-content: start; gap: var(--space-4);
-  padding: 132px var(--space-4) 260px;
-}
-.sanctuary-clearing__note { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); text-align: center; }
-.sanctuary-clearing__stations, .sanctuary-clearing__plots { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.sanctuary-clearing__stations { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.sanctuary-clearing__plots { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
-.sanctuary-clearing__empty { grid-column: 1 / -1; padding: var(--space-5); text-align: center; color: var(--color-ink-soft); }
-.sanctuary-tile {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 100%; min-height: var(--target-min); height: 100%;
-  padding: var(--space-2); border: var(--border-ink); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink);
-  box-shadow: var(--shadow-pressed); font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
-}
-.sanctuary-tile--station { flex-direction: row; justify-content: flex-start; text-align: left; background: var(--color-tint-sun); }
-.sanctuary-tile[aria-pressed="true"] { background: var(--color-tint-leaf); box-shadow: var(--shadow-story); transform: translateY(-2px); }
-.sanctuary-tile__title { display: -webkit-box; overflow: hidden; text-align: center; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-
-/* ───────────── 9. Vitality shrine & shared drawer bits ───────────── */
-.sanctum, .crossroads, .sow, .inspector { display: grid; gap: var(--space-4); }
-.sanctum__section { display: grid; gap: var(--space-2); }
-.sanctum__heading { margin: 0; font-family: var(--font-playful); font-size: var(--text-md); }
-.sanctum__aura { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-tint-sun); font-family: var(--font-playful); }
-.sanctum__aura strong { font-size: var(--text-xl); color: var(--color-accent-sun); }
-.sanctum__aura-orb {
-  width: 34px; height: 34px; border: var(--border-ink); border-radius: var(--radius-pill);
-  background: radial-gradient(circle, var(--color-sparkle), var(--color-marigold)); box-shadow: 0 0 calc(6px + var(--aura, 0.3) * 22px) var(--color-glow-warm);
-}
-.sanctum__attrs { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.sanctum__attr { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-2); align-items: center; }
-.sanctum__attr-name { font-weight: 800; }
-.sanctum__attr-cue { grid-column: 1; font-size: var(--text-xs); color: var(--color-ink-soft); }
-.sanctum__attr-value { grid-row: 1 / span 2; grid-column: 2; font-family: var(--font-mono); font-size: var(--text-lg); font-weight: 700; }
-.sanctum__bar { grid-column: 1 / -1; display: block; height: 10px; overflow: hidden; border: 1.5px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-surface-sunk); }
-.sanctum__bar-fill { display: block; height: 100%; background: var(--color-moss); transition: width var(--duration-calm) var(--ease-soft); }
-.sanctum__attr[data-attr="clarity"] .sanctum__bar-fill { background: var(--color-dew); }
-.sanctum__attr[data-attr="craft"] .sanctum__bar-fill { background: var(--color-plum); }
-.sanctum__attr[data-attr="calm"] .sanctum__bar-fill { background: var(--color-accent-frost); }
-.sanctum__rituals { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-2); }
-.sanctum__ritual {
-  display: grid; gap: 2px; min-height: 64px; padding: var(--space-2) var(--space-3); text-align: left;
-  border: var(--border-ink); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink);
-  box-shadow: var(--shadow-pressed); font-family: var(--font-playful); cursor: pointer;
-  transition: transform var(--duration-quick) var(--ease-spring), background-color var(--duration-quick) ease;
-}
-.sanctum__ritual:hover { background: var(--color-tint-sun); transform: translateY(-1px); }
-.sanctum__ritual:active { transform: translateY(1px); }
-.sanctum__ritual:disabled { opacity: 0.6; cursor: wait; }
-.sanctum__ritual-name { font-weight: 700; }
-.sanctum__ritual-reward { font-size: var(--text-xs); color: var(--color-accent-sun); font-weight: 700; }
-.sanctum__ritual-count { font-size: var(--text-xs); color: var(--color-accent-leaf); }
-.sanctum__custom { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.sanctum__custom .sanctum__input { flex: 1 1 140px; }
-.sanctum__custom .sanctum__input--short { flex: 0 1 96px; }
-.sanctum__input {
-  min-width: 0; min-height: var(--target-min); padding: var(--space-2) var(--space-3);
-  border: var(--border-ink); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink);
-  font: inherit; font-size: var(--text-md);
-}
-.sanctum__input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.sanctum__bridge { padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-tint-sky); }
-.sanctum__bridge-url { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
-.sanctum__dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: var(--radius-pill); background: var(--color-ink-soft); }
-.sanctum__dot[data-on="true"] { background: var(--color-moss); box-shadow: 0 0 0 3px var(--color-tint-leaf); }
-.sanctum__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.sanctum__note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint-berry); color: var(--color-danger); font-size: var(--text-sm); }
-.sanctum__empty { margin: 0; color: var(--color-ink-soft); font-size: var(--text-sm); }
-.sanctum__log { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.sanctum__log li { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--space-2); padding-bottom: var(--space-2); border-bottom: var(--border-soft); }
-.sanctum__log-title { font-weight: 700; }
-.sanctum__log-meta { grid-column: 1; font-size: var(--text-xs); color: var(--color-ink-soft); }
-.sanctum__badge { grid-row: 1 / span 2; grid-column: 2; align-self: center; padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--color-tint-leaf); color: var(--color-accent-leaf); font-size: var(--text-xs); font-weight: 800; }
-.sanctum__badge[data-source="mcp"] { background: var(--color-tint-plum); color: var(--color-accent-plum); }
-.sanctum__badge[data-source="tidemark_sync"] { background: var(--color-tint-sky); color: var(--color-accent-sky); }
-
-/* ───────────── 10. Crossroads, Sow Seed & Inspector ───────────── */
-.crossroads__story { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); line-height: var(--leading-snug); }
-.crossroads__options { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.crossroads__option {
-  display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: left;
-  border: var(--border-ink); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink);
-  box-shadow: var(--shadow-story); font: inherit; cursor: pointer;
-  transition: transform var(--duration-quick) var(--ease-spring), background-color var(--duration-quick) ease;
-}
-.crossroads__option:hover { background: var(--color-tint-sun); transform: translateY(-2px); }
-.crossroads__option:active { transform: translateY(2px); box-shadow: var(--shadow-pressed); }
-.crossroads__option:disabled { opacity: 0.6; cursor: wait; }
-.crossroads__label { font-family: var(--font-playful); font-size: var(--text-md); font-weight: 700; }
-.crossroads__whisper { font-size: var(--text-sm); color: var(--color-ink-soft); }
-.crossroads__chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.crossroads__chip { padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--color-tint-sun); color: var(--color-accent-sun); font-size: var(--text-xs); font-weight: 700; }
-.crossroads__chip[data-attr] { background: var(--color-tint-leaf); color: var(--color-accent-leaf); }
-.crossroads__note-label, .sow__label { font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 700; }
-.crossroads__chosen { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); border: var(--border-ink); border-radius: var(--radius-md); background: var(--color-tint-sun); }
-.crossroads__chosen-title { margin: 0; font-family: var(--font-playful); font-weight: 700; }
-.crossroads__chosen-body { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
-.sow { gap: var(--space-2); }
-.sow__text { resize: vertical; min-height: 112px; }
-.sow__cloche { display: flex; gap: var(--space-2); align-items: flex-start; min-height: var(--target-min); padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-mist); font-size: var(--text-sm); cursor: pointer; }
-.sow__cloche input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-accent-frost); flex-shrink: 0; }
-.inspector__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.inspector__verbatim { margin: 0; padding: var(--space-3) var(--space-4); border-left: 4px solid var(--color-moss); border-radius: var(--radius-sm); background: var(--color-surface-sunk); font-family: var(--font-display); white-space: pre-wrap; overflow-wrap: anywhere; }
-.inspector__tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-accent-frost); font-weight: 700; }
-.inspector__actions, .inspector__links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.inspector__links a { min-height: var(--target-min); }
-
-/* ───────────── 10b. Life Aims & Mode Switcher drawer ───────────── */
-.shrine { display: grid; gap: var(--space-5); }
-.shrine__block { display: grid; gap: var(--space-3); }
-.shrine__heading { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); }
-.shrine__muted { color: var(--color-ink-soft); font-size: var(--text-xs); line-height: var(--leading-snug); }
-.shrine__error { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-tint-berry); color: var(--color-danger); font-size: var(--text-sm); }
-.shrine__rituals { display: grid; gap: var(--space-2); }
-.shrine__choice {
-  display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: left;
-  border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); cursor: pointer;
-}
-.shrine__choice[data-chosen="true"] { border: var(--border-ink); background: var(--color-tint-leaf); box-shadow: var(--shadow-pressed); }
-.shrine__choice-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.shrine__tag { padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--color-surface); border: var(--border-soft); font-family: var(--font-playful); font-size: var(--text-xs); font-weight: 700; color: var(--color-accent-leaf); }
-.shrine__form { display: grid; gap: var(--space-3); padding: var(--space-3); border: 2px dashed var(--color-line); border-radius: var(--radius-md); background: var(--color-bg); }
-.shrine__attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.shrine__field { display: grid; gap: var(--space-1); font-family: var(--font-playful); font-size: var(--text-xs); font-weight: 700; }
-.shrine__quest { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border-ink); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-pressed); }
-.shrine__quest-top { display: flex; align-items: center; gap: var(--space-3); }
-.shrine__quest-meta { display: grid; gap: 4px; flex: 1; min-width: 0; }
-.shrine__bar { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--color-surface-sunk); overflow: hidden; }
-.shrine__bar-fill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-moss); }
-.shrine__quest-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-
-/* ───────────── 11. Phone (≤ 520px): keep the bottom row clear of each other ───────────── */
-@media (max-width: 520px) {
-  .sanctuary-hud { padding-inline: var(--space-3); }
-  .sanctuary-banner { flex-wrap: wrap; }
-  .sanctuary-banner > .story-btn { align-self: flex-start; margin-left: auto; }
-  .sanctuary-banner__actions { order: 3; flex: 1 1 100%; justify-content: stretch; }
-  .sanctuary-banner__actions > * { flex: 1; }
-  .spell-deck { gap: 4px; }
-  .spell-card { width: 52px; }
+@media (hover: none) and (pointer: coarse) {
+  .thumbstick {
+    position: relative; display: grid; place-items: center; width: 92px; height: 92px;
+    border: 1px solid var(--color-hud-border); border-radius: var(--radius-pill);
+    background: var(--color-hud-surface); opacity: 0.72;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+    transition: opacity var(--duration-quick) ease;
+  }
+  .thumbstick[data-dragging] { opacity: 0.96; border-color: var(--color-hud-border-gold); }
+  .thumbstick__knob {
+    width: 34px; height: 34px; border: 1px solid var(--color-hud-border-gold); border-radius: var(--radius-pill);
+    background: var(--color-hud-surface-active); transition: transform var(--duration-quick) ease; will-change: transform;
+  }
+  .thumbstick[data-dragging] .thumbstick__knob { transition: none; }
 }
 
-/* ───────────── 12. Desktop: centered deck, tucked thumbstick, room for the Sproutling FAB ───────────── */
-@media (min-width: 820px) {
-  .sanctuary-page { min-height: calc(100dvh - var(--header-h)); height: calc(100dvh - var(--header-h)); }
-  .sanctuary-hud { padding: var(--space-4) var(--gutter) var(--space-4); }
-  .realm-pills { flex-direction: row; }
-  .sanctuary-hud__bottom { display: grid; grid-template-columns: 1fr auto 1fr; padding-right: 96px; }
-  .sanctuary-hud__bottom > .spell-deck { grid-column: 2; }
-  .spell-deck { gap: var(--space-2); padding: var(--space-2); border: var(--border-soft); border-radius: var(--radius-lg); background: var(--color-haze); pointer-events: auto; }
-  .spell-card { width: 64px; min-height: 76px; }
-  .spell-card__art { width: 48px; height: 48px; }
-  .spell-card__label { font-size: var(--text-sm); }
-}
-@media (min-width: 820px) and (hover: hover) and (pointer: fine) {
-  .thumbstick { display: none; }
+@media (hover: hover) and (pointer: fine) {
   .sanctuary-move__hint {
-    display: inline-block; padding: var(--space-1) var(--space-3); border: var(--border-soft); border-radius: var(--radius-pill);
-    background: var(--color-bg-glass); color: var(--color-ink-soft); font-family: var(--font-mono); font-size: var(--text-xs);
+    display: inline-block; padding: 4px 2px; color: var(--color-hud-ink); white-space: nowrap;
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; opacity: 0.88;
+    text-shadow: 0 1px 4px var(--color-ink);
   }
 }
 
-/* ───────────── 13. Calm motion ───────────── */
-@media (prefers-reduced-motion: reduce) {
-  .realm-pill__dot, .spell-card[aria-busy="true"] .spell-card__art, .sanctuary-banner, .spell-trace, .spell-hint { animation: none; }
+/* ───────────── 8. 2D Clearing (Fast Direct Mode / No-WebGL Fallback) ───────────── */
+.sanctuary-clearing {
+  position: absolute; inset: 0; z-index: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; align-content: start; gap: var(--space-4);
+  padding: 88px var(--space-4) 160px;
 }
-[data-quiet-mode="true"] .realm-pill__dot, [data-quiet-mode="true"] .spell-card[aria-busy="true"] .spell-card__art { animation: none; }
+.sanctuary-clearing__note { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); text-align: center; }
+.sanctuary-clearing__stations, .sanctuary-clearing__plots { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.sanctuary-clearing__stations { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.sanctuary-clearing__plots { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.sanctuary-clearing__empty { grid-column: 1 / -1; padding: var(--space-5); text-align: center; color: var(--color-ink-soft); }
+.sanctuary-tile {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 100%; min-height: var(--target-min); height: 100%;
+  padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+}
+.sanctuary-tile--station { flex-direction: row; justify-content: flex-start; text-align: left; background: var(--color-surface-sunk); }
+.sanctuary-tile[aria-pressed="true"] { border-color: var(--color-accent-leaf); background: var(--color-tint-leaf); }
+.sanctuary-tile__title { display: -webkit-box; overflow: hidden; text-align: center; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+
+/* ───────────── 9. Drawers (Vitality, Crossroads, Sow, Inspector, Aims, Wayfarer Studio, Archipelago) ───────────── */
+.sanctum, .crossroads, .sow, .inspector, .shrine { display: grid; gap: var(--space-4); }
+.sanctum__section, .shrine__block { display: grid; gap: var(--space-3); }
+.sanctum__heading, .shrine__heading { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; color: var(--color-ink); }
+
+/* Vitality Hearth */
+.sanctum__aura {
+  display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4);
+  border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-tint-sun);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; color: var(--color-ink);
+}
+.sanctum__aura-orb {
+  width: 24px; height: 24px; border: var(--border-soft); border-radius: var(--radius-pill);
+  background: var(--color-marigold); flex-shrink: 0;
+}
+.sanctum__aura strong { margin-left: auto; font-size: var(--text-lg); color: var(--color-accent-sun); font-variant-numeric: tabular-nums; }
+.sanctum__attrs { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.sanctum__attr {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px var(--space-2);
+  padding: var(--space-2) var(--space-3); border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-bg);
+}
+.sanctum__attr-name { font-size: var(--text-sm); font-weight: 700; color: var(--color-ink); }
+.sanctum__attr-cue { font-size: var(--text-xs); color: var(--color-ink-soft); justify-self: end; }
+.sanctum__bar, .shrine__bar {
+  grid-column: 1 / 3; display: block; height: 7px; overflow: hidden;
+  border-radius: var(--radius-pill); background: var(--color-surface-sunk);
+}
+.sanctum__bar-fill, .shrine__bar-fill { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-moss); }
+.sanctum__attr[data-attr="clarity"] .sanctum__bar-fill { background: var(--color-dew); }
+.sanctum__attr[data-attr="craft"] .sanctum__bar-fill { background: var(--color-plum); }
+.sanctum__attr[data-attr="calm"] .sanctum__bar-fill { background: var(--color-accent-frost); }
+.sanctum__attr-value { font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-soft); font-variant-numeric: tabular-nums; }
+
+.sanctum__rituals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.sanctum__ritual {
+  display: grid; gap: 2px; min-height: var(--target-min); padding: var(--space-2) var(--space-3); text-align: left;
+  border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink);
+  font-family: var(--font-body); font-size: var(--text-sm); cursor: pointer;
+  transition: background-color var(--duration-quick) ease, border-color var(--duration-quick) ease;
+}
+.sanctum__ritual:hover { background: var(--color-surface-sunk); border-color: var(--color-line-strong); }
+.sanctum__ritual-name { font-weight: 700; }
+.sanctum__ritual-reward { font-size: var(--text-xs); color: var(--color-accent-sun); font-weight: 600; }
+.sanctum__ritual-count { font-family: var(--font-mono); font-size: 0.7rem; color: var(--color-accent-leaf); font-weight: 600; }
+
+.sanctum__custom { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.sanctum__input {
+  flex: 1 1 140px; min-width: 0; min-height: 40px; padding: var(--space-2) var(--space-3);
+  border: var(--border-strong); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink);
+  font-family: var(--font-body); font-size: var(--text-sm); line-height: var(--leading-snug);
+}
+.sanctum__input:focus { outline: none; border-color: var(--color-focus); }
+.sanctum__input--short { flex: 0 1 100px; }
+
+.sanctum__bridge { padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-bg); }
+.sanctum__bridge-url { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-ink-soft); }
+.sanctum__dot { width: 8px; height: 8px; border-radius: var(--radius-pill); background: var(--color-line-strong); flex-shrink: 0; }
+.sanctum__dot[data-on="true"] { background: var(--color-moss); }
+.sanctum__row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+.sanctum__log { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.sanctum__log li {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px var(--space-2); align-items: center;
+  padding: var(--space-2) var(--space-3); border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-surface);
+}
+.sanctum__log-title { font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+.sanctum__log-meta { grid-column: 1; font-size: var(--text-xs); color: var(--color-ink-soft); }
+.sanctum__badge {
+  grid-column: 2; grid-row: 1 / 3; padding: 2px 8px; border-radius: var(--radius-pill);
+  background: var(--color-surface-sunk); color: var(--color-ink-soft); font-size: var(--text-xs); font-weight: 700;
+}
+.sanctum__note { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-tint-berry); color: var(--color-danger); font-size: var(--text-xs); font-weight: 600; }
+.sanctum__empty { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
+
+/* Daily Crossroads */
+.crossroads__story { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); line-height: var(--leading-body); }
+.crossroads__options { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.crossroads__option, .shrine__choice {
+  display: grid; gap: 4px; width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: left;
+  border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink);
+  cursor: pointer; transition: background-color var(--duration-quick) ease, border-color var(--duration-quick) ease;
+}
+.crossroads__option:hover, .shrine__choice:hover { background: var(--color-bg); border-color: var(--color-line-strong); }
+.crossroads__option[data-chosen="true"], .shrine__choice[data-chosen="true"] { border-color: var(--color-moss); background: var(--color-tint-leaf); }
+.shrine__choice:disabled { opacity: 0.58; cursor: not-allowed; }
+.crossroads__label { font-size: var(--text-sm); font-weight: 700; color: var(--color-ink); }
+.crossroads__whisper { font-size: var(--text-xs); color: var(--color-ink-soft); line-height: var(--leading-snug); }
+.crossroads__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.crossroads__chip {
+  padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-surface-sunk);
+  color: var(--color-ink-soft); font-size: 0.72rem; font-weight: 700;
+}
+.crossroads__chosen {
+  display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-accent-leaf); border-radius: var(--radius-sm); background: var(--color-tint-leaf);
+}
+.crossroads__chosen-title { margin: 0; font-weight: 700; color: var(--color-accent-leaf); font-size: var(--text-sm); }
+.crossroads__chosen-body { margin: 2px 0 0; font-size: var(--text-xs); color: var(--color-ink-soft); line-height: var(--leading-snug); }
+.crossroads__note-label, .sow__label { font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-soft); }
+
+/* Sow Seed & Inspector */
+.sow__text { width: 100%; resize: vertical; }
+.sow__cloche { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.sow__cloche input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent-frost); flex-shrink: 0; }
+.inspector__badges { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.inspector__verbatim { margin: 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--color-moss); border-radius: var(--radius-sm); background: var(--color-bg); font-family: var(--font-display); white-space: pre-wrap; overflow-wrap: anywhere; }
+.inspector__tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--color-accent-frost); font-weight: 700; }
+.inspector__actions, .inspector__links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.inspector__links a { min-height: var(--target-min); }
+
+/* Aims, Learning Paths, Character Studio & Archipelago Drawer Primitives */
+.shrine__rituals { display: grid; gap: var(--space-2); }
+.shrine__muted { margin: 0; font-size: var(--text-xs); color: var(--color-ink-soft); line-height: var(--leading-snug); }
+.shrine__choice-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.shrine__tag {
+  padding: 2px 8px; border-radius: var(--radius-pill); background: var(--color-surface-sunk);
+  font-size: 0.72rem; font-weight: 700; color: var(--color-accent-leaf); text-decoration: none; white-space: nowrap;
+}
+.shrine__field { display: grid; gap: 6px; font-size: var(--text-xs); font-weight: 700; color: var(--color-ink-soft); }
+.shrine__error { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-danger); border-radius: var(--radius-sm); background: var(--color-tint-berry); color: var(--color-danger); font-size: var(--text-xs); font-weight: 600; }
+.shrine__form { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-bg); }
+.shrine__attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.shrine__quest { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-surface); }
+.shrine__quest-top { display: flex; align-items: center; gap: var(--space-3); }
+.shrine__quest-meta { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.shrine__quest-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.shrine__path-group { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-bg); }
+
+/* Character Studio & Sea Chart controls */
+.studio-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-bg); }
+.studio-tab {
+  min-height: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--color-ink-soft); font-size: var(--text-xs); font-weight: 700; cursor: pointer;
+}
+.studio-tab[aria-selected="true"] { border-color: var(--color-line-strong); background: var(--color-surface); color: var(--color-ink); }
+.studio-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.studio-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.studio-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-swatch {
+  width: 28px; height: 28px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-pill);
+  cursor: pointer; box-shadow: var(--shadow-card);
+}
+.studio-swatch[aria-pressed="true"] { border-color: var(--color-ink); transform: scale(1.1); }
+.studio-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.studio-chip {
+  min-height: 34px; padding: 0 11px; border: var(--border-soft); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-ink); font-size: var(--text-xs); font-weight: 600; cursor: pointer;
+}
+.studio-chip:hover { background: var(--color-surface-sunk); }
+.studio-chip[aria-pressed="true"] { border-color: var(--color-moss); background: var(--color-tint-leaf); color: var(--color-accent-leaf); }
+.studio-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.studio-dot { width: 10px; height: 10px; border-radius: var(--radius-pill); flex-shrink: 0; border: 1px solid var(--color-line-strong); }
+
+/* ───────────── 10. Phone & Narrow Split (≤ 819px) ───────────── */
+@media (max-width: 819.98px) {
+  .sanctuary-hud { padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
+  .hud-status__weather, .hud-status__tide { display: none; }
+  .hud-action { padding: 0 9px; min-height: 40px; }
+  .hud-action__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sanctuary-banner { flex-wrap: wrap; }
+  .sanctuary-banner .hud-btn--close { align-self: flex-start; margin-left: auto; }
+  .sanctuary-banner__actions { order: 3; flex: 1 1 100%; }
+  .sanctuary-banner__actions .hud-btn { flex: 1; min-height: var(--target-min); }
+  .sanctuary-hud__bottom { flex-direction: column-reverse; align-items: stretch; gap: var(--space-2); }
+  .sanctuary-dock { width: 100%; justify-content: space-between; overflow-x: auto; }
+  .sanctuary-dock .realm-travel { flex: 1; }
+  .spell-card { width: 50px; min-height: 48px; }
+  .studio-grid-2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ───────────── 11. Desktop (≥ 820px) ───────────── */
+@media (min-width: 820px) {
+  .sanctuary-page { min-height: calc(100dvh - var(--header-h)); height: calc(100dvh - var(--header-h)); }
+  .sanctuary-hud { padding: var(--space-3) var(--gutter) var(--space-4); }
+  .sanctuary-hud__bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; }
+  .sanctuary-hud__bottom > .sanctuary-dock { grid-column: 2; justify-self: center; }
+  .spell-card { width: 60px; min-height: 54px; }
+  .spell-card__art { width: 32px; height: 32px; }
+  .spell-card__key { display: inline; }
+}
+
+/* Compact desktop split-pane (820px - 1080px): hide long PC hint text cleanly so zero multi-line wrapping */
+@media (min-width: 820px) and (max-width: 1080px) {
+  .sanctuary-move__hint { display: none; }
+  .hud-action__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ───────────── 12. Calm motion ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  .sanctuary-banner, .spell-trace, .spell-hint, .sanctuary-proximity { animation: none; }
+}
+[data-quiet-mode="true"] .sanctuary-banner, [data-quiet-mode="true"] .spell-trace, [data-quiet-mode="true"] .sanctuary-proximity { animation: none; }

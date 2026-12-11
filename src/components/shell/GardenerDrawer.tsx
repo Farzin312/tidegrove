@@ -74,11 +74,11 @@ function TracePill({ trace }: { trace: GardenerToolTrace }) {
   return (
     <li className="gardener__trace">
       <details className="trace" onToggle={(event) => event.currentTarget.open && event.currentTarget.scrollIntoView({ block: "nearest" })}>
-        <summary className="trace-pill provenance-greenhouse" data-ok={trace.ok ? "true" : "false"}>
+        <summary className="trace-pill" data-ok={trace.ok ? "true" : "false"}>
           <GardenGlyph name={trace.ok ? "check" : "shield"} size={14} />
           mcp://{trace.toolName}
         </summary>
-        <div className="trace__body provenance-greenhouse">
+        <div className="trace__body">
           <span className="trace__label">Sent to the tool</span>
           <pre className="trace__json">{prettyJson(trace.arguments)}</pre>
           <span className="trace__label">{trace.ok ? "Came back" : "Refused"}</span>
@@ -244,19 +244,19 @@ export function GardenerDrawer({ open, onClose, request, quietMode = false, onTu
         ) : null}
 
         {entries.length === 0 ? (
-          <p className="gardener__bubble provenance-ai">
-            <span className="gardener__role">{displayName} says</span>
+          <p className="gardener__bubble">
+            <span className="gardener__role">{displayName}</span>
             {quietMode ? companion.quietTagline : companion.tagline}
           </p>
         ) : (
           <ol className="gardener__log" aria-live="polite">
             {entries.map((entry) => (
               <li key={entry.id} className="gardener__turn">
-                {entry.role === "you" ? <p className="gardener__msg gardener__msg--you provenance-human">{entry.text}</p> : null}
+                {entry.role === "you" ? <p className="gardener__msg gardener__msg--you">{entry.text}</p> : null}
                 {entry.role === "error" ? <p className="gardener__msg gardener__msg--error">{entry.text}</p> : null}
                 {entry.role === "gardener" ? (
                   <>
-                    <p className="gardener__msg gardener__msg--gardener provenance-ai">{richText(entry.text)}</p>
+                    <p className="gardener__msg gardener__msg--gardener">{richText(entry.text)}</p>
                     {entry.traces.length > 0 ? (
                       <ul className="gardener__traces" aria-label="MCP tool calls">
                         {entry.traces.map((trace, i) => (
@@ -276,7 +276,7 @@ export function GardenerDrawer({ open, onClose, request, quietMode = false, onTu
             ))}
             {pending ? (
               <li className="gardener__turn">
-                <p className="gardener__msg gardener__msg--gardener provenance-ai">{displayName} is rummaging through the garden…</p>
+                <p className="gardener__msg gardener__msg--gardener">{displayName} is checking your Sanctuary…</p>
               </li>
             ) : null}
             <li ref={endRef} aria-hidden="true" />

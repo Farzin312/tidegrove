@@ -133,8 +133,8 @@ function LoginFormContent() {
                 className="auth-crest__img"
                 src="/art/tidegrove-emblem.webp"
                 alt="Tidegrove crest — lantern oak rising from gentle waves"
-                width={72}
-                height={72}
+                width={60}
+                height={60}
                 draggable={false}
               />
             </div>
@@ -283,8 +283,8 @@ function LoginFallback() {
                 className="auth-crest__img"
                 src="/art/tidegrove-emblem.webp"
                 alt="Tidegrove crest — lantern oak rising from gentle waves"
-                width={72}
-                height={72}
+                width={60}
+                height={60}
                 draggable={false}
               />
             </div>

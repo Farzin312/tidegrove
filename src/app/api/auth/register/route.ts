@@ -53,6 +53,22 @@ export async function POST(req: Request) {
     const service = await getGardenServiceForUser(result.user.id);
     await service.ensureBootstrapped("typical");
 
+    // Persist starter Wayfarer customization chosen on the starting screen (starter items only — prestige items require real-life proof).
+    const rawWayfarer = body && typeof body === "object" ? (body as Record<string, unknown>).wayfarer : undefined;
+    if (rawWayfarer && typeof rawWayfarer === "object") {
+      const candidate = { ...(rawWayfarer as Record<string, unknown>) };
+      if (candidate.cloakId === "sunbreak_mantle" || candidate.cloakId === "twilight_aurora") {
+        candidate.cloakId = "meadow_sage";
+      }
+      if (candidate.headgear === "starlight_circlet" || candidate.headgear === "wildrose_crown") {
+        candidate.headgear = "blossom";
+      }
+      if (candidate.tool === "astrolabe_staff") {
+        candidate.tool = "lantern_crook";
+      }
+      await service.updateSanctuarySettings({ wayfarer: { ...candidate, customized: true } }).catch(() => {});
+    }
+
     const res = NextResponse.json(
       { user: result.user },
       { status: 201, headers: { "cache-control": "no-store" } },

@@ -2,8 +2,8 @@
 lock_version: "1"
 schema_version: "1"
 resolver_version: "1"
-config_sha256: 27c25609e6db3633c72433f4aacc240011bd1b5a4ccde62aa06d396918f2b101
-policy_digest: 7e48ee2942fb8e7c6b818ac8d279a76edd6a2e7888f5e58297fc1dd490b8a519
+config_sha256: bc023793bb31b029fc2ae1688c72df371119936989c51524b99a046d4bb559f1
+policy_digest: da6c2cf11c37aa43c5fb31169c8b8cfe1c98940d4a4333e4260ed1f9cceaf6dd
 chain:
     - ref: builtin:base@1.2.0
       source: builtin
@@ -21,5 +21,13 @@ skills:
     - id: agents-md-standard
       source: https://agents.md
       version: "1.0"
+      kind: invariant
+      authorized: false
+    - id: tidegrove-visual-craft
+      source: repo
+      kind: invariant
+      authorized: false
+    - id: tidegrove-world-controls
+      source: repo
       kind: invariant
       authorized: false

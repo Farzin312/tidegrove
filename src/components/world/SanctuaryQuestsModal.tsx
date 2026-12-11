@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { GardenWallet } from "@/contracts/garden-economy";
 import type {
@@ -24,10 +24,17 @@ const PILLARS: Array<{ id: QuestPillar; label: string }> = [
 ];
 
 const PLAY_STYLES: Array<{ id: SanctuaryPlayStyle; label: string; desc: string }> = [
-  { id: "wizard_rpg", label: "3D Fairy-Tale Sanctuary", desc: "Walk all 5 living garden realms, cast actions, and watch the sky respond to your life." },
-  { id: "calm_garden", label: "Calm Living Garden", desc: "Soft motion & peaceful tending — gentle atmosphere, zero pressure." },
-  { id: "direct_fast", label: "Fast Direct Mode", desc: "Zero walking required — 1-tap cards for aims, habits & ideas." },
+  { id: "wizard_rpg", label: "3D Living Archipelago", desc: "Walk realms, sail your Sky-Skiff, customize your Wayfarer, and watch the weather mirror real life." },
+  { id: "calm_garden", label: "Calm Living Garden", desc: "Soft motion and peaceful tending — gentle atmosphere, zero pressure." },
+  { id: "direct_fast", label: "Fast Direct Mode", desc: "Zero walking required — immediate cards for aims, Learning Paths, habits, and ideas." },
 ];
+
+const LEVEL_RANK: Record<LearningNodeRecord["level"], number> = {
+  explored: 1,
+  practiced: 2,
+  built: 3,
+  mastered: 4,
+};
 
 export interface QuestsAndSettingsDrawerProps {
   open: boolean;
@@ -61,8 +68,33 @@ export function QuestsAndSettingsDrawer({
   const [startValue, setStartValue] = useState("0");
   const [targetValue, setTargetValue] = useState("10");
   const [stepSize, setStepSize] = useState("1");
+
+  const [addingLearning, setAddingLearning] = useState(false);
+  const [learnDomain, setLearnDomain] = useState("Systems Architecture");
+  const [learnTopic, setLearnTopic] = useState("");
+  const [learnEvidence, setLearnEvidence] = useState("");
+  const [advancingNodeId, setAdvancingNodeId] = useState<string | null>(null);
+  const [evidenceDraft, setEvidenceDraft] = useState("");
+
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const learningPaths = useMemo(() => {
+    const map = new Map<string, LearningNodeRecord[]>();
+    for (const node of learningNodes) {
+      const key = node.domain || "General Path";
+      const list = map.get(key) ?? [];
+      list.push(node);
+      map.set(key, list);
+    }
+    return [...map.entries()].map(([domain, nodes]) => {
+      const builtCount = nodes.filter((n) => n.level === "built" || n.level === "mastered").length;
+      const avgPct = Math.round(
+        (nodes.reduce((sum, n) => sum + LEVEL_RANK[n.level] / 4, 0) / Math.max(1, nodes.length)) * 100,
+      );
+      return { domain, nodes, builtCount, avgPct };
+    });
+  }, [learningNodes]);
 
   const handleLogStep = async (q: LifeQuestRecord, delta?: number) => {
     setError(null);
@@ -104,6 +136,32 @@ export function QuestsAndSettingsDrawer({
     }
   };
 
+  const handleAddLearning = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!learnTopic.trim()) return;
+    setError(null);
+    setBusyId("add_learn");
+    try {
+      const res = await sanctuaryApi<{ nodes: LearningNodeRecord[]; wallet: GardenWallet }>("/api/quests", {
+        action: "add_learning",
+        input: {
+          domain: learnDomain.trim() || "Learning Path",
+          topic: learnTopic.trim(),
+          level: "explored",
+          evidenceNote: learnEvidence.trim(),
+        },
+      });
+      onLearningChanged(res.nodes, res.wallet);
+      setLearnTopic("");
+      setLearnEvidence("");
+      setAddingLearning(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not add learning node.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const changePlayStyle = async (playStyle: SanctuaryPlayStyle) => {
     setError(null);
     setBusyId(`style:${playStyle}`);
@@ -120,14 +178,28 @@ export function QuestsAndSettingsDrawer({
     }
   };
 
-  const advanceLearning = async (node: LearningNodeRecord) => {
+  const advanceLearning = async (node: LearningNodeRecord, suppliedEvidence?: string) => {
+    const needsEvidence = node.level === "practiced" || node.level === "built";
+    const combined = (suppliedEvidence ?? node.evidenceNote ?? "").trim();
+    if (needsEvidence && advancingNodeId !== node.id) {
+      setAdvancingNodeId(node.id);
+      setEvidenceDraft(node.evidenceNote || "");
+      return;
+    }
+    if (needsEvidence && combined.length < 6) {
+      setError("Record what you actually built, shipped, or taught (at least 6 characters) before advancing.");
+      return;
+    }
     setError(null);
     setBusyId(`learn:${node.id}`);
     try {
       const res = await sanctuaryApi<{ nodes: LearningNodeRecord[]; wallet: GardenWallet }>("/api/quests", {
         action: "advance_learning",
         nodeId: node.id,
+        evidenceNote: combined || undefined,
       });
+      setAdvancingNodeId(null);
+      setEvidenceDraft("");
       onLearningChanged(res.nodes, res.wallet);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not advance mastery node.");
@@ -144,7 +216,12 @@ export function QuestsAndSettingsDrawer({
         action: "log_habit",
         input: { habitId: h.id, polarity: h.polarity, pillar: h.pillar, outcome },
       });
-      const label = outcome === "composted" ? `Composted thorn: ${h.title}` : outcome === "noticed" ? `Noticed honestly: ${h.title}` : `Tended habit: ${h.title}`;
+      const label =
+        outcome === "composted"
+          ? `Composted thorn: ${h.title}`
+          : outcome === "noticed"
+            ? `Noticed honestly: ${h.title}`
+            : `Tended habit: ${h.title}`;
       onHabitsChanged(res.habits, res.wallet, label);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not log habit.");
@@ -157,16 +234,16 @@ export function QuestsAndSettingsDrawer({
     <JournalDrawer
       open={open}
       onClose={onClose}
-      title="Life Aims & Sanctuary Mode"
-      eyebrow="Measurable Quests · Manual or MCP"
+      title="Life Aims, Paths & Habits"
+      eyebrow="Measurable Progress · Manual or MCP"
       closeLabel="Close Life Aims"
-      width={480}
+      width={500}
     >
       <div className="shrine">
         {error ? <p className="shrine__error" role="alert">{error}</p> : null}
 
         <section className="shrine__block" aria-label="Changeable play style">
-          <h3 className="shrine__heading">Play Style (Switch Anytime)</h3>
+          <h3 className="shrine__heading">Sanctuary Mode</h3>
           <div className="shrine__rituals">
             {PLAY_STYLES.map((st) => (
               <button
@@ -187,6 +264,90 @@ export function QuestsAndSettingsDrawer({
           </div>
         </section>
 
+        <section className="shrine__block" aria-label="Learning Atlas Paths">
+          <div className="shrine__choice-head">
+            <h3 className="shrine__heading">Learning Atlas Paths ({learningPaths.length})</h3>
+            <div className="shrine__quest-actions">
+              <StoryButton size="sm" variant="paper" onClick={() => setAddingLearning((v) => !v)}>
+                {addingLearning ? "Cancel" : "+ Add Step"}
+              </StoryButton>
+              <a className="shrine__tag" href="https://learning-atlas-kappa.vercel.app" target="_blank" rel="noopener noreferrer">
+                Learning Atlas ↗
+              </a>
+            </div>
+          </div>
+
+          {addingLearning ? (
+            <form className="shrine__form" onSubmit={(e) => void handleAddLearning(e)}>
+              <label className="shrine__field">
+                <span>Learning Path / Domain</span>
+                <input className="sanctum__input" value={learnDomain} onChange={(e) => setLearnDomain(e.target.value)} placeholder="e.g. Systems Architecture, Applied AI" required />
+              </label>
+              <label className="shrine__field">
+                <span>Skill / Milestone Topic</span>
+                <input className="sanctum__input" value={learnTopic} onChange={(e) => setLearnTopic(e.target.value)} placeholder="e.g. PostgreSQL Row-Level Security" required />
+              </label>
+              <label className="shrine__field">
+                <span>Initial Note (optional)</span>
+                <input className="sanctum__input" value={learnEvidence} onChange={(e) => setLearnEvidence(e.target.value)} placeholder="What are you exploring or building?" />
+              </label>
+              <StoryButton type="submit" variant="primary" size="sm" disabled={busyId === "add_learn" || !learnTopic.trim()}>
+                {busyId === "add_learn" ? "Adding…" : "Add to Learning Path"}
+              </StoryButton>
+            </form>
+          ) : null}
+
+          <div className="shrine__rituals">
+            {learningPaths.map((group) => (
+              <div key={group.domain} className="shrine__path-group">
+                <div className="shrine__choice-head">
+                  <strong>{group.domain}</strong>
+                  <span className="shrine__tag">{group.builtCount}/{group.nodes.length} Built · {group.avgPct}%</span>
+                </div>
+                <span className="shrine__bar" aria-hidden="true">
+                  <span className="shrine__bar-fill" style={{ width: `${group.avgPct}%` }} />
+                </span>
+                {group.nodes.map((node) => (
+                  <article key={node.id} className="shrine__quest">
+                    <div className="shrine__choice-head">
+                      <strong>{node.topic}</strong>
+                      <span className="shrine__tag">{node.level}</span>
+                    </div>
+                    <span className="shrine__muted">{node.evidenceNote || "Explored — ship real work to unlock Built."}</span>
+                    {advancingNodeId === node.id ? (
+                      <div className="shrine__form">
+                        <label className="shrine__field">
+                          <span>Real-Life Build Evidence (required to unlock Built/Mastered)</span>
+                          <input
+                            className="sanctum__input"
+                            value={evidenceDraft}
+                            onChange={(e) => setEvidenceDraft(e.target.value)}
+                            placeholder="What did you actually build, ship, or teach?"
+                          />
+                        </label>
+                        <div className="shrine__quest-actions">
+                          <StoryButton size="sm" variant="primary" disabled={busyId === `learn:${node.id}`} onClick={() => void advanceLearning(node, evidenceDraft)}>
+                            Verify &amp; Advance
+                          </StoryButton>
+                          <StoryButton size="sm" variant="paper" onClick={() => setAdvancingNodeId(null)}>
+                            Cancel
+                          </StoryButton>
+                        </div>
+                      </div>
+                    ) : node.level !== "mastered" ? (
+                      <div className="shrine__quest-actions">
+                        <StoryButton size="sm" variant="sun" disabled={busyId === `learn:${node.id}`} onClick={() => void advanceLearning(node)}>
+                          {node.level === "explored" ? "Mark Practiced" : "Log Build Evidence → Advance"}
+                        </StoryButton>
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="shrine__block" aria-label="Your Life Aims and metrics">
           <div className="shrine__choice-head">
             <h3 className="shrine__heading">Things You Aim For ({quests.length})</h3>
@@ -199,34 +360,34 @@ export function QuestsAndSettingsDrawer({
             <form className="shrine__form" onSubmit={(e) => void handleCreate(e)}>
               <label className="shrine__field">
                 <span>What are you aiming for?</span>
-                <input className="soft-field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bench 225 lb, Read 12 Books, Save $10k" required />
+                <input className="sanctum__input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Bench 225 lb, Read 12 Books, Ship V1" required />
               </label>
               <div className="shrine__attrs">
                 <label className="shrine__field">
                   <span>Pillar</span>
-                  <select className="soft-field" value={pillar} onChange={(e) => setPillar(e.target.value as QuestPillar)}>
+                  <select className="sanctum__input" value={pillar} onChange={(e) => setPillar(e.target.value as QuestPillar)}>
                     {PILLARS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                   </select>
                 </label>
                 <label className="shrine__field">
                   <span>Unit</span>
-                  <input className="soft-field" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="lbs, essays, hrs" />
+                  <input className="sanctum__input" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="lbs, essays, hrs" />
                 </label>
                 <label className="shrine__field">
                   <span>Start</span>
-                  <input className="soft-field" type="number" step="any" value={startValue} onChange={(e) => setStartValue(e.target.value)} />
+                  <input className="sanctum__input" type="number" step="any" value={startValue} onChange={(e) => setStartValue(e.target.value)} />
                 </label>
                 <label className="shrine__field">
                   <span>Target</span>
-                  <input className="soft-field" type="number" step="any" value={targetValue} onChange={(e) => setTargetValue(e.target.value)} required />
+                  <input className="sanctum__input" type="number" step="any" value={targetValue} onChange={(e) => setTargetValue(e.target.value)} required />
                 </label>
               </div>
               <label className="shrine__field">
                 <span>1-Tap Step Size</span>
-                <input className="soft-field" type="number" step="any" value={stepSize} onChange={(e) => setStepSize(e.target.value)} />
+                <input className="sanctum__input" type="number" step="any" value={stepSize} onChange={(e) => setStepSize(e.target.value)} />
               </label>
               <StoryButton type="submit" variant="primary" disabled={busyId === "create" || !title.trim()}>
-                {busyId === "create" ? "Planting Aim…" : "Plant Living Aim (+15 Sunbeams)"}
+                {busyId === "create" ? "Planting Aim…" : "Plant Living Aim"}
               </StoryButton>
             </form>
           ) : null}
@@ -237,7 +398,7 @@ export function QuestsAndSettingsDrawer({
               return (
                 <article key={q.id} className="shrine__quest">
                   <div className="shrine__quest-top">
-                    <PlantSprite stage={q.stage} size={46} sway={false} />
+                    <PlantSprite stage={q.stage} size={44} sway={false} />
                     <div className="shrine__quest-meta">
                       <strong>{q.title}</strong>
                       <span className="shrine__muted">
@@ -253,12 +414,12 @@ export function QuestsAndSettingsDrawer({
                       size="sm"
                       variant="primary"
                       disabled={busyId === q.id}
-                      icon={<GardenGlyph name="sparkle" size={16} />}
+                      icon={<GardenGlyph name="sparkle" size={15} />}
                       onClick={() => void handleLogStep(q)}
                     >
                       {busyId === q.id ? "Logging…" : `+${q.stepSize} ${q.unit}`}
                     </StoryButton>
-                    <span className="shrine__muted">or via mcp://manage_life_quests</span>
+                    <span className="shrine__muted">or mcp://manage_life_quests</span>
                   </div>
                 </article>
               );
@@ -267,63 +428,36 @@ export function QuestsAndSettingsDrawer({
         </section>
 
         <section className="shrine__block" aria-label="Good Habits and Bad-Habit Thorns">
-          <h3 className="shrine__heading">Daily Systems: Tending &amp; Composting Thorns</h3>
-          <p className="shrine__muted">Good habits charge your Sanctuary; bad-habit thorns are tracked honestly without shame, and resisting one composts it into +20 Dewdrops.</p>
+          <h3 className="shrine__heading">Daily Systems &amp; Thorn Alchemy</h3>
+          <p className="shrine__muted">Good habits credit roots once per day; private bad-habit thorns are logged honestly without shame, and redirecting one transforms its Briar Imp into wildroses.</p>
           <div className="shrine__rituals">
             {habits.map((h) => (
               <article key={h.id} className="shrine__quest">
                 <div className="shrine__choice-head">
                   <strong>{h.title}</strong>
-                  <span className="shrine__tag">{h.polarity === "thorn" ? "Thorn" : "Habit"}</span>
+                  <span className="shrine__tag">{h.polarity === "thorn" ? "Private Thorn" : "Daily Habit"}</span>
                 </div>
                 <span className="shrine__muted">
                   {h.polarity === "thorn"
-                    ? `Composted ${h.compostedCount}× · Noticed ${h.tendedCount}× · ${h.pillar}`
+                    ? `Composted ${h.compostedCount}× · Noticed ${h.noticedCount}× · ${h.pillar}`
                     : `Tended ${h.tendedCount}× · ${h.pillar}`}
                 </span>
                 <div className="shrine__quest-actions">
                   {h.polarity === "thorn" ? (
                     <>
                       <StoryButton size="sm" variant="water" disabled={busyId === `hab:${h.id}:composted`} onClick={() => void triggerHabit(h, "composted")}>
-                        Compost / Resisted (+20 Dew)
+                        Redirect / Compost
                       </StoryButton>
                       <StoryButton size="sm" variant="paper" disabled={busyId === `hab:${h.id}:noticed`} onClick={() => void triggerHabit(h, "noticed")}>
-                        Log Honestly
+                        Notice Honestly
                       </StoryButton>
                     </>
                   ) : (
                     <StoryButton size="sm" variant="primary" disabled={busyId === `hab:${h.id}:tended`} onClick={() => void triggerHabit(h, "tended")}>
-                      Tend Today (+15 Sun)
+                      Tend Today
                     </StoryButton>
                   )}
                 </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="shrine__block" aria-label="Learning Atlas Mastery Constellation">
-          <div className="shrine__choice-head">
-            <h3 className="shrine__heading">Learning Atlas Expansion</h3>
-            <a className="shrine__tag" href="https://learning-atlas-kappa.vercel.app" target="_blank" rel="noopener noreferrer">
-              Open Learning Atlas ↗
-            </a>
-          </div>
-          <div className="shrine__rituals">
-            {learningNodes.map((node) => (
-              <article key={node.id} className="shrine__quest">
-                <div className="shrine__choice-head">
-                  <strong>{node.topic}</strong>
-                  <span className="shrine__tag">{node.level}</span>
-                </div>
-                <span className="shrine__muted">{node.domain} — {node.evidenceNote || "Connected to Learning Atlas"}</span>
-                {node.level !== "mastered" ? (
-                  <div className="shrine__quest-actions">
-                    <StoryButton size="sm" variant="sun" disabled={busyId === `learn:${node.id}`} onClick={() => void advanceLearning(node)}>
-                      Advance Mastery (+25 Sun)
-                    </StoryButton>
-                  </div>
-                ) : null}
               </article>
             ))}
           </div>

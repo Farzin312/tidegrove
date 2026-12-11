@@ -236,19 +236,39 @@ export class QuestOperations {
 
   async getSanctuarySettings(): Promise<SanctuarySettings> {
     const raw = await this.core.getMeta("sanctuary_settings_json");
+    const parsed = parseJson<Partial<SanctuarySettings>>(raw, {});
     const merged: SanctuarySettings = {
       ...DEFAULT_SANCTUARY_SETTINGS,
-      ...parseJson<Partial<SanctuarySettings>>(raw, {}),
+      ...parsed,
+      wayfarer: {
+        ...DEFAULT_SANCTUARY_SETTINGS.wayfarer,
+        ...(parsed.wayfarer ?? {}),
+      },
+      customIslands: Array.isArray(parsed.customIslands) ? parsed.customIslands : [],
+      activeIslandId: parsed.activeIslandId || "hearth_isle",
+      preferredVessel: parsed.preferredVessel || "sky_skiff",
     };
     return { ...merged, weatherOverride: merged.weatherOverride ?? "auto" };
   }
 
   async updateSanctuarySettings(rawInput: unknown): Promise<SanctuarySettings> {
     const patch = UpdateSanctuarySettingsSchema.parse(rawInput);
-    const definedPatch = Object.fromEntries(
-      Object.entries(patch).filter(([, v]) => v !== undefined),
+    const current = await this.getSanctuarySettings();
+    const { wayfarer: wayfarerPatch, ...rest } = patch;
+    const definedRest = Object.fromEntries(
+      Object.entries(rest).filter(([, v]) => v !== undefined),
     ) as Partial<SanctuarySettings>;
-    const next: SanctuarySettings = { ...(await this.getSanctuarySettings()), ...definedPatch };
+    const nextWayfarer = wayfarerPatch
+      ? {
+          ...current.wayfarer,
+          ...Object.fromEntries(Object.entries(wayfarerPatch).filter(([, v]) => v !== undefined)),
+        }
+      : current.wayfarer;
+    const next: SanctuarySettings = {
+      ...current,
+      ...definedRest,
+      wayfarer: nextWayfarer,
+    };
     await this.core.setMeta("sanctuary_settings_json", JSON.stringify(next));
     return next;
   }

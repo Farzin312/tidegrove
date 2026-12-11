@@ -1,42 +1,49 @@
-/* The Canopy (CanopyWorkspace.tsx). Tokens only, even though the graph is an art slot. */
+/* The Canopy (CanopyWorkspace.tsx). Tokens only, even though the graph is an art slot.
+ * Flat architectural editorial surfaces: paper-step luminance, 1px hairlines, diffused shadows, zero gradients. */
 .canopy { display: grid; gap: var(--space-5); }
 .canopy > * { min-width: 0; }
 /* Keyboard focus never lands underneath the mobile dock or the floating gardener. */
 .canopy :is(button, a, select, input, textarea) { scroll-margin-bottom: calc(var(--dock-h) + var(--space-8) + var(--space-7)); }
 .canopy__head { display: grid; gap: var(--space-1); }
-.canopy__title { font-size: var(--text-3xl); }
+.canopy__title { font-family: var(--font-display); font-size: var(--text-3xl); }
 .canopy__hint { color: var(--color-ink-soft); }
 
 /* ───────────── Toolbar ───────────── */
 .canopy__toolbar {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-5);
-  padding: var(--space-3) var(--space-4); border: var(--border-soft); border-radius: var(--radius-lg); background: var(--color-surface);
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-5); border: var(--border-soft); border-radius: var(--radius-lg); background: var(--color-surface);
+  box-shadow: var(--shadow-card, var(--shadow-soft));
 }
-.canopy-field, .canopy-seg__label { color: var(--color-ink-soft); font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 600; }
+.canopy-field, .canopy-seg__label {
+  color: var(--color-ink-soft); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+}
 .canopy-field { display: grid; gap: var(--space-1); min-width: 0; }
 .canopy-field--center { flex: 1 1 240px; max-width: 420px; }
 .canopy-field :is(select, input, textarea) {
   width: 100%; min-height: var(--target-min); padding: var(--space-2) var(--space-3);
-  border: var(--border-ink); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-ink);
-  font-family: var(--font-body); font-size: var(--text-md); font-weight: 400;
+  border: var(--border-soft); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-ink);
+  font-family: var(--font-body); font-size: var(--text-md); font-weight: 400; letter-spacing: normal; text-transform: none;
+  transition: border-color var(--duration-quick) ease, box-shadow var(--duration-quick) ease;
 }
+.canopy-field :is(select, input, textarea):hover { border-color: var(--color-ink-soft); }
+.canopy-field :is(select, input, textarea):focus-visible { border-color: var(--color-focus); outline: none; box-shadow: 0 0 0 3px var(--color-aura-sky); }
 .canopy-field textarea { min-height: 84px; resize: vertical; line-height: var(--leading-snug); }
 .canopy-seg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); min-width: 0; }
 .canopy-seg__label { flex: 0 0 100%; }
 .canopy-seg button {
   min-width: var(--target-min); min-height: var(--target-min); padding: 0 var(--space-4);
-  border: var(--border-ink); border-radius: var(--radius-pill); background: var(--color-bg); color: var(--color-ink);
-  font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
-  transition: background-color var(--duration-quick) ease;
+  border: var(--border-soft); border-radius: var(--radius-pill); background: var(--color-bg); color: var(--color-ink);
+  font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+  transition: background-color var(--duration-quick) ease, border-color var(--duration-quick) ease;
 }
 .canopy-seg button:hover { background: var(--color-surface-sunk); }
-.canopy-seg button[aria-pressed="true"] { background: var(--color-moss); color: var(--color-surface); }
+.canopy-seg button[aria-pressed="true"] { border-color: var(--color-moss); background: var(--color-moss); color: var(--color-surface); }
 
 /* ───────────── Living tree canvas ───────────── */
 .canopy__canvas {
   position: relative; height: clamp(440px, 66dvh, 760px); overflow: hidden;
-  border: var(--border-ink); border-radius: var(--radius-xl); box-shadow: var(--shadow-story);
-  background: radial-gradient(90% 60% at 50% 112%, var(--color-tint-leaf), transparent 74%), var(--color-surface);
+  border: var(--border-soft); border-radius: var(--radius-lg); box-shadow: var(--shadow-card, var(--shadow-soft));
+  background: var(--color-surface);
 }
 .canopy__canvas .react-flow { background: transparent; font-family: var(--font-body); }
 .canopy__canvas .react-flow__pane { cursor: grab; }
@@ -47,37 +54,37 @@
 }
 
 /* Vines: the dash pattern differs per relation, so colour is never the only cue. */
-.canopy__canvas .react-flow__edge-path { stroke-width: 3; stroke-linecap: round; }
+.canopy__canvas .react-flow__edge-path { stroke-width: 2.25; stroke-linecap: round; }
 .canopy__canvas .react-flow__edge.animated .react-flow__edge-path { stroke-dasharray: 7 3; animation-duration: 1.8s; }
 .canopy__canvas .vine--contradicts.animated .react-flow__edge-path { stroke-dasharray: 2 8; }
 .canopy__canvas .vine--relates_to.animated .react-flow__edge-path { stroke-dasharray: 1 4; }
 .vine-pill {
-  position: absolute; width: max-content; max-width: 112px; padding: 3px var(--space-2); border: 2px solid var(--vine); border-radius: var(--radius-sm);
+  position: absolute; width: max-content; max-width: 112px; padding: 3px var(--space-2); border: 1px solid var(--vine); border-radius: var(--radius-sm);
   background: var(--vine-wash); color: var(--color-ink); font-size: var(--text-xs); line-height: 1.25; text-align: center;
   pointer-events: all;
 }
-.vine-pill[data-suggested] { border-style: dashed; }
-.vine-pill strong { display: block; color: var(--vine); font-family: var(--font-playful); }
+.vine-pill[data-suggested] { border: 1.5px dashed var(--color-accent-sky); }
+.vine-pill strong { display: block; color: var(--vine); font-family: var(--font-body); font-weight: 700; }
 
 /* Seeds: sprite + stake inside the provenance frame (the .provenance-* classes draw the border). */
 .seed-node { position: relative; width: 172px; height: 150px; }
-/* The sunlit heart: the centre idea sits in a warm pool of light on a crisp ink shadow. */
+/* The sunlit heart: the centre idea sits on a flat sun-tint halo with a diffused shadow. */
 .seed-node[data-center]::before {
-  content: ""; position: absolute; inset: -120px; z-index: -1; border-radius: var(--radius-pill);
-  background: radial-gradient(closest-side, var(--color-glow-warm), var(--color-tint-sun) 55%, transparent); pointer-events: none;
+  content: ""; position: absolute; inset: calc(-1 * var(--space-4)); z-index: -1; border-radius: var(--radius-xl);
+  background: var(--color-tint-sun); pointer-events: none;
 }
-.seed-node[data-center] .seed-node__plot { box-shadow: var(--shadow-story); }
+.seed-node[data-center] .seed-node__plot { box-shadow: var(--shadow-elevated, var(--shadow-soft)); }
 .seed-node__plot {
   display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: end; gap: var(--space-1);
   width: 100%; height: 100%; padding: var(--space-2); border-radius: var(--radius-lg); color: var(--color-ink); cursor: pointer;
   pointer-events: all; /* React Flow switches non-draggable nodes off; the plot itself stays a real button. */
-  transition: transform var(--duration-quick) var(--ease-spring);
+  transition: transform var(--duration-quick) var(--ease-soft);
 }
-.seed-node__plot:hover { transform: translateY(-4px); }
+.seed-node__plot:hover { transform: translateY(-3px); }
 .seed-node__plot .wood-stake { min-height: 28px; }
-.seed-node__frame { color: var(--color-ink-soft); font-family: var(--font-playful); font-size: var(--text-xs); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.seed-node__frame { color: var(--color-ink-soft); font-family: var(--font-body); font-size: var(--text-xs); font-weight: 600; line-height: 1.2; white-space: nowrap; }
 
-.canopy__canvas .react-flow__controls { overflow: hidden; border: var(--border-ink); border-radius: var(--radius-md); box-shadow: var(--shadow-story); }
+.canopy__canvas .react-flow__controls { overflow: hidden; border: var(--border-soft); border-radius: var(--radius-md); box-shadow: var(--shadow-card, var(--shadow-soft)); }
 .canopy__canvas .react-flow__controls-button {
   width: var(--target-min); height: var(--target-min); padding: 0;
   border: 0; border-bottom: var(--border-soft); background: var(--color-surface); color: var(--color-ink);
@@ -92,23 +99,23 @@
   color: var(--color-ink-soft); font-size: var(--text-sm);
 }
 .canopy__legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
-.legend-vine { width: 28px; border-top: 3px dashed var(--vine); }
+.legend-vine { width: 28px; border-top: 2px dashed var(--vine); }
 .legend-frame { width: 20px; height: 20px; border-radius: var(--radius-sm); }
 .canopy__legend .legend-frame.provenance-ai { box-shadow: none; }
 
 /* ───────────── Accessible tree outline ───────────── */
 .canopy-outline { display: grid; gap: var(--space-6); }
-.canopy-outline h2 { margin-bottom: var(--space-3); font-size: var(--text-xl); }
+.canopy-outline h2 { margin-bottom: var(--space-3); font-family: var(--font-display); font-size: var(--text-xl); }
 .outline-tree, .outline-tree ul, .outline-links { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.outline-tree ul { margin: var(--space-3) 0 0 var(--space-4); padding-left: var(--space-4); border-left: 2px dashed var(--color-line); }
+.outline-tree ul { margin: var(--space-3) 0 0 var(--space-4); padding-left: var(--space-4); border-left: var(--border-soft); }
 .outline-tree li { min-width: 0; }
 .outline-row {
   display: flex; align-items: center; gap: var(--space-3); width: 100%; max-width: 620px; min-height: var(--target-min);
   padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3); border-radius: var(--radius-md);
-  color: var(--color-ink); text-align: left; cursor: pointer; transition: transform var(--duration-quick) var(--ease-spring);
+  color: var(--color-ink); text-align: left; cursor: pointer; transition: transform var(--duration-quick) var(--ease-soft), box-shadow var(--duration-quick) ease;
 }
-.outline-row:hover { transform: translateX(4px); }
-.outline-row[aria-current] { box-shadow: var(--shadow-story); }
+.outline-row:hover { transform: translateX(3px); }
+.outline-row[aria-current] { box-shadow: inset 3px 0 0 var(--color-accent-leaf), var(--shadow-card, var(--shadow-soft)); }
 .outline-row__text { display: grid; gap: 2px; min-width: 0; }
 .outline-row__title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600; line-height: var(--leading-snug); overflow-wrap: anywhere; }
 .outline-row__meta { color: var(--color-ink-soft); font-size: var(--text-sm); }
@@ -116,39 +123,40 @@
   max-width: 620px; margin-top: var(--space-2); padding-left: var(--space-3); border-left: 3px solid var(--vine, var(--color-line));
   color: var(--color-ink-soft); font-size: var(--text-sm); line-height: var(--leading-snug); overflow-wrap: anywhere;
 }
-.outline-why strong { color: var(--vine, var(--color-ink)); font-family: var(--font-playful); }
+.outline-why strong { color: var(--vine, var(--color-ink)); font-family: var(--font-body); font-weight: 700; }
 .outline-links .outline-why { margin-top: 0; }
 
 /* Tree rings: a revision timeline read newest ring first. */
-.rings { display: grid; gap: var(--space-3); max-width: 620px; margin: 0 0 0 6px; padding: 0 0 0 var(--space-5); list-style: none; border-left: 2px solid var(--color-wood-edge); }
+.rings { display: grid; gap: var(--space-3); max-width: 620px; margin: 0 0 0 6px; padding: 0 0 0 var(--space-5); list-style: none; border-left: 1px solid var(--color-wood-edge); }
 .rings__ring { position: relative; display: grid; gap: 2px; }
 .rings__ring::before {
-  content: ""; position: absolute; left: calc(-1 * var(--space-5) - 8px); top: 5px; width: 14px; height: 14px;
-  border: 2px solid var(--color-wood-edge); border-radius: var(--radius-pill); background: var(--color-wood);
+  content: ""; position: absolute; left: calc(-1 * var(--space-5) - 7px); top: 5px; width: 13px; height: 13px;
+  border: 1px solid var(--color-wood-edge); border-radius: var(--radius-pill); background: var(--color-wood);
 }
-.rings__n { font-family: var(--font-playful); font-weight: 600; line-height: var(--leading-snug); overflow-wrap: anywhere; }
-.rings__meta { color: var(--color-ink-soft); font-size: var(--text-sm); }
+.rings__n { font-family: var(--font-body); font-weight: 700; line-height: var(--leading-snug); overflow-wrap: anywhere; }
+.rings__meta { color: var(--color-ink-soft); font-family: var(--font-mono); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 
 /* ───────────── Journal drawer ───────────── */
 .canopy-journal { display: grid; gap: var(--space-5); }
 .canopy-journal__lead { margin-top: var(--space-5); } /* headroom so the watering can is not clipped by the drawer edge */
 .canopy-journal > * { min-width: 0; }
-.canopy-journal h3 { margin-bottom: var(--space-2); font-size: var(--text-lg); }
+.canopy-journal h3 { margin-bottom: var(--space-2); font-family: var(--font-display); font-size: var(--text-lg); }
 .canopy-journal__words { max-height: 220px; margin: 0; padding: var(--space-3) var(--space-4); overflow-y: auto; border-radius: var(--radius-md); white-space: pre-wrap; overflow-wrap: anywhere; }
 .canopy-journal__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.canopy-form { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-surface); }
+.canopy-form { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--border-soft); border-radius: var(--radius-md); background: var(--color-surface-sunk); }
 .canopy-form h3 { margin: 0; }
 .canopy-form .story-btn { justify-self: start; }
 .canopy-note {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--color-moss); border-radius: var(--radius-md); background: var(--color-tint-leaf); color: var(--color-ink); font-weight: 600;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4);
+  border: var(--border-soft); border-left: 3px solid var(--color-moss); border-radius: var(--radius-md); background: var(--color-tint-leaf); color: var(--color-ink); font-weight: 600;
 }
-.canopy-note[data-tone="error"] { border-color: var(--color-danger); background: var(--color-tint-berry); }
+.canopy-note[data-tone="error"] { border-left-color: var(--color-danger); background: var(--color-tint-berry); }
 
 /* ───────────── Small screens + motion safety ───────────── */
 @media (max-width: 819.98px) {
   .canopy__title { font-size: var(--text-2xl); }
-  .canopy__canvas { height: clamp(400px, 58dvh, 560px); border-radius: var(--radius-lg); }
+  .canopy__toolbar { padding: var(--space-3) var(--space-4); }
+  .canopy__canvas { height: clamp(400px, 58dvh, 560px); border-radius: var(--radius-md); }
   .canopy-field--center { flex-basis: 100%; max-width: none; }
   .canopy-seg button { flex: 1 1 auto; }
   .outline-tree ul { margin-left: var(--space-2); padding-left: var(--space-3); }

@@ -1,4 +1,7 @@
 import type { CompanionId } from "@/components/shell/GardenerDrawer";
+import type { ArchipelagoIsland, TravelVessel } from "@/contracts/archipelago";
+import type { WayfarerEmote, WayfarerProfile } from "@/contracts/avatar";
+import type { DriftEncounter } from "@/contracts/encounters";
 import type { GardenWallet, SeedSpecies } from "@/contracts/garden-economy";
 import type { IdeaSummaryView } from "@/contracts/types";
 import type { LifeSanctuaryState } from "@/contracts/vitality";
@@ -104,7 +107,14 @@ export interface SanctuarySceneCallbacks {
   onHotkeySpell?: (kind: HotkeySpellKind) => void;
   /** Fires once on arrival and whenever the Wayfarer walks into another Garden Realm. */
   onRealmChange?: (realmId: GardenRealmId) => void;
+  /** A Drift Spirit was tapped: the Wayfarer walks beside it and the real-life ritual that calms it can open. */
+  onSelectEncounter?: (encounter: DriftEncounter) => void;
 }
+
+/** Plays a Wayfarer emote; bump `nonce` to play the same one again. */
+export interface WayfarerEmoteCue { kind: WayfarerEmote; nonce: number }
+/** Sails or glides to another island; bump `nonce` to launch the ~2.4 s voyage. */
+export interface VoyageCue { islandId: string; vessel: TravelVessel; nonce: number }
 
 export interface SanctuaryCanvasProps {
   ideas: IdeaSummaryView[];
@@ -123,6 +133,18 @@ export interface SanctuaryCanvasProps {
   teleportTarget?: SanctuaryTeleportTarget | null;
   /** Built Learning Atlas skills: how many observatory constellation stars are lit (defaults to 5 of 9). */
   masteryCount?: number;
+  /** The Wayfarer's look: skin, hair, cloak, headgear, tool and familiar update live in 3D (defaults to the Meadow Botanist). */
+  wayfarer?: WayfarerProfile | null;
+  /** Wave / reflect / lantern / celebrate; plays whenever its nonce changes. */
+  activeEmote?: WayfarerEmoteCue | null;
+  /** Character Studio open: the lens glides in front of the Wayfarer, framed left of centre beside the drawer. */
+  portraitFocus?: boolean;
+  /** The island being visited; meadow, cliff and water ease toward its biome palette. */
+  activeIsland?: ArchipelagoIsland | null;
+  /** Sky-Skiff / Cloud-Glider voyage to another island; plays whenever its nonce changes. */
+  voyage?: VoyageCue | null;
+  /** Drift Spirits hovering where real-life friction currently exists. */
+  encounters?: DriftEncounter[];
 }
 
 export interface GardenerRankInfo {
@@ -197,4 +219,6 @@ export interface SanctuaryLayout { plots: THREE.Vector3[]; stations: Vec3Tuple[]
 export interface Atmosphere { warmth: number; rain: number; wind: number; aurora: number; mist: number; sunbeam: number }
 /** dt: real seconds · time: ambient clock (slows in quiet mode) · motion: 0..1 ambient factor · aura: smoothed vitality · px: buffer pixels per world unit at depth 1. */
 export interface EnvFrame { dt: number; time: number; motion: number; aura: number; camera: THREE.Camera; focus: THREE.Vector3; px: number; weather: WeatherLook }
-export interface SanctuaryEnvironment { atmos: Atmosphere; update(f: EnvFrame): void; setUpgrades(unlocked: readonly string[]): void }
+/** Biome tints an island paints over the meadow, the cliff and the water. */
+export type BiomePalette = ArchipelagoIsland["biomePalette"];
+export interface SanctuaryEnvironment { atmos: Atmosphere; update(f: EnvFrame): void; setUpgrades(unlocked: readonly string[]): void; /** Eases the island toward a biome palette (null = Hearth Isle). */ setIsland(palette: BiomePalette | null): void }

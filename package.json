@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "mcp:stdio": "tsx src/mcp/stdio.ts",
+    "check:ui": "node scripts/check-visual-standards.mjs",
     "ui:static": "waypost-ui static",
     "ui:probe": "waypost-ui probe --url http://127.0.0.1:3000"
   },

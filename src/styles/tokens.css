@@ -9,20 +9,21 @@
  *   --color-clay) are fills only: pair them with --color-ink text.
  */
 :root {
-  /* Paper & ground */
-  --color-bg: #fcf6e8; /* sunlit cream parchment */
-  --color-surface: #fffdf7; /* soft ivory paper */
-  --color-surface-sunk: #f5ebd6; /* pressed parchment wells, hover washes */
-  --color-bg-glass: rgba(252, 246, 232, 0.88); /* header veil */
-  --color-mist: rgba(232, 245, 244, 0.82); /* frosted greenhouse glass */
-  --color-haze: rgba(255, 253, 247, 0.55); /* sunlit haze, glass highlights */
+  /* Paper & ground — flat archival warm linen */
+  --color-bg: #faf6ee; /* sunlit cream parchment */
+  --color-surface: #fffdf9; /* crisp warm ivory */
+  --color-surface-sunk: #f2ebdd; /* recessed ink well & quiet hover */
+  --color-bg-glass: rgba(250, 246, 238, 0.92); /* header veil */
+  --color-mist: rgba(232, 244, 243, 0.88); /* frosted greenhouse glass */
+  --color-haze: rgba(255, 253, 249, 0.6); /* subtle highlights */
 
   /* Ink */
-  --color-ink: #231f1a; /* deep espresso ink */
-  --color-ink-soft: #5c5146; /* secondary text, 7:1 on parchment */
-  --color-line: rgba(35, 31, 26, 0.16); /* soft warm ink hairlines */
-  --color-scrim: rgba(35, 31, 26, 0.4); /* drawer backdrop */
-  --color-shadow-soft: rgba(35, 31, 26, 0.22);
+  --color-ink: #1f1b17; /* deep espresso ink */
+  --color-ink-soft: #5c5247; /* secondary text, >= 7:1 on parchment */
+  --color-line: rgba(31, 27, 23, 0.12); /* whisper editorial hairline */
+  --color-line-strong: rgba(31, 27, 23, 0.24); /* crisp interactive hairline */
+  --color-scrim: rgba(24, 20, 16, 0.44); /* drawer backdrop */
+  --color-shadow-soft: rgba(24, 20, 16, 0.14);
 
   /* Storybook pigments */
   --color-moss: #2b6e47; /* warm meadow moss */
@@ -64,10 +65,25 @@
   --color-petal-blush: #f4a7a0;
   --color-ground-shadow: rgba(35, 31, 26, 0.24);
 
-  /* Type families (font files are wired in src/app/layout.tsx) */
+  /* Premium flat smoked-walnut world HUD (zero gradients, WCAG AAA contrast over 3D skies) */
+  --color-hud-surface: rgba(28, 23, 19, 0.84);
+  --color-hud-surface-hover: rgba(44, 37, 31, 0.92);
+  --color-hud-surface-active: rgba(47, 72, 54, 0.94);
+  --color-hud-border: rgba(247, 241, 227, 0.16);
+  --color-hud-border-gold: rgba(235, 198, 122, 0.44);
+  --color-hud-ink: #f7f1e3;
+  --color-hud-muted: #cbbca6;
+  --color-hud-gold: #ebc67a;
+  --color-hud-mint: #9cd4aa;
+  --color-hud-sky: #9ecbe8;
+  --color-hud-action-bg: #f7f1e3;
+  --color-hud-action-ink: #1f1a16;
+  --color-hud-secondary-bg: rgba(43, 66, 86, 0.92);
+  --shadow-hud: 0 12px 30px -12px rgba(14, 10, 7, 0.48);
+
+  /* Type families (wired in src/app/layout.tsx — crisp editorial serif + Plus Jakarta Sans + JetBrains Mono) */
   --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
-  --font-playful: var(--font-fredoka), "Trebuchet MS", system-ui, sans-serif;
-  --font-body: var(--font-nunito), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Type scale — 8 steps, budget is 10 */
@@ -100,13 +116,12 @@
   --radius-xl: 36px;
   --radius-pill: 999px;
 
-  /* Borders & crisp storybook offset shadows */
-  --border-ink: 2px solid var(--color-ink);
+  /* Architectural borders & soft diffused elevation (zero comic drop-shadows) */
   --border-soft: 1px solid var(--color-line);
-  --shadow-story: 0 4px 0 0 var(--color-ink);
-  --shadow-lifted: 0 7px 0 0 var(--color-ink), 0 18px 26px -10px var(--color-shadow-soft);
-  --shadow-pressed: 0 1px 0 0 var(--color-ink);
-  --shadow-soft: 0 12px 32px -14px var(--color-shadow-soft);
+  --border-strong: 1px solid var(--color-line-strong);
+  --shadow-card: 0 1px 2px rgba(24, 20, 16, 0.05), 0 8px 20px -12px var(--color-shadow-soft);
+  --shadow-elevated: 0 4px 12px -4px rgba(24, 20, 16, 0.09), 0 20px 38px -18px rgba(24, 20, 16, 0.24);
+  --shadow-soft: 0 10px 26px -14px var(--color-shadow-soft);
 
   /* Motion */
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);

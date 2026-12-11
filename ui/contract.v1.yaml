@@ -11,11 +11,17 @@ tokens:
     - src/styles/tokens.css
   dtcg_sources: []
   css_output: ""
-# Bespoke storybook art (sprites, ambient critters, scene heroes) and the branch graph stay free.
+# Bespoke storybook art (sprites, ambient critters, scene heroes) and 3D scene/entity engines stay free; HUD & drawer CSS stays enforced.
 art_slots:
   - src/components/art/**
   - src/components/graph/**
-  - src/components/world/**
+  - src/components/world/sanctuary-kit.ts
+  - src/components/world/sanctuary-voyage.ts
+  - src/components/world/sanctuary-scene.ts
+  - src/components/world/sanctuary-wayfarer.ts
+  - src/components/world/sanctuary-spirits.ts
+  - src/components/world/sanctuary-entities.ts
+  - src/components/world/world-types.ts
 shells:
   - id: garden-shell
     file: src/components/shell/GardenShell.tsx

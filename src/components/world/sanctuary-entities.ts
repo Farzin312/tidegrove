@@ -1,14 +1,17 @@
 /**
- * Tidegrove Sanctuary — living entities: the playable storybook Wayfarer and Sproutling companion, 12 woven soil beds bound to
- * live ideas (one look per Idea Species), the five Garden Realms + Crossroads compass, and the five spell animations.
+ * Tidegrove Sanctuary — living entities: 12 woven soil beds bound to live ideas (one look per Idea Species),
+ * the five Garden Realms + Crossroads compass, and the five spell animations.
+ * Wayfarer rig lives in `sanctuary-wayfarer.ts`; Drift Spirits live in `sanctuary-spirits.ts`.
  */
 import * as THREE from "three";
 import type { SeedSpecies } from "@/contracts/garden-economy";
 import type { GrowthStage, IdeaSummaryView } from "@/contracts/types";
-import { BALL, PIER, TUFT, ball, canvasTexture, disposeTree, glowMat, glowSprite, limb, loadArt, mesh, pivot, rnd, scatter, softDotTexture, terrainY, tile, toon, waterMat, type Atmosphere, type Vec3Tuple } from "./sanctuary-scene";
+import { BALL, OCEAN_Y, PIER, TUFT, ball, canvasTexture, disposeTree, glowMat, glowSprite, limb, loadArt, mesh, pivot, rnd, scatter, softDotTexture, terrainY, tile, toon, waterMat, type Atmosphere, type Vec3Tuple } from "./sanctuary-kit";
 import { SANCTUARY_STATIONS, SPECIES_HUE, type ActiveSpellCast } from "./world-types";
 
 export { SANCTUARY_STATIONS };
+export { createFamiliar, createWayfarer, type WayfarerPose, type WayfarerRig } from "./sanctuary-wayfarer";
+export { createEncounterField, type EncounterField } from "./sanctuary-spirits";
 const TAU = Math.PI * 2;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeOut = (x: number) => 1 - (1 - clamp01(x)) ** 3;
@@ -66,18 +69,6 @@ function artSprite(parent: THREE.Object3D, path: string | null, pos: Vec3Tuple):
 }
 const fit = (s: THREE.Sprite, h: number) => s.scale.set(h * aspectOf(s.material.map), h, 1);
 
-/** Sage travel cloak: soft folds, cream leaf embroidery and a golden hem along the bottom edge. */
-const cloakTexture = () => canvasTexture("fx:cloak", 256, 128, (c) => {
-  c.fillStyle = "#5E916C"; c.fillRect(0, 0, 256, 128);
-  for (let i = 0; i < 16; i += 1) { c.fillStyle = `rgba(30,70,48,${0.05 + rnd(i) * 0.1})`; c.fillRect(i * 16 + rnd(i + 3) * 6, 0, 5, 128); }
-  c.fillStyle = "#E9B44C"; c.fillRect(0, 114, 256, 9);
-  c.shadowBlur = 0; c.strokeStyle = "#F6EBD3"; c.lineWidth = 2.2;
-  for (let i = 0; i < 16; i += 1) {
-    const x = i * 16 + 8;
-    c.beginPath(); c.arc(x, 108, 6, Math.PI, 0); c.stroke();
-    if (i % 2) { c.beginPath(); c.moveTo(x, 92); c.lineTo(x, 72); c.moveTo(x, 84); c.quadraticCurveTo(x - 8, 82, x - 8, 73); c.moveTo(x, 84); c.quadraticCurveTo(x + 8, 82, x + 8, 73); c.stroke(); }
-  }
-});
 const wickerTexture = () => canvasTexture("fx:wicker", 32, 32, (c) => {
   c.fillStyle = "#FFFFFF"; c.fillRect(0, 0, 32, 32);
   c.shadowBlur = 0; c.strokeStyle = "rgba(90,58,30,0.55)"; c.lineWidth = 3;
@@ -95,93 +86,6 @@ const compassTexture = () => canvasTexture("fx:compass", 128, 128, (c) => {
     c.beginPath(); c.moveTo(64 + Math.sin(a) * len, 64 - Math.cos(a) * len); c.lineTo(64 + Math.sin(a + 1.57) * 7, 64 - Math.cos(a + 1.57) * 7); c.lineTo(64 + Math.sin(a - 1.57) * 7, 64 - Math.cos(a - 1.57) * 7); c.fill();
   }
 });
-
-// ───────────────────────── Storybook Wayfarer ─────────────────────────
-/** speed: 0..1 stride · air: hop height · vy: vertical speed · glide: 0..1 breeze-sprint (cloak flare). */
-export interface WayfarerPose { speed: number; air: number; vy: number; glide: number }
-export interface WayfarerRig { group: THREE.Group; staffTip: THREE.Object3D; cast(): void; update(dt: number, time: number, pose: WayfarerPose): void }
-
-export function createWayfarer(): WayfarerRig {
-  const group = new THREE.Group(), body = pivot(group), eyes: THREE.Mesh[] = [];
-  const skin = toon("#F8D3AE"), cloth = toon("#FFFFFF", { map: cloakTexture(), side: THREE.DoubleSide }), sage = toon("#5E916C"), sageLight = toon("#86B890"), cream = toon("#F6EBD3"), hair = toon("#8B5A3C"), leather = toon("#6B4630");
-  const gold = toon("#EDBB55", { emissive: "#7A4E00", emissiveIntensity: 0.4 }), wood = toon("#9A6B42"), tan = toon("#C99B62"), blush = toon("#F4A09A"), ink = new THREE.MeshBasicMaterial({ color: "#2A1C16" }), glint = new THREE.MeshBasicMaterial({ color: "#FFFFFF" });
-  const legGeo = new THREE.CapsuleGeometry(0.075, 0.2, 4, 12), armGeo = new THREE.CapsuleGeometry(0.06, 0.2, 4, 12);
-  const legs = [-1, 1].map((sx) => { const leg = pivot(body, [sx * 0.11, 0.46, 0]); mesh(leg, legGeo, cream, [0, -0.17, 0]); ball(leg, leather, [0, -0.38, 0.045], [0.095, 0.08, 0.15]); return leg; });
-  const torso = ball(body, cream, [0, 0.68, 0], [0.23, 0.33, 0.19]);
-  const strap = mesh(body, new THREE.TorusGeometry(0.29, 0.017, 6, 30), leather, [0, 0.72, 0]); // woven crossbody satchel
-  strap.scale.set(1, 1.12, 0.74); strap.rotation.z = 0.72;
-  ball(body, tan, [0.25, 0.5, 0.07], [0.125, 0.105, 0.07]); ball(body, leather, [0.25, 0.56, 0.085], [0.13, 0.055, 0.07]); ball(body, gold, [0.25, 0.52, 0.155], 0.02);
-  const cloak = pivot(body, [0, 1, 0]); // embroidered hooded travel cloak, open at the front
-  mesh(cloak, lathe([[0.47, -0.76], [0.46, -0.73], [0.4, -0.6], [0.33, -0.4], [0.27, -0.2], [0.2, -0.06], [0.1, 0]], 40, 0.62, TAU - 1.24), cloth);
-  ball(body, sageLight, [0, 0.96, 0], [0.27, 0.11, 0.23]); mesh(body, flatTorus(0.255, 0.02, 32), gold, [0, 0.93, 0]).scale.z = 0.86;
-  ball(body, gold, [0, 0.95, 0.2], 0.035);
-  ball(body, sage, [0, 1.05, -0.2], [0.21, 0.16, 0.15]); mesh(body, new THREE.TorusGeometry(0.15, 0.02, 6, 24), gold, [0, 1.09, -0.13]).rotation.x = -1; // hood resting back
-  const head = pivot(body, [0, 1.27, 0.02]);
-  ball(head, skin, [0, 0, 0], 0.29);
-  mesh(head, new THREE.SphereGeometry(0.305, 28, 16, 0, TAU, 0, Math.PI * 0.58), hair).rotation.x = -0.42;
-  for (const [x, y, z, rz] of [[-0.13, 0.19, 0.2, 0.5], [0.02, 0.215, 0.215, -0.1], [0.16, 0.17, 0.18, -0.6]]) ball(head, hair, [x, y, z], [0.12, 0.065, 0.09]).rotation.z = rz;
-  for (const sx of [-1, 1]) {
-    ball(head, hair, [sx * 0.265, -0.03, 0], [0.07, 0.15, 0.12]);
-    const eye = ball(head, ink, [sx * 0.105, 0.005, 0.262], [0.04, 0.058, 0.022], false);
-    ball(eye, glint, [0.35, 0.4, 0.75], [0.32, 0.22, 0.5], false);
-    eyes.push(eye);
-    ball(head, blush, [sx * 0.175, -0.075, 0.222], [0.055, 0.034, 0.02], false);
-  }
-  mesh(head, new THREE.TorusGeometry(0.036, 0.008, 6, 14, Math.PI), ink, [0, -0.085, 0.276], false).rotation.z = Math.PI;
-  ball(head, cream, [0.2, 0.2, 0.13], 0.045); ball(head, gold, [0.215, 0.215, 0.165], 0.02); // meadow flower tucked in the hair
-  const arm = (sx: number) => { const a = pivot(body, [sx * 0.25, 0.9, 0]); mesh(a, armGeo, sage, [0, -0.15, 0]); ball(a, skin, [0, -0.33, 0], 0.065); return a; };
-  const armL = arm(1), armR = arm(-1), staff = pivot(armR, [0, -0.33, 0.05]);
-  staff.rotation.order = "ZYX"; // exact inverse of the arm's XYZ swing, so the crook stays upright while it rises
-  mesh(staff, limb([[0, -0.78, 0], [0, 0.3, 0], [0, 0.98, 0], [0, 1.17, 0.06], [0, 1.25, 0.21], [0, 1.16, 0.35], [0, 1.03, 0.33]], (u) => 0.032 - u * 0.012, 40, 8), wood);
-  const lamp = pivot(staff, [0, 1.02, 0.33]), glassMat = toon("#FFD27A", { emissive: "#FF9A1F", emissiveIntensity: 1.2 }); // swinging brass firefly lantern
-  mesh(lamp, new THREE.CylinderGeometry(0.006, 0.006, 0.08, 5), gold, [0, -0.04, 0], false);
-  ball(lamp, gold, [0, -0.09, 0], [0.06, 0.028, 0.06]); ball(lamp, gold, [0, -0.27, 0], [0.045, 0.02, 0.045]);
-  const glass = ball(lamp, glassMat, [0, -0.18, 0], [0.065, 0.085, 0.065], false), lampGlow = glowSprite(lamp, "#FFB347", 0.85, [0, -0.18, 0]);
-  const light = new THREE.PointLight("#FFC56B", 5, 8, 1.8);
-  light.position.set(0, -0.18, 0);
-  lamp.add(light);
-  let phase = 0, castT = 9, land = 0, wasAir = false;
-  return {
-    group, staffTip: glass, cast: () => { castT = 0; },
-    update(dt, time, { speed, air, vy, glide }) {
-      const flying = air > 0.02;
-      if (wasAir && !flying) land = 1;
-      wasAir = flying; land = Math.max(0, land - dt * 5); phase += dt * 11 * speed; castT += dt;
-      const c = Math.min(1, castT / 1.5), raise = c < 1 ? Math.sin(Math.PI * c) ** 0.6 : 0, swing = Math.sin(phase) * speed * (flying ? 0.25 : 1);
-      const stretch = flying ? THREE.MathUtils.clamp(vy * 0.035, -0.08, 0.16) : -land * 0.14; // stretch on the way up, squash on landing
-      body.position.y = (flying ? 0 : Math.abs(Math.sin(phase)) * 0.06 * speed) + Math.sin(time * 2.1) * 0.012 + raise * 0.3;
-      body.scale.set(1 - stretch * 0.5, 1 + stretch, 1 - stretch * 0.5);
-      body.rotation.set(speed * 0.1 + glide * 0.16, c < 1 ? THREE.MathUtils.smootherstep(c, 0, 1) * TAU : 0, swing * 0.04);
-      torso.scale.x = 0.23 * (1 + Math.sin(time * 2.1) * 0.025);
-      head.rotation.set(Math.sin(time * 1.3) * 0.03 - speed * 0.05 - (flying ? 0.12 : 0), Math.sin(time * 0.7) * 0.07 * (1 - speed), -swing * 0.03);
-      for (const eye of eyes) eye.scale.y = time % 3.9 < 0.13 ? 0.007 : 0.058;
-      legs.forEach((leg, i) => { leg.rotation.x = flying ? -0.55 + i * 0.5 : Math.sin(phase + i * Math.PI) * 0.75 * speed; });
-      armL.rotation.set(swing * 0.7 - raise * 1.4 + glide * 0.5, 0, 0.2 + raise * 0.5 + glide * 0.45);
-      armR.rotation.set(-0.85 - swing * 0.12 - raise * 1.6, 0, -0.55); // forearm forward, crook planted
-      staff.rotation.set(-armR.rotation.x, 0, -armR.rotation.z);
-      cloak.rotation.x = 0.04 + speed * 0.2 + glide * 0.42 + Math.sin(time * 1.7) * 0.025 + (flying ? 0.18 : 0);
-      cloak.scale.set(1 + glide * 0.32 + speed * 0.05, 1 - glide * 0.08, 1 + glide * 0.3 + speed * 0.05);
-      lamp.rotation.set(speed * 0.28 + Math.sin(phase) * 0.14 * speed + Math.sin(time * 1.4) * 0.05 - vy * 0.03, 0, Math.sin(time * 1.1) * 0.05);
-      const pulse = 1 + raise * 1.5 + Math.sin(time * 4) * 0.06;
-      lampGlow.scale.setScalar(0.85 * pulse); glassMat.emissiveIntensity = 1.2 + raise * 1.6; light.intensity = 5 + raise * 30;
-    },
-  };
-}
-
-/** Sproutling companion: orbits warmly beside the Wayfarer's shoulder. */
-export function createFamiliar(parent: THREE.Object3D): { update(dt: number, time: number, wayfarer: THREE.Object3D): void } {
-  const sprite = artSprite(parent, "/art/ai-gardener-sproutling.webp", [0.7, 1.3, 4.6]), halo = glowSprite(parent, "#BFF2A0", 0.9, [0, 0, 0], 0.22);
-  const base = sprite.position.clone(), want = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  return {
-    update(dt, time, wayfarer) {
-      want.set(0.66 + Math.cos(time * 1.1) * 0.24, 1.22 + Math.sin(time * 2.2) * 0.08, -0.12 + Math.sin(time * 1.1) * 0.3).applyAxisAngle(up, wayfarer.rotation.y).add(wayfarer.position);
-      base.lerp(want, 1 - Math.exp(-dt * 4));
-      sprite.position.copy(base);
-      halo.position.set(base.x, base.y + 0.35, base.z);
-      fit(sprite, 0.8);
-    },
-  };
-}
 
 /** Pooled petal / dust puffs under the Wayfarer's boots; golden sparkles while breeze-sprinting. Zero allocation per step. */
 export function createFootsteps(parent: THREE.Object3D): { emit(x: number, y: number, z: number, sparkle: boolean): void; update(dt: number): void } {
@@ -451,7 +355,7 @@ export function createStations(parent: THREE.Object3D): { pickables: THREE.Objec
   scatter(gate, new THREE.CapsuleGeometry(0.09, 1.72, 4, 10).rotateZ(Math.PI / 2), white, 26, (i, o, c) => { o.position.set((rnd(i) - 0.5) * 0.08, deckY - 0.08, -pierStart - 0.1 - i * 0.196); o.rotation.y = (rnd(i + 1) - 0.5) * 0.05; c.setHSL(0.08, 0.3, 0.42 + rnd(i + 2) * 0.14); }, true);
   for (const sx of [-1, 1]) {
     mesh(gate, new THREE.CapsuleGeometry(0.07, 5, 4, 8).rotateX(Math.PI / 2), woodDeep, [sx * 0.6, deckY - 0.2, -pierStart - 2.6]);
-    for (let k = 0; k < 4; k += 1) { mesh(gate, new THREE.CylinderGeometry(0.085, 0.11, 3.6, 12), woodDeep, [sx * 0.95, deckY - 1, -pierStart - 0.3 - k * 1.55]); ball(gate, wood, [sx * 0.95, deckY + 0.82, -pierStart - 0.3 - k * 1.55], 0.11); }
+    for (let k = 0; k < 4; k += 1) { mesh(gate, new THREE.CylinderGeometry(0.085, 0.11, 5, 12), woodDeep, [sx * 0.95, deckY - 1.7, -pierStart - 0.3 - k * 1.55]); ball(gate, wood, [sx * 0.95, deckY + 0.82, -pierStart - 0.3 - k * 1.55], 0.11); }
     mesh(gate, limb(Array.from({ length: 7 }, (_, k): Vec3Tuple => [sx * 0.95, deckY + (k % 2 ? 0.5 : 0.76), -pierStart - 0.3 - k * 0.775]), () => 0.022, 36, 6), toon("#D9C39A"));
     lantern(gate, [sx * 0.95, deckY + 1.08, -pierStart - 4.95], 1.1);
   }
@@ -460,10 +364,11 @@ export function createStations(parent: THREE.Object3D): { pickables: THREE.Objec
   mesh(post, new THREE.CircleGeometry(0.17, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: "#2E1F16" }), [0.2, 0.3, 0.6], false).rotation.y = 0.33;
   mesh(post, new THREE.CircleGeometry(0.09, 16), gateGlass, [-0.22, 0.58, 0.52], false).rotation.y = -0.4;
   companion(gate, "/art/companion-barnaby.webp", 1.6, [1.35, rise(gate, 1.35, 1.05), 1.05]);
+  const seaY = OCEAN_Y + 0.14 - gate.position.y; // the paper-lantern boats ride the living ocean below the pier
   const hullGeo = new THREE.SphereGeometry(1, 20, 10, 0, TAU, Math.PI / 2, Math.PI / 2), paper = toon("#FFF3DC", { side: THREE.DoubleSide }), roseGlass = new THREE.MeshBasicMaterial({ color: "#FF8FA3", fog: false });
   const boats = [[-1.9, -3.1], [1.8, -3.9], [-2.7, -5.2], [2.5, -5.9], [0.3, -6.9]].map(([x, z]) => {
-    const g = pivot(gate, [x, deckY - 0.85, -pierStart + z + 0.4]), hull = mesh(g, hullGeo, paper);
-    hull.scale.set(0.34, 0.17, 0.19);
+    const g = pivot(gate, [x, seaY, -pierStart + z + 0.4]), hull = mesh(g, hullGeo, paper);
+    hull.scale.set(0.34, 0.17, 0.19); g.scale.setScalar(1.7);
     return { g, x, glass: ball(g, amber, [0, 0.1, 0], [0.085, 0.12, 0.085], false), glow: glowSprite(g, "#FFB347", 1.1, [0, 0.1, 0], 0.6) };
   });
   const crimson = new THREE.Color("#E5261C"), warm = new THREE.Color("#FF9A1F");
@@ -494,7 +399,7 @@ export function createStations(parent: THREE.Object3D): { pickables: THREE.Objec
       for (const g of pillarGlows) { g.material.color.copy(gateLight.color); g.material.opacity = (0.25 + atmos.warmth * 0.5) * flick; }
       boats.forEach((b, i) => { // visitor boats: the first `gateCount` glow rose and nudge toward the pier while they await approval
         const waiting = i < gateCount;
-        b.g.position.x = b.x * (waiting ? 0.72 : 1) + Math.sin(t * 0.4 + i * 1.9) * 0.22; b.g.position.y = deckY - 0.85 + Math.sin(t * 1.1 + i * 2.3) * 0.07; b.g.rotation.set(Math.sin(t * 0.9 + i) * 0.06, i * 1.3 + Math.sin(t * 0.3 + i) * 0.3, Math.sin(t * 1.2 + i * 2) * 0.07);
+        b.g.position.x = b.x * (waiting ? 0.72 : 1) + Math.sin(t * 0.4 + i * 1.9) * 0.22; b.g.position.y = seaY + Math.sin(t * 1.1 + i * 2.3) * 0.07; b.g.rotation.set(Math.sin(t * 0.9 + i) * 0.06, i * 1.3 + Math.sin(t * 0.3 + i) * 0.3, Math.sin(t * 1.2 + i * 2) * 0.07);
         b.glass.material = waiting ? roseGlass : amber; b.glow.material.color.set(waiting ? 0xff8fa3 : 0xffb347); b.glow.material.opacity = (waiting ? 0.75 : 0.25 + atmos.warmth * 0.45) * flick;
       });
       companions.forEach(([s, h, y], i) => { fit(s, h); s.position.y = y + Math.sin(t * 1.6 + i * 2) * 0.05; });

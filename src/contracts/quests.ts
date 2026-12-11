@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CustomIslandSchema, type CustomIslandSpec, type TravelVessel } from "./archipelago";
+import { DEFAULT_WAYFARER_PROFILE, WayfarerProfileSchema, type WayfarerProfile } from "./avatar";
 import type { GrowthStage } from "./types";
 import type { WeatherMood } from "./weather";
 
@@ -31,6 +33,10 @@ export interface SanctuarySettings {
   showDailyCrossroads: boolean;
   showSpellEffects: boolean;
   weatherOverride: WeatherMood;
+  wayfarer: WayfarerProfile;
+  activeIslandId: string;
+  customIslands: CustomIslandSpec[];
+  preferredVessel: TravelVessel;
 }
 
 export const DEFAULT_SANCTUARY_SETTINGS: SanctuarySettings = {
@@ -40,6 +46,10 @@ export const DEFAULT_SANCTUARY_SETTINGS: SanctuarySettings = {
   showDailyCrossroads: true,
   showSpellEffects: true,
   weatherOverride: "auto",
+  wayfarer: DEFAULT_WAYFARER_PROFILE,
+  activeIslandId: "hearth_isle",
+  customIslands: [],
+  preferredVessel: "sky_skiff",
 };
 
 export const CreateLifeQuestSchema = z.object({
@@ -78,6 +88,10 @@ export const UpdateSanctuarySettingsSchema = z.object({
       "starlit_aurora",
     ])
     .optional(),
+  wayfarer: WayfarerProfileSchema.partial().optional(),
+  activeIslandId: z.string().trim().min(1).max(64).optional(),
+  customIslands: z.array(CustomIslandSchema).max(8).optional(),
+  preferredVessel: z.enum(["sky_skiff", "cloud_glider", "lantern_ferry"]).optional(),
 });
 
 export function computeQuestProgress(start: number, current: number, target: number): { ratio: number; stage: GrowthStage } {

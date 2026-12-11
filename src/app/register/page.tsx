@@ -4,6 +4,18 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import {
+  DEFAULT_WAYFARER_PROFILE,
+  WAYFARER_ARCHETYPES,
+  WAYFARER_CLOAKS,
+  WAYFARER_FAMILIARS,
+  WAYFARER_HAIR_COLORS,
+  WAYFARER_HAIR_STYLES,
+  WAYFARER_HEADGEAR,
+  WAYFARER_SKIN_TONES,
+  WAYFARER_TOOLS,
+  type WayfarerProfile,
+} from "@/contracts/avatar";
 import type { AuthUser } from "@/domain/auth-service";
 import { GardenGlyph } from "@/components/art/GardenGlyphs";
 import { StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives";
@@ -13,6 +25,10 @@ interface MeResponse {
   user: AuthUser | null;
   authRequired: boolean;
 }
+
+const STARTER_CLOAKS = WAYFARER_CLOAKS.filter((c) => !c.unlockKey);
+const STARTER_HEADGEAR = WAYFARER_HEADGEAR.filter((h) => !h.unlockKey);
+const STARTER_TOOLS = WAYFARER_TOOLS.filter((t) => !t.unlockKey);
 
 function resolveSafeNext(raw: string | null): string {
   if (!raw) return "/world";
@@ -51,22 +67,25 @@ function RegisterFormContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [wayfarer, setWayfarer] = useState<WayfarerProfile>({
+    ...DEFAULT_WAYFARER_PROFILE,
+    customized: true,
+  });
+  const [showFineTune, setShowFineTune] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionState, setSessionState] = useState<MeResponse | null>(null);
 
   useEffect(() => {
-    document.title = "Plant Your Tidegrove — Create Account";
+    document.title = "Plant Your Tidegrove — Create Sanctuary & Wayfarer";
     let active = true;
     fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" })
       .then((res) => (res.ok ? (res.json() as Promise<MeResponse>) : null))
       .then((data) => {
         if (active && data) setSessionState(data);
       })
-      .catch(() => {
-        /* ignore offline preflight check */
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -95,18 +114,15 @@ function RegisterFormContent() {
 
     setSubmitting(true);
     try {
-      const payload: Record<string, string> = {
+      const payload: Record<string, unknown> = {
         displayName: trimmedName,
         email: trimmedEmail,
         password,
+        wayfarer: { ...wayfarer, customized: true },
       };
-      if (trimmedIsland) {
-        payload.islandName = trimmedIsland;
-      }
+      if (trimmedIsland) payload.islandName = trimmedIsland;
       const timezone = detectTimezone();
-      if (timezone) {
-        payload.timezone = timezone;
-      }
+      if (timezone) payload.timezone = timezone;
 
       const res = await fetch("/api/auth/register", {
         method: "POST",
@@ -156,7 +172,7 @@ function RegisterFormContent() {
 
   return (
     <main className="auth-stage">
-      <div className="auth-shell">
+      <div className="auth-shell auth-shell--wide">
         <section className="auth-card" aria-labelledby="register-heading">
           <div className="auth-hero">
             <div className="auth-crest">
@@ -164,8 +180,8 @@ function RegisterFormContent() {
                 className="auth-crest__img"
                 src="/art/tidegrove-emblem.webp"
                 alt="Tidegrove crest — lantern oak rising from gentle waves"
-                width={72}
-                height={72}
+                width={60}
+                height={60}
                 draggable={false}
               />
             </div>
@@ -176,20 +192,12 @@ function RegisterFormContent() {
             </span>
 
             <h1 id="register-heading" className="auth-title">
-              Plant Your Tidegrove
+              Plant Your Sanctuary &amp; Choose Your Wayfarer
             </h1>
 
             <p className="auth-subtitle">
-              Create your private, MCP-connected fairy-tale sanctuary — complete with a starter
-              island for your thoughts, vitality, learning, and daily habits.
+              Your private, MCP-connected archipelago for ideas, body rhythm, Learning Atlas paths, and daily habits — where every unlock is earned through real life.
             </p>
-
-            <ul className="auth-pillars" aria-label="Sanctuary realms">
-              <li className="auth-pillar auth-pillar--ideas">Ideas</li>
-              <li className="auth-pillar auth-pillar--body">Tidemark Body</li>
-              <li className="auth-pillar auth-pillar--atlas">Learning Atlas</li>
-              <li className="auth-pillar auth-pillar--habits">Habits</li>
-            </ul>
           </div>
 
           <hr className="auth-divider" />
@@ -204,11 +212,7 @@ function RegisterFormContent() {
                 <Link href={nextPath} className={storyButtonClass({ variant: "primary" })}>
                   Enter Sanctuary
                 </Link>
-                <StoryButton
-                  variant="paper"
-                  onClick={() => void handleSignOut()}
-                  disabled={signingOut}
-                >
+                <StoryButton variant="paper" onClick={() => void handleSignOut()} disabled={signingOut}>
                   {signingOut ? "Signing out…" : "Sign out"}
                 </StoryButton>
               </div>
@@ -231,108 +235,263 @@ function RegisterFormContent() {
             </div>
           ) : null}
 
-          <form className="auth-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-            <div className="auth-row">
-              <div className="auth-field">
-                <label className="auth-label" htmlFor="register-name">
-                  Your name
-                </label>
-                <input
-                  id="register-name"
-                  name="displayName"
-                  type="text"
-                  className="auth-input"
-                  autoComplete="name"
-                  placeholder="Clara"
-                  maxLength={80}
-                  value={displayName}
-                  onChange={(event) => setDisplayName(event.target.value)}
-                  aria-invalid={Boolean(error) && !displayName.trim()}
-                  required
-                />
-              </div>
-
-              <div className="auth-field">
-                <div className="auth-label-row">
-                  <label className="auth-label" htmlFor="register-island">
-                    Island name
-                  </label>
-                  <span className="auth-optional">Optional</span>
-                </div>
-                <input
-                  id="register-island"
-                  name="islandName"
-                  type="text"
-                  className="auth-input"
-                  placeholder="Lantern Cove"
-                  maxLength={80}
-                  value={islandName}
-                  onChange={(event) => setIslandName(event.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="register-email">
-                Email address
-              </label>
-              <input
-                id="register-email"
-                name="email"
-                type="email"
-                className="auth-input"
-                autoComplete="email"
-                inputMode="email"
-                placeholder="you@example.com"
-                maxLength={180}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                aria-invalid={Boolean(error) && !email.trim()}
-                required
-              />
-            </div>
-
-            <div className="auth-field">
-              <label className="auth-label" htmlFor="register-password">
-                Password
-              </label>
-              <div className="auth-password">
-                <input
-                  id="register-password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  className="auth-input"
-                  autoComplete="new-password"
-                  placeholder="At least 8 characters"
-                  minLength={8}
-                  maxLength={128}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  aria-describedby="register-password-hint"
-                  aria-invalid={Boolean(error) && password.length < 8}
-                  required
-                />
+          <div className="auth-split">
+            <div className="auth-creator" aria-label="Starting Wayfarer Character Creator">
+              <div className="auth-creator__head">
+                <h2 className="auth-creator__title">1. Your Wayfarer</h2>
                 <button
                   type="button"
-                  className="auth-password__toggle"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
+                  className="auth-chip"
+                  aria-pressed={showFineTune}
+                  onClick={() => setShowFineTune((v) => !v)}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  {showFineTune ? "Hide Details" : "Customize Look"}
                 </button>
               </div>
-              <span id="register-password-hint" className="auth-hint">
-                Use 8 or more characters. Your password is salted and hashed with scrypt.
-              </span>
+
+              <div className="auth-archetypes" role="radiogroup" aria-label="Starter archetypes">
+                {WAYFARER_ARCHETYPES.map((arch) => (
+                  <button
+                    key={arch.id}
+                    type="button"
+                    className="auth-archetype"
+                    aria-pressed={wayfarer.archetypeId === arch.id}
+                    onClick={() =>
+                      setWayfarer((cur) => ({
+                        ...arch.profile,
+                        skinTone: cur.skinTone,
+                      }))
+                    }
+                  >
+                    <span className="auth-archetype__name">{arch.name}</span>
+                    <span className="auth-archetype__desc">{arch.tagline}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="auth-field">
+                <span className="auth-label">Skin Tone</span>
+                <div className="auth-swatches">
+                  {WAYFARER_SKIN_TONES.map((tone) => (
+                    <button
+                      key={tone.id}
+                      type="button"
+                      className="auth-swatch"
+                      title={tone.label}
+                      aria-label={tone.label}
+                      aria-pressed={wayfarer.skinTone === tone.hex}
+                      style={{ backgroundColor: tone.hex }}
+                      onClick={() => setWayfarer((cur) => ({ ...cur, skinTone: tone.hex }))}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {showFineTune ? (
+                <>
+                  <div className="auth-field">
+                    <span className="auth-label">Hair Style</span>
+                    <div className="auth-chip-row">
+                      {WAYFARER_HAIR_STYLES.map((style) => (
+                        <button
+                          key={style.id}
+                          type="button"
+                          className="auth-chip"
+                          aria-pressed={wayfarer.hairStyle === style.id}
+                          onClick={() => setWayfarer((cur) => ({ ...cur, hairStyle: style.id }))}
+                        >
+                          {style.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="auth-field">
+                    <span className="auth-label">Hair Color</span>
+                    <div className="auth-swatches">
+                      {WAYFARER_HAIR_COLORS.map((hc) => (
+                        <button
+                          key={hc.id}
+                          type="button"
+                          className="auth-swatch"
+                          title={hc.label}
+                          aria-label={hc.label}
+                          aria-pressed={wayfarer.hairColor === hc.hex}
+                          style={{ backgroundColor: hc.hex }}
+                          onClick={() => setWayfarer((cur) => ({ ...cur, hairColor: hc.hex }))}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="auth-field">
+                    <span className="auth-label">Starter Cloak</span>
+                    <div className="auth-chip-row">
+                      {STARTER_CLOAKS.map((cloak) => (
+                        <button
+                          key={cloak.id}
+                          type="button"
+                          className="auth-chip"
+                          aria-pressed={wayfarer.cloakId === cloak.id}
+                          onClick={() => setWayfarer((cur) => ({ ...cur, cloakId: cloak.id }))}
+                        >
+                          {cloak.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="auth-field">
+                    <span className="auth-label">Headgear &amp; Tool</span>
+                    <div className="auth-chip-row">
+                      {STARTER_HEADGEAR.map((hg) => (
+                        <button
+                          key={hg.id}
+                          type="button"
+                          className="auth-chip"
+                          aria-pressed={wayfarer.headgear === hg.id}
+                          onClick={() => setWayfarer((cur) => ({ ...cur, headgear: hg.id }))}
+                        >
+                          {hg.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="auth-chip-row">
+                      {STARTER_TOOLS.map((tool) => (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          className="auth-chip"
+                          aria-pressed={wayfarer.tool === tool.id}
+                          onClick={() => setWayfarer((cur) => ({ ...cur, tool: tool.id }))}
+                        >
+                          {tool.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="auth-field">
+                    <span className="auth-label">Shoulder Companion</span>
+                    <div className="auth-chip-row">
+                      {WAYFARER_FAMILIARS.map((fam) => (
+                        <button
+                          key={fam.id}
+                          type="button"
+                          className="auth-chip"
+                          aria-pressed={wayfarer.familiar === fam.id}
+                          onClick={() => setWayfarer((cur) => ({ ...cur, familiar: fam.id }))}
+                        >
+                          {fam.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+
+              <p className="auth-hint">
+                Prestige cloaks, circlets, astrolabes, and Cloud-Glider wings unlock strictly as you grow real ideas, body tide, and built Learning Atlas skills.
+              </p>
             </div>
 
-            <div className="auth-submit">
-              <StoryButton type="submit" variant="primary" block disabled={submitting}>
-                {submitting ? "Planting your starter island…" : "Plant My Tidegrove"}
-              </StoryButton>
-            </div>
-          </form>
+            <form className="auth-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
+              <h2 className="auth-creator__title">2. Your Sanctuary Account</h2>
+
+              <div className="auth-row">
+                <div className="auth-field">
+                  <label className="auth-label" htmlFor="register-name">Your name</label>
+                  <input
+                    id="register-name"
+                    name="displayName"
+                    type="text"
+                    className="auth-input"
+                    autoComplete="name"
+                    placeholder="Farzin"
+                    maxLength={80}
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    aria-invalid={Boolean(error) && !displayName.trim()}
+                    required
+                  />
+                </div>
+
+                <div className="auth-field">
+                  <div className="auth-label-row">
+                    <label className="auth-label" htmlFor="register-island">Home island</label>
+                    <span className="auth-optional">Optional</span>
+                  </div>
+                  <input
+                    id="register-island"
+                    name="islandName"
+                    type="text"
+                    className="auth-input"
+                    placeholder="Lantern Cove"
+                    maxLength={80}
+                    value={islandName}
+                    onChange={(event) => setIslandName(event.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="auth-field">
+                <label className="auth-label" htmlFor="register-email">Email address</label>
+                <input
+                  id="register-email"
+                  name="email"
+                  type="email"
+                  className="auth-input"
+                  autoComplete="email"
+                  inputMode="email"
+                  placeholder="you@example.com"
+                  maxLength={180}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  aria-invalid={Boolean(error) && !email.trim()}
+                  required
+                />
+              </div>
+
+              <div className="auth-field">
+                <label className="auth-label" htmlFor="register-password">Password</label>
+                <div className="auth-password">
+                  <input
+                    id="register-password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    className="auth-input"
+                    autoComplete="new-password"
+                    placeholder="At least 8 characters"
+                    minLength={8}
+                    maxLength={128}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    aria-describedby="register-password-hint"
+                    aria-invalid={Boolean(error) && password.length < 8}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="auth-password__toggle"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+                <span id="register-password-hint" className="auth-hint">
+                  Minimum 8 characters. Salted and hashed with scrypt.
+                </span>
+              </div>
+
+              <div className="auth-submit">
+                <StoryButton type="submit" variant="primary" block disabled={submitting}>
+                  {submitting ? "Planting your island…" : "Enter My Tidegrove"}
+                </StoryButton>
+              </div>
+            </form>
+          </div>
 
           <div className="auth-switch">
             <span>Already have a sanctuary?</span>
@@ -343,7 +502,7 @@ function RegisterFormContent() {
         </section>
 
         <p className="auth-trust">
-          Private by default · Starter island seeded automatically · Scoped MCP visitor passes
+          Private by default · Live 3D Wayfarer customization anytime · Scoped MCP visitor passes
         </p>
       </div>
     </main>
@@ -361,8 +520,8 @@ function RegisterFallback() {
                 className="auth-crest__img"
                 src="/art/tidegrove-emblem.webp"
                 alt="Tidegrove crest — lantern oak rising from gentle waves"
-                width={72}
-                height={72}
+                width={60}
+                height={60}
                 draggable={false}
               />
             </div>

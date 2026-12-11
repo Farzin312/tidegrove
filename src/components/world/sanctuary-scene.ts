@@ -1,241 +1,59 @@
 /**
  * Tidegrove Sanctuary — storybook environment: living weather sky, sculpted rolling island, the Great Tree and its Root Cottage,
- * cobble paths, brook and moss-stone footbridge, swaying meadow, weather effects; plus the soft-toon Three.js toolkit the entities reuse.
+ * cobble paths, brook and moss-stone footbridge, swaying meadow, weather effects, living ocean & horizon sky-islands, and Sky-Skiff.
  */
 import * as THREE from "three";
+import { CORE_ARCHIPELAGO_ISLANDS } from "@/contracts/archipelago";
 import { WEATHER_CATALOG } from "@/contracts/weather";
-import { BRIDGE, COTTAGE, ISLAND_RADIUS, LANES, PIER, rimAt, rnd, type Atmosphere, type EnvFrame, type SanctuaryEnvironment, type SanctuaryLayout, type Vec3Tuple, type WeatherLook } from "./world-types";
+import {
+  BALL,
+  BROOK,
+  BRIDGE,
+  COTTAGE,
+  ISLAND_RADIUS,
+  LANES,
+  OCEAN_Y,
+  TUFT,
+  ball,
+  beamTexture,
+  brookDistance,
+  glowMat,
+  glowSprite,
+  latticeTexture,
+  limb,
+  loadArt,
+  mesh,
+  pivot,
+  rimAt,
+  rnd,
+  scatter,
+  softDotTexture,
+  soften,
+  sunlit,
+  swagPoint,
+  swell,
+  terrainY,
+  textureCache,
+  tile,
+  toon,
+  waterClock,
+  waterMat,
+  waterRain,
+  type Atmosphere,
+  type BiomePalette,
+  type EnvFrame,
+  type SanctuaryEnvironment,
+  type SanctuaryLayout,
+  type Vec3Tuple,
+  type WeatherLook,
+} from "./sanctuary-kit";
+import { createOceanAndHorizon } from "./sanctuary-voyage";
 
-export { BRIDGE, COTTAGE, ISLAND_RADIUS, OAK_RADIUS, PIER, WALK_RADIUS, rimAt, rnd } from "./world-types";
-export type { Atmosphere, EnvFrame, SanctuaryEnvironment, SanctuaryLayout, Vec3Tuple, WeatherLook } from "./world-types";
-const TAU = Math.PI * 2, smooth = THREE.MathUtils.smoothstep;
+export * from "./sanctuary-kit";
+export { SKIFF_MOORING, createSkyVessels, type VoyageFrame } from "./sanctuary-voyage";
 
+const TAU = Math.PI * 2, smooth = THREE.MathUtils.smoothstep, { clamp } = THREE.MathUtils;
 type Tick = (f: EnvFrame) => void;
-
-// ───────────────────────── Terrain: organic rim, rolling hills, brook bed ─────────────────────────
-/** The brook: spills from the Sunlit Spring, winds round the south-west meadow, slips under the footbridge and off the rim. */
-export const BROOK: THREE.Vector3[] = new THREE.CatmullRomCurve3(([[-9.75, -4.35], [-9.7, -2.4], [-8.75, -0.5], [-8.6, 1.5], [-8, 3.5], [-6.7, 5.5], [-4.5, 7.3], [-2.1, 8.55], [0, 9], [2.2, 9.5], [4.2, 10.9], [5.25, 12.5], [5.8, 13.9]] as Array<[number, number]>).map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(110);
-export function brookDistance(x: number, z: number): number {
-  if (x * x + z * z < 62) return 9;
-  let best = 81;
-  for (const p of BROOK) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < best) best = d; }
-  return Math.sqrt(best);
-}
-/** Meadow height: root mound, western spring terrace, eastern observatory hillock, gentle outer rolls, brook bed, rounded rim. */
-export function terrainY(x: number, z: number): number {
-  const r = Math.hypot(x, z), brook = brookDistance(x, z);
-  let y = smooth(r, 7.9, 10.4) * (0.16 * Math.sin(x * 0.42 + 1.1) * Math.cos(z * 0.37 - 0.4) + 0.08 * Math.sin(x * 0.9 - z * 0.7));
-  y += 0.3 * (1 - smooth(r, 1, 3.7)) + 0.62 * (1 - smooth(Math.hypot(x + 9.6, z + 5.9), 2.6, 4.7)) + 1.2 * (1 - smooth(Math.hypot(x - 10.2, z + 4.8), 2, 4.5));
-  if (brook < 0.85) y -= 0.2 * (1 - smooth(brook, 0.2, 0.85));
-  y -= 0.24 * (1 - smooth(Math.hypot(x + 9.63, z + 5.86), 0.9, 1.55)); // the dew spring's basin
-  return y - 1.25 * smooth(r / rimAt(Math.atan2(z, x)), 0.925, 1) ** 1.5;
-}
-/** Walkable surface height: the meadow, plus the footbridge arch and the pier deck. */
-export function groundY(x: number, z: number): number {
-  const y = terrainY(x, z), dz = (z - BRIDGE.z) / BRIDGE.half;
-  if (Math.abs(x) < PIER.half + 0.12 && z > PIER.z0 - 0.4 && z < PIER.z1 + 0.2) return Math.max(y, PIER.y);
-  return Math.abs(x) < BRIDGE.width + 0.12 && Math.abs(dz) < 1 ? Math.max(y, BRIDGE.rise * (1 - dz * dz)) : y;
-}
-
-// ───────────────────────── Soft-toon toolkit ─────────────────────────
-const textureCache = new Map<string, THREE.Texture>();
-const textureLoader = new THREE.TextureLoader();
-
-/** Cached storybook art; `tiled` makes it a seamless repeating surface. `onLoad` only fires for the load that created the entry. */
-export function loadArt(path: string, onLoad?: (tex: THREE.Texture) => void, tiled = false): THREE.Texture {
-  const hit = textureCache.get(path);
-  if (hit) return hit;
-  const tex = textureLoader.load(path, (t) => { if (textureCache.get(path) === t) onLoad?.(t); });
-  tex.colorSpace = THREE.SRGBColorSpace;
-  if (tiled) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 4; }
-  return textureCache.set(path, tex), tex;
-}
-export function canvasTexture(key: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.Texture {
-  const hit = textureCache.get(key);
-  if (hit) return hit;
-  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = canvas.getContext("2d");
-  if (ctx) { ctx.strokeStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.lineCap = "round"; draw(ctx); }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return textureCache.set(key, tex), tex;
-}
-/** Four feathered light steps (deep shade → shade → light → sunlit): forms stay round and painterly, never faceted. */
-function toonRamp(): THREE.Texture {
-  const tex = canvasTexture("fx:ramp", 256, 1, (c) => {
-    const g = c.createLinearGradient(0, 0, 256, 0), tone = (v: number) => `rgb(${v},${v},${v})`;
-    ([[0, 84], [0.33, 84], [0.38, 138], [0.5, 138], [0.55, 208], [0.7, 208], [0.76, 255], [1, 255]] as Array<[number, number]>).forEach(([at, v]) => g.addColorStop(at, tone(v)));
-    c.fillStyle = g; c.fillRect(0, 0, 256, 1);
-  });
-  tex.colorSpace = THREE.NoColorSpace;
-  return tex;
-}
-export const toon = (color: THREE.ColorRepresentation, o: THREE.MeshToonMaterialParameters = {}) => new THREE.MeshToonMaterial({ color, gradientMap: toonRamp(), ...o });
-/** Additive, fog-free glow material for runes, auras and spell light. */
-export const glowMat = (color: string, opacity = 1, map: THREE.Texture | null = null) =>
-  new THREE.MeshBasicMaterial({ color, map, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-
-export function mesh(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, pos: Vec3Tuple = [0, 0, 0], cast = true): THREE.Mesh {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(pos[0], pos[1], pos[2]);
-  m.castShadow = m.receiveShadow = cast;
-  return parent.add(m), m;
-}
-/** Positioned pivot group, already parented. */
-export function pivot(parent: THREE.Object3D, pos: Vec3Tuple = [0, 0, 0]): THREE.Group {
-  const g = new THREE.Group();
-  g.position.set(pos[0], pos[1], pos[2]);
-  return parent.add(g), g;
-}
-const shared = <G extends THREE.BufferGeometry>(geo: G): G => { geo.userData.shared = true; return geo; };
-/** Shared smooth unit sphere: scale it into stones, buds, cheeks, lantern glass… */
-export const BALL = shared(new THREE.SphereGeometry(1, 24, 16));
-export function ball(parent: THREE.Object3D, mat: THREE.Material, pos: Vec3Tuple, scale: number | Vec3Tuple, cast = true): THREE.Mesh {
-  const m = mesh(parent, BALL, mat, pos, cast);
-  if (typeof scale === "number") m.scale.setScalar(scale); else m.scale.set(scale[0], scale[1], scale[2]);
-  return m;
-}
-/** One draw call for many props: `place` positions each instance (scale 0 hides it) and may tint it. */
-export function scatter(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, count: number, place: (i: number, o: THREE.Object3D, c: THREE.Color) => void, cast = false): THREE.InstancedMesh {
-  const im = new THREE.InstancedMesh(geo, mat, count), o = new THREE.Object3D(), c = new THREE.Color();
-  for (let i = 0; i < count; i += 1) {
-    o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); c.set(0xffffff);
-    place(i, o, c);
-    o.updateMatrix();
-    im.setMatrixAt(i, o.matrix); im.setColorAt(i, c);
-  }
-  im.castShadow = cast; im.receiveShadow = true;
-  return parent.add(im), im;
-}
-/** Soft billboard: additive glow by default (lantern halos, orbs), or a fogged normal-blend puff (smoke, mist). */
-export function glowSprite(parent: THREE.Object3D, color: string, size: number, pos: Vec3Tuple = [0, 0, 0], opacity = 0.7, additive = true): THREE.Sprite {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softDotTexture(), color, opacity, transparent: true, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, fog: !additive }));
-  s.position.set(pos[0], pos[1], pos[2]);
-  s.scale.setScalar(size);
-  return parent.add(s), s;
-}
-/** Recomputes normals and welds them across UV seams and poles, so sculpted spheres and lathes shade without a crease. */
-export function soften<G extends THREE.BufferGeometry>(geo: G): G {
-  geo.computeVertexNormals();
-  const p = geo.attributes.position, n = geo.attributes.normal, sums = new Map<string, [number, number, number]>(), keys: string[] = [];
-  for (let i = 0; i < p.count; i += 1) {
-    const key = `${Math.round(p.getX(i) * 400)},${Math.round(p.getY(i) * 400)},${Math.round(p.getZ(i) * 400)}`, s = sums.get(key) ?? [0, 0, 0];
-    s[0] += n.getX(i); s[1] += n.getY(i); s[2] += n.getZ(i);
-    sums.set(key, s); keys.push(key);
-  }
-  keys.forEach((key, i) => { const s = sums.get(key) ?? [0, 1, 0], l = Math.hypot(s[0], s[1], s[2]) || 1; n.setXYZ(i, s[0] / l, s[1] / l, s[2] / l); });
-  return geo;
-}
-/** Gentle organic swell — smooth sine noise along the radius (never hash jitter), for foliage, boulders and hedges. */
-export function swell<G extends THREE.BufferGeometry>(geo: G, amount: number, freq = 2.2, seed = 0): G {
-  const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i += 1) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const k = 1 + amount * (Math.sin(x * freq + seed + Math.sin(y * freq * 1.3) * 1.2) * 0.5 + Math.sin(z * freq * 1.4 - seed * 2 + Math.sin(x * freq * 0.8)) * 0.3 + Math.sin(y * freq * 1.9 + seed * 3) * 0.2);
-    p.setXYZ(i, x * k, y * k, z * k);
-  }
-  return soften(geo);
-}
-/** Shared sculpted foliage puff for bushes, hedges, moss caps and little tree crowns. */
-export const TUFT = shared(swell(new THREE.SphereGeometry(1, 22, 16), 0.13, 2.7));
-/** Bakes a sunlit top-to-bottom gradient into a puff's vertex colours (use with `vertexColors: true`). */
-export function sunlit<G extends THREE.BufferGeometry>(geo: G, deep: THREE.Color, mid: THREE.Color, sun: THREE.Color): G {
-  const p = geo.attributes.position, tones: number[] = [], c = new THREE.Color();
-  for (let i = 0; i < p.count; i += 1) { const t = p.getY(i) * 0.5 + 0.5; c.copy(deep).lerp(mid, smooth(t, 0.05, 0.55)).lerp(sun, smooth(t, 0.5, 1) * 0.85); tones.push(c.r, c.g, c.b); }
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(tones, 3));
-  return geo;
-}
-sunlit(TUFT, new THREE.Color(0.5, 0.66, 0.7), new THREE.Color(0.88, 0.95, 0.85), new THREE.Color(1.34, 1.22, 0.8));
-/** Smooth tapered limb along a spline: `radius(u, angle)` sculpts trunks, roots, crooks, rails and vines. UVs run the grain along it. */
-export function limb(points: Vec3Tuple[], radius: (u: number, a: number) => number, segs = 24, sides = 10, tile: [number, number] = [1, 1]): THREE.TubeGeometry {
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2]))), geo = new THREE.TubeGeometry(curve, segs, 1, sides, false);
-  const p = geo.attributes.position, t = geo.attributes.uv, c = new THREE.Vector3();
-  for (let i = 0; i <= segs; i += 1) {
-    curve.getPointAt(i / segs, c);
-    for (let j = 0; j <= sides; j += 1) {
-      const k = i * (sides + 1) + j, r = radius(i / segs, (j / sides) * TAU);
-      p.setXYZ(k, c.x + (p.getX(k) - c.x) * r, c.y + (p.getY(k) - c.y) * r, c.z + (p.getZ(k) - c.z) * r);
-      t.setXY(k, (j / sides) * tile[0], (i / segs) * tile[1]);
-    }
-  }
-  return geo;
-}
-/** Repeats a geometry's UVs so one seamless painterly texture can wrap anything at the right scale. */
-export function tile<G extends THREE.BufferGeometry>(geo: G, u: number, v: number): G {
-  const t = geo.attributes.uv;
-  for (let i = 0; i < t.count; i += 1) t.setXY(i, t.getX(i) * u, t.getY(i) * v);
-  return geo;
-}
-/** Hanging garland curve (chord 3.2): ivy swags under the rim and lantern strings beneath the canopy share it. */
-export const swagPoint = (t: number, sag: number): Vec3Tuple => [(t - 0.5) * 3.2, -sag * (1 - (2 * t - 1) ** 2), 0];
-
-export const softDotTexture = () => canvasTexture("fx:dot", 64, 64, (c) => {
-  const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,255,255,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-});
-/** Leaded-glass pane: a warm glow behind a dark diamond lattice. */
-const latticeTexture = () => canvasTexture("fx:lattice", 128, 128, (c) => {
-  const g = c.createRadialGradient(64, 70, 6, 64, 64, 92);
-  g.addColorStop(0, "#FFF3C4"); g.addColorStop(1, "#F0A94A");
-  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-  c.strokeStyle = "#5A3A22"; c.shadowBlur = 0; c.lineWidth = 3.5; c.beginPath();
-  for (let i = -128; i <= 256; i += 32) { c.moveTo(i, 0); c.lineTo(i + 128, 128); c.moveTo(i, 0); c.lineTo(i - 128, 128); }
-  c.stroke();
-});
-/** Vertical falloff with soft streaks for volumetric sunbeams. */
-const beamTexture = () => canvasTexture("fx:beam", 64, 128, (c) => {
-  const g = c.createLinearGradient(0, 0, 0, 128);
-  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.3, "rgba(255,255,255,0.8)"); g.addColorStop(0.78, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
-  c.fillStyle = g; c.fillRect(0, 0, 64, 128);
-  c.globalCompositeOperation = "destination-out";
-  for (let i = 0; i < 9; i += 1) { c.fillStyle = `rgba(0,0,0,${0.16 + rnd(i) * 0.3})`; c.fillRect(rnd(i + 9) * 64, 0, 2 + rnd(i + 3) * 5, 128); }
-});
-
-/** Frees every geometry, material and light shadow map under `root` (shared geometry and textures are freed separately). */
-export function disposeTree(root: THREE.Object3D): void {
-  root.traverse((o) => {
-    const m = o as Partial<Pick<THREE.Mesh, "geometry" | "material">>;
-    if (!(o instanceof THREE.Sprite) && m.geometry && !m.geometry.userData.shared) m.geometry.dispose();
-    const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
-    for (const mat of mats) mat.dispose();
-    if (o instanceof THREE.InstancedMesh || o instanceof THREE.Light) o.dispose();
-  });
-}
-export const disposeSharedTextures = (): void => { textureCache.forEach((t) => t.dispose()); textureCache.clear(); BALL.dispose(); TUFT.dispose(); };
-
-// ───────────────────────── Shaders ─────────────────────────
-/** Shared clocks so every pond, brook and waterfall shimmers in step with the environment tick (and ripples under rain). */
-const waterClock = { value: 0 }, waterRain = { value: 0 };
-const WATER_VERTEX = `varying vec2 vUv;
-#include <fog_pars_vertex>
-void main() { vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
-#include <fog_vertex>
-}`;
-const WATER_FRAGMENT = `
-uniform float uTime; uniform float uRain; uniform float uFlow; uniform float uPond; uniform float uFade; uniform vec3 uDeep; uniform vec3 uLight; varying vec2 vUv;
-#include <fog_pars_fragment>
-void main() {
-  vec2 p = vec2(vUv.x, vUv.y - uTime * uFlow);
-  float streak = (0.5 + 0.5 * sin(p.y * 13.0 + sin(p.x * 8.0 + uTime * 0.9) * 1.7)) * (0.5 + 0.5 * sin(p.x * 21.0 + p.y * 4.0 - uTime * 0.6));
-  float d = length(vUv - 0.5) * 2.0, rings = uPond * (0.5 + 0.5 * sin(d * 24.0 - uTime * 2.4)) * (1.0 - d);
-  for (int k = 0; k < 4; k++) {
-    float fk = float(k), beat = uTime * 0.55 + fk * 0.27, ph = fract(beat), cell = floor(beat);
-    vec2 c = 0.5 + 0.3 * vec2(sin(cell * 12.9 + fk * 4.1), cos(cell * 7.3 + fk * 2.7));
-    rings += uPond * uRain * (1.0 - ph) * (1.0 - smoothstep(0.0, 0.022, abs(length(vUv - c) - ph * 0.26))) * 1.6;
-  }
-  vec3 col = mix(uDeep, uLight, clamp(streak * 0.5 + rings * 0.55, 0.0, 1.0)) + vec3(smoothstep(0.84, 1.0, streak + rings * 0.6)) * 0.3;
-  float bank = smoothstep(0.0, 0.2, vUv.x) * (1.0 - smoothstep(0.8, 1.0, vUv.x));
-  float alpha = mix(bank, 1.0 - smoothstep(0.82, 1.0, d), uPond) * mix(1.0, smoothstep(0.0, 0.35, vUv.y), uFade);
-  gl_FragColor = vec4(col + (1.0 - bank) * 0.18 * (1.0 - uPond), alpha * 0.9);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  #include <fog_fragment>
-}`;
-/** Painterly turquoise water. `flow` scrolls streaks along V; `pond` adds concentric ripples (and rain rings); `fade` dissolves the V=0 end. */
-export const waterMat = (deep: string, light: string, flow: number, pond = 0, fade = 0) => new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide, vertexShader: WATER_VERTEX, fragmentShader: WATER_FRAGMENT,
-  uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: waterClock, uRain: waterRain, uFlow: { value: flow }, uPond: { value: pond }, uFade: { value: fade }, uDeep: { value: new THREE.Color(deep) }, uLight: { value: new THREE.Color(light) } },
-});
 
 const SKY_FRAGMENT = `
 uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 haze; uniform vec3 sunTint; uniform vec3 sunDir; varying vec3 vDir;
@@ -361,7 +179,8 @@ export function createSanctuaryEnvironment(scene: THREE.Scene, layout: Sanctuary
   const meadowGeo = new THREE.BufferGeometry();
   meadowGeo.setAttribute("position", new THREE.Float32BufferAttribute(tp, 3)); meadowGeo.setAttribute("uv", new THREE.Float32BufferAttribute(tuv, 2)); meadowGeo.setAttribute("color", new THREE.Float32BufferAttribute(tc, 3));
   meadowGeo.setIndex(ti); meadowGeo.computeVertexNormals();
-  mesh(root, meadowGeo, toon("#FFFFFF", { map: loadArt("/art/tex-meadow-grass.webp", undefined, true), vertexColors: true })).castShadow = false;
+  const meadowMat = toon("#FFFFFF", { map: loadArt("/art/tex-meadow-grass.webp", undefined, true), vertexColors: true });
+  mesh(root, meadowGeo, meadowMat).castShadow = false;
 
   // ── Curved cliff underside: one smooth lathe with layered sandstone strata, ivy garlands and mossy river-stones adrift below ──
   const cliffGeo = new THREE.LatheGeometry(new THREE.SplineCurve(([[0, -10.6], [0.5, -10.5], [1.7, -10], [3.6, -9], [5.8, -7.6], [8.1, -6.1], [10.2, -4.6], [11.9, -3.3], [13.05, -2.1], [13.25, -1.05], [12.6, -0.4]] as Array<[number, number]>).map(([r, y]) => new THREE.Vector2(r, y))).getPoints(36), 128);
@@ -375,7 +194,8 @@ export function createSanctuaryEnvironment(scene: THREE.Scene, layout: Sanctuary
     cc.push(color.r, color.g, color.b);
   }
   cliffGeo.setAttribute("color", new THREE.Float32BufferAttribute(cc, 3));
-  mesh(root, soften(cliffGeo), toon("#FFFFFF", { vertexColors: true }));
+  const cliffMat = toon("#FFFFFF", { vertexColors: true });
+  mesh(root, soften(cliffGeo), cliffMat);
   const swagGeo = limb(Array.from({ length: 7 }, (_, i) => swagPoint(i / 6, 1)), () => 0.032, 20, 6), SWAGS = 13;
   const rimPoint = (i: number, o: THREE.Object3D) => { const a = (i / SWAGS) * TAU + 0.3, r = rimAt(a) * 0.975; o.position.set(Math.cos(a) * r, -0.95, Math.sin(a) * r); return a; };
   scatter(root, swagGeo, leafy, SWAGS, (i, o) => { const a = rimPoint(i, o); o.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); o.scale.set(1, 0.8 + rnd(i) * 0.9, 1); });
@@ -389,14 +209,33 @@ export function createSanctuaryEnvironment(scene: THREE.Scene, layout: Sanctuary
   scatter(root, BALL, white, 12, (i, o, c) => { const s = driftAt(i, o); o.scale.set(s, s * 0.6, s * 0.82); o.rotation.y = rnd(i + 3) * TAU; c.set(i % 3 ? "#B5A48C" : "#C99772"); });
   scatter(root, BALL, leafy, 12, (i, o) => { const s = driftAt(i, o); o.position.y += s * 0.3; o.scale.set(s * 0.86, s * 0.36, s * 0.7); o.rotation.y = rnd(i + 3) * TAU; });
 
-  // ── Painterly cloud puffs on three drifting rings, plus low mist under the pier and across the meadow ──
+  // ── Living ocean & horizon sky-islands (delegated to sanctuary-voyage.ts) ──
+  const HOME = CORE_ARCHIPELAGO_ISLANDS[0].biomePalette;
+  const { oceanMat, seaMist, isles } = createOceanAndHorizon(root, tint.sunColor);
+
+  // ── Biome palette: meadow, cliff and water ease toward the visited island's tints (Hearth Isle is the untinted home look) ──
+  const homeTone = { meadow: new THREE.Color(HOME.meadowTint), cliff: new THREE.Color(HOME.cliffTint) }, haze = new THREE.Color();
+  const biome = { meadow: new THREE.Color(1, 1, 1), cliff: new THREE.Color(1, 1, 1), water: new THREE.Color(HOME.waterTint) };
+  const biomeGoal = { meadow: new THREE.Color(1, 1, 1), cliff: new THREE.Color(1, 1, 1), water: new THREE.Color(HOME.waterTint) };
+  /** Per-channel ratio to the home palette, so painterly textures and vertex tints keep their detail under the new hue. */
+  const tintRatio = (out: THREE.Color, hex: string, base: THREE.Color) => { out.set(hex); out.setRGB(clamp(out.r / base.r, 0.5, 1.65), clamp(out.g / base.g, 0.5, 1.65), clamp(out.b / base.b, 0.5, 1.65)); };
+  let biomeSnap = true;
+  const setIsland = (palette: BiomePalette | null): void => {
+    const p = palette ?? HOME;
+    tintRatio(biomeGoal.meadow, p.meadowTint, homeTone.meadow); tintRatio(biomeGoal.cliff, p.cliffTint, homeTone.cliff); biomeGoal.water.set(p.waterTint);
+    const away = CORE_ARCHIPELAGO_ISLANDS.map((island) => island.biomePalette).filter((other) => other.meadowTint !== p.meadowTint || other.cliffTint !== p.cliffTint);
+    isles.forEach((isle, k) => { const seen = away[k % away.length] ?? HOME; isle.cliff.set(seen.cliffTint); isle.meadow.set(seen.meadowTint); }); // the horizon shows the isles you are not standing on
+  };
+  setIsland(null);
+
+  // ── Painterly cloud puffs: a low sea-mist ring resting on the water and two drifting sky rings, plus mist under the pier and across the meadow ──
   const cloudMat = new THREE.MeshLambertMaterial({ color: "#FFFFFF", emissive: "#F3D3A6", emissiveIntensity: 0.3 });
-  const cloudRings = [{ n: 9, r: 24, spread: 34, y: -13, rise: 6, w: 0.008 }, { n: 7, r: 40, spread: 30, y: -2, rise: 8, w: -0.005 }, { n: 6, r: 32, spread: 30, y: 15, rise: 11, w: 0.011 }].map((ring, k) => {
+  const cloudRings = [{ n: 10, r: 27, spread: 30, y: OCEAN_Y - 0.2, rise: 1.1, w: 0.008, flat: 0.42 }, { n: 7, r: 40, spread: 30, y: -1, rise: 8, w: -0.005, flat: 0.66 }, { n: 6, r: 32, spread: 30, y: 15, rise: 11, w: 0.011, flat: 0.66 }].map((ring, k) => {
     const g = pivot(root);
     scatter(g, BALL, cloudMat, ring.n * 6, (i, o) => {
       const cl = Math.floor(i / 6), p = (i % 6) - 2.5, seed = k * 50 + cl, a = (cl / ring.n) * TAU + rnd(seed) * 0.6, r = ring.r + rnd(seed + 1) * ring.spread, big = 1.3 + rnd(seed + 2) * 1.8;
       o.position.set(Math.cos(a) * r - Math.sin(a) * p * 1.25 * big, ring.y + rnd(seed + 3) * ring.rise + rnd(i + 9) * 0.5 * big, Math.sin(a) * r + Math.cos(a) * p * 1.25 * big);
-      o.scale.setScalar(big * Math.max(0.65, 1.75 - Math.abs(p) * 0.42 + rnd(i + 5) * 0.3)); o.scale.y *= 0.66;
+      o.scale.setScalar(big * Math.max(0.65, 1.75 - Math.abs(p) * 0.42 + rnd(i + 5) * 0.3)); o.scale.y *= ring.flat;
     });
     return { g, w: ring.w };
   });
@@ -497,8 +336,8 @@ export function createSanctuaryEnvironment(scene: THREE.Scene, layout: Sanctuary
     o.scale.set(0.17 + rnd(i + 1) * 0.1, 0.05, 0.14 + rnd(i + 2) * 0.08); o.rotation.y = rnd(i + 3) * TAU;
     c.setHSL(0.09, 0.2 + rnd(i + 4) * 0.2, 0.7 + rnd(i + 5) * 0.14);
   });
-  const brook = mesh(root, ribbon(BROOK, 1.05, 0.1, 2.2, true), waterMat("#2B97A8", "#8FE0D6", 0.5), [0, 0, 0], false);
-  brook.renderOrder = 2;
+  const brookMat = waterMat("#2B97A8", "#8FE0D6", 0.5), brookDeep = new THREE.Color("#2B97A8"), brookLight = new THREE.Color("#8FE0D6");
+  mesh(root, ribbon(BROOK, 1.05, 0.1, 2.2, true), brookMat, [0, 0, 0], false).renderOrder = 2;
   const fallGeo = new THREE.PlaneGeometry(0.85, 8, 1, 12).translate(0, -4, 0), fp = fallGeo.attributes.position;
   for (let i = 0; i < fp.count; i += 1) fp.setZ(i, 0.75 * Math.sqrt(-fp.getY(i) / 8)); // the brook arcs off the rim before it falls
   mesh(root, fallGeo, waterMat("#58C7CE", "#E4FFF8", -1.1, 0, 1), [5.82, -1.3, 13.95], false).rotation.y = 0.4;
@@ -638,8 +477,25 @@ export function createSanctuaryEnvironment(scene: THREE.Scene, layout: Sanctuary
     cloudMat.color.copy(tint.fogColor).lerp(color.set(0xffffff), 0.62); cloudMat.emissive.copy(tint.skyHorizon);
     cloudRings.forEach((ring) => { ring.g.rotation.y = drift * ring.w; });
     pierMist.children.forEach((s, i) => { s.position.y += Math.sin(t * 0.5 + i) * 0.0015; });
-    for (const group of [pierMist, meadowMist]) for (const s of group.children as THREE.Sprite[]) { s.material.color.copy(tint.fogColor).lerp(color.set(0xffffff), 0.5); s.material.opacity = group === pierMist ? 0.3 + atmos.mist * 0.3 : atmos.mist * 0.42; }
-    meadowMist.rotation.y = drift * 0.02; meadowMist.visible = atmos.mist > 0.2;
+    for (const group of [pierMist, meadowMist, seaMist]) for (const s of group.children as THREE.Sprite[]) { s.material.color.copy(tint.fogColor).lerp(color.set(0xffffff), 0.5); s.material.opacity = group === pierMist ? 0.3 + atmos.mist * 0.3 : group === seaMist ? 0.2 + atmos.mist * 0.3 : atmos.mist * 0.42; }
+    meadowMist.rotation.y = drift * 0.02; meadowMist.visible = atmos.mist > 0.2; seaMist.rotation.y = -drift * 0.006;
+
+    // Biome: snap on the first frame, then ease so a voyage visibly repaints the island on the way in.
+    const bk = biomeSnap ? 1 : 1 - Math.exp(-1.5 * f.dt);
+    biomeSnap = false;
+    biome.meadow.lerp(biomeGoal.meadow, bk); biome.cliff.lerp(biomeGoal.cliff, bk); biome.water.lerp(biomeGoal.water, bk);
+    meadowMat.color.copy(biome.meadow); grassMat.color.copy(biome.meadow); cliffMat.color.copy(biome.cliff);
+    tuftMat.color.setScalar(1).lerp(biome.meadow, 0.7); foliage.color.setScalar(1).lerp(biome.meadow, 0.35);
+    brookMat.uniforms.uDeep.value.copy(brookDeep).lerp(biome.water, 0.55); brookMat.uniforms.uLight.value.copy(brookLight).lerp(biome.water, 0.25);
+    oceanMat.uniforms.uTint.value.copy(biome.water).lerp(tint.skyMid, 0.22); oceanMat.uniforms.uDeep.value.copy(biome.water).multiplyScalar(0.5).lerp(tint.skyTop, 0.3);
+    oceanMat.uniforms.uFoam.value.copy(tint.fogColor).lerp(color.set(0xffffff), 0.55);
+    haze.copy(tint.fogColor).lerp(tint.skyMid, 0.35);
+    isles.forEach((isle, i) => {
+      const a = isle.a + drift * isle.w;
+      isle.g.position.set(Math.cos(a) * isle.r, isle.y + Math.sin(t * 0.22 + i * 2.1) * 0.9, Math.sin(a) * isle.r); isle.g.rotation.y = -a - Math.PI / 2;
+      isle.rock.color.copy(isle.cliff).multiplyScalar(0.62).lerp(haze, 0.46); isle.green.color.copy(isle.meadow).multiplyScalar(0.68).lerp(haze, 0.42);
+      isle.spark.material.opacity = i === 0 ? 0.4 + 0.1 * Math.sin(t * 2.3) : (0.45 + 0.3 * Math.sin(t * 1.7 + i)) * (0.5 + 0.5 * Math.max(atmos.warmth, atmos.aurora));
+    });
 
     const flicker = 0.9 + Math.sin(t * 7.3) * 0.05 + Math.sin(t * 12.1) * 0.05, glow = 0.5 + atmos.warmth * 0.85;
     waterClock.value = t; waterRain.value = atmos.rain; grassTime.value = t; grassWind.value = 0.5 + atmos.wind * 0.6;
@@ -673,5 +529,6 @@ export function createSanctuaryEnvironment(scene: THREE.Scene, layout: Sanctuary
     atmos,
     update: (f) => { for (const tick of ticks) tick(f); },
     setUpgrades: (unlocked) => { lanternsOn = lanterns.visible = unlocked.includes("lanterns"); butterflies.visible = unlocked.includes("butterflies"); },
+    setIsland,
   };
 }

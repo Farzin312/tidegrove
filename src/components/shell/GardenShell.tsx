@@ -209,7 +209,7 @@ export function GardenShell({ children }: { children: ReactNode }) {
 
   return (
     <GardenShellContext.Provider value={value}>
-      <div className="garden-shell" data-quiet-mode={quietMode ? "true" : "false"}>
+      <div className="garden-shell" data-quiet-mode={quietMode ? "true" : "false"} data-route={pathname === "/world" ? "world" : "room"}>
         <a className="shell-skip" href="#garden-content">
           Skip to the garden
         </a>
@@ -245,9 +245,9 @@ export function GardenShell({ children }: { children: ReactNode }) {
               <GardenGlyph name="gate" />
               <span className="shell-tool__label">Gate</span>
             </Link>
-            <button type="button" className="shell-tool shell-tool--sproutling" aria-label="Ask Sproutling, your AI gardener" title="Ask Sproutling" onClick={() => openGardener()}>
-              <SproutlingAvatar size={28} />
-              <span className="shell-tool__label">Sproutling</span>
+            <button type="button" className="shell-tool shell-tool--ask" aria-label="Ask Sproutling, your AI gardener" title="Ask AI Companions (MCP)" onClick={() => openGardener()}>
+              <SproutlingAvatar size={22} />
+              <span className="shell-tool__label">Ask AI</span>
             </button>
             <button type="button" className="shell-tool shell-tool--quiet" aria-pressed={quietMode} title={quietTitle} onClick={toggleQuietMode}>
               <GardenGlyph name="moon" />
@@ -279,13 +279,6 @@ export function GardenShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-
-        <button type="button" className="gardener-fab" aria-label="Ask Sproutling, your AI gardener" onClick={() => openGardener()}>
-          <span className="gardener-fab__hint" aria-hidden="true">
-            Ask Sproutling
-          </span>
-          <SproutlingAvatar size={76} />
-        </button>
 
         {toast ? <RewardToast key={toast.id} text={toast.text} reward={toast.reward} levelUp={toast.levelUp} onDone={() => setToast(null)} /> : null}
 

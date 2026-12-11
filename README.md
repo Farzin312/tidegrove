@@ -59,32 +59,63 @@ Instead of punitive scores, Tidegrove's sky responds atmospherically to how you 
 
 ---
 
+## Living Archipelago, Wayfarer Character Studio & Real-Life Progression
+
+Tidegrove is built around one North Star: **make you excited to live your real day so you can see what blooms next on your horizon — until one day you fall in love with real-life progress itself.**
+
+### 1. Customizable Wayfarer & Honest Real-Life Unlocks
+- **Starting Screen & Live 3D Wardrobe:** Choose from **6 Wayfarer Archetypes** (*Meadow Botanist*, *Starlight Archivist*, *Sunlit Tide Runner*, *Hearth Artisan*, *Sky-Skiff Navigator*, *Wildrose Keeper*) right on `/register`, or open the **Wayfarer Character Studio** live inside `/world` (the 3D camera glides smoothly into a close-up portrait orbit as you customize skin tone, 5 sculpted 3D hairstyles, 7 hair colors, cloaks, headgears, carried tools, and shoulder AI familiar, plus test live emotes: `Wave`, `Sit & Reflect`, `Raise Lantern`, `Celebrate`).
+- **Zero Fake Unlocks (Server-Verified from `life_events`):** Prestige regalia and flight upgrades can NEVER be unlocked by starter fixtures or clicking hacks:
+  - **Sunbreak Mantle Cloak:** Maintain `65%+` 7-day Tidemark Body Tide across multiple real days.
+  - **Canopy Astrolabe Staff:** Grow one of your own Idea Branches to `Tree` or `Bloom` via real multi-day tending.
+  - **Starlight Circlet & Aurora Weave:** Verify `2` Learning Atlas path skills at `Built` or `Mastered` with real build evidence (`>= 6` chars).
+  - **Wildrose Crown:** Redirect bad-habit urges honestly on `3` separate calendar days.
+  - **Cloud-Glider Wings:** Pair Steady Body Tide with a Living Canopy (or Verified Craft + a grown Life Aim) to soar between islands!
+
+### 2. Multi-Island Living Archipelago & Sky-Skiff / Cloud-Glider Voyages
+Because a growing mind quickly outgrows 12 garden beds, islands act as **spatial memory palaces** for your real life and Idea Branches:
+- **Hearth Isle (Ocean Meadow):** Your home sanctuary for daily active seeds, Sunlit Spring, and Lantern Pier.
+- **Tidemark Cove (Coastal Cliffs):** Syncs with Tidemark vitality, sleep rhythm, and endurance aims.
+- **Atlas Sky-Spire (Starlight Terraces):** Houses grouped **Learning Atlas Paths** (`Explored → Practiced → Built → Mastered`) and permanent constellations.
+- **Wildrose Hollow (Lantern Woods):** Quiet sanctuary for daily positive habits and private bad-habit thorn alchemy.
+- **User-Founded Venture & Idea Islands:** Chart your own custom islands (`+ Found Idea Island` in the Sea Chart) bound to real Idea tags (e.g. *Founder Ventures Atoll*, *AI Craft Isle*), filtering the island's 12 living beds to that cluster and traveling via **Wooden Sky-Skiff**, **Lantern Ferry**, or earned **Cloud-Glider Wings**.
+
+### 3. Drift Spirits (Mental-Health-First Real-Life Encounters)
+Instead of violent RPG mobs or fake XP farming, gentle Studio Ghibli–inspired **Drift Spirits** appear ONLY where real-life friction currently exists — and vanish into golden petals strictly when you take a real-life step:
+- **Fog Wisp (Meadow):** Hovers over a quiet untouched seed → cleared by revisiting it with a fresh thought or question.
+- **Static Shade (Sunlit Spring):** Appears when 7-day Body Tide dips below `60%` → cleared by logging a real Body ritual.
+- **Briar Imp (Wildrose Hedge):** Represents a tracked private bad-habit urge → transformed into wildroses when redirected into your replacement habit (or acknowledged honestly with zero shame).
+- **Doubt Owl (Starlight Observatory):** Perches beside an unbuilt Learning Path node → illuminated by shipping real build evidence.
+
+---
+
 ## Controls (PC Browser & Mobile)
 
 ### PC / Desktop Browser (`/world`)
-- **`W A S D` or `Arrow Keys`**: Smooth camera-relative walking across all 5 garden realms
-- **`Shift`**: Gentle breeze-glide sprint
-- **`Space`**: Joyful hop
-- **`E` or `Enter`**: Tend / open the nearest plant or garden shrine
+- **`W A S D` or `Arrow Keys`**: Smooth camera-relative walking across all 5 island realms
+- **`Shift`**: Gentle breeze-glide sprint with fluttering cloak & petal footprints
+- **`Space`**: Joyful parabolic hop (HUD clicks never steal keyboard focus)
+- **`E` or `Enter`**: Tend / open the nearest plant, shrine, or Drift Spirit
+- **`V`**: Wave emote · **`R`**: Smoothly recenter camera · **`Escape`**: Dismiss active selection
 - **`1` / `2` / `3` / `4`**: Cast actions (`Water`, `Plant`, `Arcane Branch`, `Storm Sight`)
-- **Click / Drag**: Drag anywhere to orbit camera with smooth inertia; scroll wheel to zoom; click any stepping-stone, plot, or station to walk there automatically
+- **Click / Drag / Trackpad**: Drag anywhere to orbit with inertia (zero auto-follow fighting); trackpad pinch or scroll wheel to zoom smoothly; click any stepping-stone, plot, station, or Drift Spirit to walk there
 
 ### Mobile Browser & iOS Home Screen PWA
-- Virtual thumbstick + tap-to-walk + drag-to-orbit
+- Touch-only whisper-translucent steering pad (strictly gated on `@media (hover: none) and (pointer: coarse)` — never shown on desktop or narrow split panes) + tap-to-walk + drag-to-orbit + pinch-to-zoom
 - 1-tap switch into **Fast Direct Mode** (zero walking, zero WebGL overhead)
 - Add to iPhone Home Screen directly from Safari (`$0/yr`, instant deploys, full WebGL2, offline capture queue) + pair with an iPhone Action Button Siri Shortcut hitting `/api/v1/intake`
 
 ---
 
-## Bring Your Own Agent (5-Mode Open MCP + Zero-Cost Free Path)
+## Bring Your Own Agent (5-Mode Open MCP + Daily Life Surfacing)
 
-Tidegrove never locks you into one AI vendor:
+Tidegrove never locks you into one AI vendor — and you never have to open the 3D game just to stay on track:
 
-1. **Remote Streamable HTTP MCP (`/api/mcp`):** Connect Claude Desktop/Web, ChatGPT Connectors, or remote agents using a scoped Visitor Pass minted at `/gate` (`capture_only`, `read`, `cultivate`, `draft` — `admin` is never remotely grantable).
+1. **Remote Streamable HTTP MCP (`/api/mcp`):** Connect Claude Desktop/Web, ChatGPT Connectors, or remote agents using a scoped Visitor Pass minted at `/gate` (`capture_only`, `read`, `cultivate`, `draft` — `admin` is never remotely grantable). Includes **`get_daily_surfacing`** (one-call daily reminder combining Morning Dew due seeds, active non-private Drift Spirits, Body Tide, and next Learning Path step with zero private-greenhouse leakage).
 2. **Local `stdio` MCP (`npm run mcp:stdio`):** Connect Codex CLI, Claude Code, Antigravity (`agy`), or OpenCode directly from your terminal.
 3. **Universal Intake Webhook (`POST /api/v1/intake`):** 1-second authenticated capture endpoint for iPhone Action Button / Siri Shortcuts, Tidemark pulses, Learning Atlas events, or custom automations (with `Idempotency-Key` deduplication).
-4. **In-App Gardener (Free Local Ollama / BYOK / Built-In Deterministic Mode):** Use the built-in companion drawer (`Sproutling`, `Bramble`, `Pip`, `Barnaby`) completely free with zero API keys (deterministic local engines), connect your local **Ollama** model (`http://127.0.0.1:11434`), or supply an optional ephemeral BYOK API key. Every action displays transparent `mcp://` tool traces and supports 1-click Undo.
-5. **100% Zero-AI Manual Parity:** Every capture, branch, pre-mortem, habit, aim, draft, and trajectory simulation works cleanly with zero AI configured.
+4. **In-App Gardener (Free Local Ollama / BYOK / Built-In Deterministic Mode):** Talk to `Sproutling`, `Bramble`, `Pip`, and `Barnaby` inside the app via the top-bar **Ask AI** drawer completely free with zero API keys, connect local **Ollama** (`http://127.0.0.1:11434`), or supply an ephemeral BYOK key. Every action shows transparent `mcp://` traces and supports 1-click Undo.
+5. **100% Zero-AI Manual Parity:** Every capture, branch, pre-mortem, Learning Path, habit, aim, draft, and trajectory simulation works cleanly with zero AI configured.
 
 ---
 
@@ -118,7 +149,7 @@ src/
 └── app/         Next.js 15 App Router pages (/world, /, /branches, /forecast, /resurface, /studio, /market, /gate, /login, /register) & APIs
 ```
 
-Enforced via **Waypost** (`waypost graph --check-boundaries`, `waypost guard`, `waypost-ui static`, `waypost-ui probe`).
+Enforced via **Waypost** (`waypost graph --check-boundaries`, `waypost guard`, `waypost-ui static`, `npm run check:ui` zero-gradient & flat editorial craft gate, and canonical visual/3D standards under `.agents/skills/tidegrove-visual-craft/` and `.agents/skills/tidegrove-world-controls/`).
 
 ---
 

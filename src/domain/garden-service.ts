@@ -1,3 +1,6 @@
+import { evaluateRealLifeUnlocks, type RealLifeUnlockKey, type RealLifeUnlockStatus } from "@/contracts/avatar";
+import { buildArchipelago } from "@/contracts/archipelago";
+import { deriveDriftEncounters } from "@/contracts/encounters";
 import type { FixturePreset, GardenExportBundle, ReviewPreferences } from "@/contracts/types";
 import { isAuthRequired } from "@/storage/auth";
 import { getDb, type DbClient } from "@/storage/db";
@@ -380,8 +383,8 @@ export class GardenService {
     return this.questOps.upsertLearningNode(rawInput, actor);
   }
 
-  advanceLearningNode(nodeId: string, actor: ActorContext = HUMAN_ACTOR) {
-    return this.questOps.advanceLearningNode(nodeId, actor);
+  advanceLearningNode(nodeId: string, actor: ActorContext = HUMAN_ACTOR, evidenceNote?: string) {
+    return this.questOps.advanceLearningNode(nodeId, actor, evidenceNote);
   }
 
   listHabitSystems(actor: ActorContext = HUMAN_ACTOR) {
@@ -415,6 +418,107 @@ export class GardenService {
 
   getIdentityPortrait(actor: ActorContext = HUMAN_ACTOR) {
     return this.insightOps.getIdentityPortrait(actor);
+  }
+
+  /**
+   * Computes real-life Wayfarer & Cloud-Glider unlocks strictly from verified `life_events`
+   * and live state — starter fixture rows never trigger unearned Day-1 unlocks.
+   */
+  async getRealLifeUnlocks(actor: ActorContext = HUMAN_ACTOR): Promise<Record<RealLifeUnlockKey, RealLifeUnlockStatus>> {
+    this.assertScope(actor, "read");
+    const [ideaSearch, lifeState, learningNodes, habits, quests, thornDays, builtSkillEv, bloomQuestEv] =
+      await Promise.all([
+        this.searchIdeas({ limit: 80 }, actor),
+        this.getLifeSanctuaryState(actor),
+        this.listLearningNodes(actor),
+        this.listHabitSystems(actor),
+        this.listLifeQuests(actor),
+        this.db.queryOne<{ c: number }>(
+          `SELECT COUNT(DISTINCT local_date) AS c FROM life_events
+           WHERE user_id = ? AND realm = 'habits' AND event_type = 'thorn_composted'`,
+          [this.userId],
+        ),
+        this.db.queryOne<{ c: number }>(
+          `SELECT COUNT(DISTINCT entity_id) AS c FROM life_events
+           WHERE user_id = ? AND realm = 'mastery' AND numeric_value >= 2`,
+          [this.userId],
+        ),
+        this.db.queryOne<{ c: number }>(
+          `SELECT COUNT(DISTINCT entity_id) AS c FROM life_events
+           WHERE user_id = ? AND realm = 'aims' AND event_type = 'aim_bloomed'`,
+          [this.userId],
+        ),
+      ]);
+    const ideas = ideaSearch.ideas;
+    const userGrownIdeas = ideas.filter(
+      (i) => (i.growthStage === "tree" || i.growthStage === "bloom") && i.authorship !== "ai_provisional" && !i.id.includes("idea_"),
+    ).length;
+    return evaluateRealLifeUnlocks({
+      lifeState,
+      ideas,
+      learningNodes,
+      habits,
+      quests,
+      verifiedEvents: {
+        thornCompostDays: Number(thornDays?.c ?? 0),
+        builtSkillsLogged: Number(builtSkillEv?.c ?? 0),
+        userGrownIdeas,
+        userBloomedQuests: Number(bloomQuestEv?.c ?? 0),
+      },
+    });
+  }
+
+  /**
+   * Unified Daily Life Surfacing briefing for both the Sanctuary UI and external MCP agents
+   * (Claude, Codex, ChatGPT, Siri Shortcuts) — zero private-greenhouse or private-thorn leakage.
+   */
+  async getDailySurfacing(actor: ActorContext = HUMAN_ACTOR) {
+    this.assertScope(actor, "read");
+    const [weather, queue, lifeState, ideaSearch, learningNodes, habits, settings, unlocks] = await Promise.all([
+      this.getLivingWeather(),
+      this.getReviewQueue(actor),
+      this.getLifeSanctuaryState(actor),
+      this.searchIdeas({ limit: 40 }, actor),
+      this.listLearningNodes(actor),
+      this.listHabitSystems(actor),
+      this.getSanctuarySettings(),
+      this.getRealLifeUnlocks(actor),
+    ]);
+    const ideas = ideaSearch.ideas;
+    const encounters = deriveDriftEncounters({ ideas, lifeState, learningNodes, habits });
+    const archipelago = buildArchipelago(settings.customIslands);
+    const activeIsland = archipelago.find((i) => i.id === settings.activeIslandId) ?? archipelago[0];
+    const nextLearningPath = learningNodes.find((n) => n.level === "explored" || n.level === "practiced") ?? null;
+    const dueIdeas = (queue.candidates ?? []).slice(0, 3).map((item) => ({
+      ideaId: item.idea.id,
+      title: item.idea.title,
+      stage: item.idea.growthStage,
+      whyToday: item.reasons[0] ?? "Gentle Morning Dew revisit",
+    }));
+    const suggestedNextStep =
+      encounters[0]?.whisper ??
+      (dueIdeas[0] ? `Revisit "${dueIdeas[0].title}" — ${dueIdeas[0].whyToday}` : "Your Sanctuary is calm and balanced today.");
+
+    return {
+      weather: { kind: weather.kind, label: weather.label, reason: weather.reason },
+      activeIsland: { id: activeIsland.id, name: activeIsland.name, subtitle: activeIsland.subtitle },
+      bodyTidePct: Math.round(lifeState.vitalityAura * 100),
+      dailyChoicePending: !lifeState.dailyChoice.chosenOptionId,
+      dailyChoiceTitle: lifeState.dailyChoice.title,
+      dueIdeas,
+      driftEncounters: encounters.map((e) => ({
+        id: e.id,
+        spirit: e.name,
+        title: e.title,
+        whisper: e.whisper,
+        realLifeAction: e.realLifeActionLabel,
+      })),
+      nextLearningStep: nextLearningPath
+        ? { id: nextLearningPath.id, domain: nextLearningPath.domain, topic: nextLearningPath.topic, level: nextLearningPath.level }
+        : null,
+      earnedRegaliaCount: Object.values(unlocks).filter((u) => u.unlocked).length,
+      suggestedNextStep,
+    };
   }
 }
 
