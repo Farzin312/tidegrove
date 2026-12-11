@@ -37,6 +37,8 @@ export interface SanctuarySettings {
   activeIslandId: string;
   customIslands: CustomIslandSpec[];
   preferredVessel: TravelVessel;
+  /** Persisted once the player finishes or skips the visual welcome tutorial (replayable anytime). */
+  tutorialCompleted: boolean;
 }
 
 export const DEFAULT_SANCTUARY_SETTINGS: SanctuarySettings = {
@@ -50,6 +52,7 @@ export const DEFAULT_SANCTUARY_SETTINGS: SanctuarySettings = {
   activeIslandId: "hearth_isle",
   customIslands: [],
   preferredVessel: "sky_skiff",
+  tutorialCompleted: false,
 };
 
 export const CreateLifeQuestSchema = z.object({
@@ -92,6 +95,7 @@ export const UpdateSanctuarySettingsSchema = z.object({
   activeIslandId: z.string().trim().min(1).max(64).optional(),
   customIslands: z.array(CustomIslandSchema).max(8).optional(),
   preferredVessel: z.enum(["sky_skiff", "cloud_glider", "lantern_ferry"]).optional(),
+  tutorialCompleted: z.boolean().optional(),
 });
 
 export function computeQuestProgress(start: number, current: number, target: number): { ratio: number; stage: GrowthStage } {

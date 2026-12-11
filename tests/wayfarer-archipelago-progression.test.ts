@@ -54,6 +54,13 @@ describe("Wayfarer Real-Life Unlocks, Archipelago & Daily Surfacing", () => {
     const afterMode = await service.updateSanctuarySettings({ playStyle: "calm_garden" });
     expect(afterMode.wayfarer.hairStyle).toBe("braided_bun");
     expect(afterMode.customIslands[0]?.name).toBe("Venture Atoll");
+    expect(afterMode.tutorialCompleted).toBe(false);
+
+    // Completing or skipping the in-game tutorial persists cleanly without touching nested settings
+    const afterTour = await service.updateSanctuarySettings({ tutorialCompleted: true });
+    expect(afterTour.tutorialCompleted).toBe(true);
+    expect(afterTour.wayfarer.hairStyle).toBe("braided_bun");
+    expect((await service.getSanctuarySettings()).tutorialCompleted).toBe(true);
 
     const islands = buildArchipelago(afterMode.customIslands);
     expect(islands.map((i) => i.id)).toContain("isle_ventures");

@@ -6,6 +6,22 @@ Tidegrove transforms scattered thoughts, workouts, study sessions, and habits in
 
 ---
 
+## Player Handbook & Human Guides (`docs/`)
+
+New to Tidegrove, or want a clear, human-readable guide to every part of the world? Start with the **[Player Handbook](docs/README.md)** (and press **`?`** or click **Guide** inside `/world` anytime for the interactive illustrated in-game walkthrough, with 1-click **Skip Tour**):
+
+| Guide | What It Covers |
+| :--- | :--- |
+| **[Player Handbook (Start Here)](docs/README.md)** | 30-second overview, 5-minute First-Day Quickstart, and plain-English glossary |
+| **[01 · Vision & Purpose](docs/01-vision-and-purpose.md)** | Why Tidegrove exists, the 4 Life Pillars, and Zero-Guilt Physics (*Ratchet · Tide · Fog*) |
+| **[02 · How to Play (Tutorial)](docs/02-how-to-play-tutorial.md)** | PC/Mac/Mobile controls, the 4 Garden Spells, switching 3D / Calm / Direct modes, and a sustainable daily rhythm |
+| **[03 · Islands, Weather & Drift Spirits](docs/03-world-islands-weather-and-spirits.md)** | All 5 home realms, 4 core islands + founding custom Venture Islands, 6 weather moods, and calming Drift Spirits |
+| **[04 · Wayfarer, Companions & Real-Life Unlocks](docs/04-wayfarer-and-real-life-unlocks.md)** | 6 starting archetypes, live 3D Character Studio, 4 AI companions, Garden Ranks, and all 5 server-verified Real-Life Unlocks |
+| **[05 · All 8 Rooms & Features Guide](docs/05-rooms-and-features-guide.md)** | Tour of every page (`/world` through `/gate`), Idea Branch rings & grafts, Learning Atlas Paths, and the Horizon Simulator |
+| **[06 · AI Agents, MCP & Privacy](docs/06-ai-agents-mcp-and-privacy.md)** | Connecting Claude, Codex, ChatGPT, or iPhone Siri; zero-login daily check-ins (`get_daily_surfacing`); all 18 MCP tools; and Private Greenhouse guarantees |
+
+---
+
 ## Why Tidegrove Exists (And Why No Two Idea Gardens Are Ever the Same)
 
 Most productivity apps fail in one of two ways:
@@ -144,7 +160,7 @@ src/
 ├── contracts/   Pure TypeScript domain contracts, Zod schemas, Living Weather, Trajectory Simulator
 ├── storage/     Dual-engine DbClient (SQLite + Supabase Postgres `tidegrove` schema), Auth & per-user fixtures
 ├── domain/      Multi-tenant async services (single source of truth for Web APIs & MCP)
-├── mcp/         Model-agnostic MCP server (Streamable HTTP + stdio), 14+ tools & In-App Gardener
+├── mcp/         Model-agnostic MCP server (Streamable HTTP + stdio), 18 tools & In-App Gardener
 ├── components/  Hand-inked design tokens, Nano Banana 3 sprites/textures, 3D Fairy-Tale World & rooms
 └── app/         Next.js 15 App Router pages (/world, /, /branches, /forecast, /resurface, /studio, /market, /gate, /login, /register) & APIs
 ```
