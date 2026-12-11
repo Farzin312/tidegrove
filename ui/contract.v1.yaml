@@ -11,10 +11,14 @@ tokens:
     - src/styles/tokens.css
   dtcg_sources: []
   css_output: ""
-art_slots: []
+# Bespoke storybook art (sprites, ambient critters, scene heroes) and the branch graph stay free.
+art_slots:
+  - src/components/art/**
+  - src/components/graph/**
+  - src/components/world/**
 shells:
-  - id: root-layout
-    file: src/app/layout.tsx
+  - id: garden-shell
+    file: src/components/shell/GardenShell.tsx
     routes:
       - /**
     owns_heading: false
@@ -25,10 +29,56 @@ budgets:
   min_touch_target_px: 44
   min_desktop_target_px: 24
   max_dom_nodes: 2500
-  max_transfer_kb: 600
+  # Raised from 600: each room opens on a bespoke ~300 KB WebP storybook scene plus four font families.
+  max_transfer_kb: 1800
 routes:
   - path: /
-    shell: root-layout
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /branches
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /forecast
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /resurface
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /studio
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /market
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /gate
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /world
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /login
+    shell: garden-shell
+    viewports:
+      - 1440x900
+      - 390x844
+  - path: /register
+    shell: garden-shell
     viewports:
       - 1440x900
       - 390x844

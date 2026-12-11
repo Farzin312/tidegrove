@@ -1,0 +1,74 @@
+import { NextResponse } from "next/server";
+import {
+  AuthError,
+  SESSION_COOKIE_NAME,
+  assertAuthRateLimit,
+  loginAccount,
+} from "@/domain/auth-service";
+import { assertFirstPartyHumanRequest, jsonError } from "@/app/api/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
+function getClientIp(req: Request): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  return "unknown";
+}
+
+function extractNormalizedEmail(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const rawEmail = (body as Record<string, unknown>).email;
+  return typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : "";
+}
+
+export async function POST(req: Request) {
+  try {
+    assertFirstPartyHumanRequest(req);
+
+    const ip = getClientIp(req);
+    assertAuthRateLimit(`login:ip:${ip}`);
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      throw new AuthError("INVALID_JSON", 400, "Please send a valid JSON request body.");
+    }
+
+    const email = extractNormalizedEmail(body);
+    if (email) {
+      assertAuthRateLimit(`login:pair:${ip}:${email}`);
+    }
+
+    const result = await loginAccount(body, req.headers.get("user-agent") ?? "");
+
+    const res = NextResponse.json(
+      { user: result.user },
+      { status: 200, headers: { "cache-control": "no-store" } },
+    );
+    res.cookies.set(SESSION_COOKIE_NAME, result.sessionToken, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: SESSION_MAX_AGE_SECONDS,
+    });
+    return res;
+  } catch (err) {
+    if (err instanceof AuthError) {
+      return NextResponse.json(
+        { error: err.code, message: err.message },
+        { status: err.statusCode, headers: { "cache-control": "no-store" } },
+      );
+    }
+    return jsonError(err);
+  }
+}

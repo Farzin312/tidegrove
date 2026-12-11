@@ -1,0 +1,66 @@
+/* Art slot styles for GardenSprites.tsx. Tokens only, even though art slots are free. */
+.glyph { flex: none; }
+.glyph--sun { fill: var(--color-marigold); }
+.glyph--dew { fill: var(--color-dew-light); }
+.plant-sprite { position: relative; display: inline-flex; align-items: flex-end; justify-content: center; height: var(--plant-size, 128px); isolation: isolate; }
+.plant-sprite__ground { position: absolute; left: 50%; bottom: -5%; z-index: -1; width: 84%; height: 17%; transform: translateX(-50%); background: radial-gradient(closest-side, var(--color-ground-shadow), transparent); pointer-events: none; }
+.plant-sprite__halo {
+  position: absolute; left: 50%; top: 50%; z-index: -1;
+  width: calc(var(--plant-size, 128px) * 1.04); aspect-ratio: 1; transform: translate(-50%, -52%);
+  border: 2px dashed var(--color-accent-sky); border-radius: var(--radius-pill);
+  background: radial-gradient(closest-side, var(--color-aura-sky), transparent 80%);
+}
+.plant-sprite__sway { display: block; height: 100%; }
+.plant-sprite__img { height: 100%; width: auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+.plant-fx { position: absolute; left: 50%; bottom: 0; z-index: 2; width: calc(var(--plant-size, 128px) * 1.5); height: calc(var(--plant-size, 128px) * 1.5); transform: translateX(-50%); pointer-events: none; }
+.plant-fx svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plant-fx__can { position: absolute; left: 54%; top: 2%; width: 46%; height: auto; }
+.fx-drop { fill: var(--color-dew-light); stroke: var(--color-dew); stroke-width: 0.6; }
+.fx-ring { fill: none; stroke: var(--color-dew-light); stroke-width: 1.4; }
+.fx-spark { fill: var(--color-sparkle); stroke: var(--color-ink); stroke-width: 0.5; stroke-linejoin: round; }
+.fx-dew { fill: var(--color-surface); stroke: var(--color-dew); stroke-width: 0.6; }
+.fx-petal { fill: var(--color-petal); stroke: var(--color-ink); stroke-width: 0.5; }
+.fx-petal--blush { fill: var(--color-petal-blush); }
+
+.world-hero {
+  --hero-ratio: 16 / 9; --hero-max: 620px;
+  position: relative; width: 100%; margin: 0; aspect-ratio: var(--hero-ratio); max-height: var(--hero-max);
+  overflow: hidden; isolation: isolate; border-radius: var(--radius-xl); background: var(--color-surface-sunk);
+}
+.world-hero[data-size="room"] { --hero-ratio: 16 / 5; --hero-max: 360px; }
+.world-hero[data-size="ribbon"] { --hero-ratio: 16 / 3; --hero-max: 220px; }
+.world-hero__art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: var(--hero-focus, 50% 50%); transform: scale(var(--hero-zoom, 1)); }
+.world-hero__feather { position: absolute; inset: auto 0 0; z-index: 2; height: 24%; background: linear-gradient(to top, var(--color-bg) 6%, transparent); pointer-events: none; }
+.world-hero__stage { position: absolute; inset: 0; z-index: 3; }
+.world-hero__plaque {
+  position: absolute; left: var(--space-5); bottom: var(--space-5); z-index: 4;
+  display: grid; gap: 2px; max-width: min(540px, calc(100% - 2 * var(--space-5))); padding: var(--space-3) var(--space-5) var(--space-4);
+  border: var(--border-ink); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-story);
+}
+.world-hero__eyebrow { color: var(--color-accent-leaf); font-family: var(--font-playful); font-size: var(--text-sm); font-weight: 600; }
+.world-hero__title { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 600; line-height: var(--leading-tight); font-variation-settings: "SOFT" 100, "WONK" 0; }
+.world-hero__subtitle { color: var(--color-ink-soft); font-size: var(--text-md); line-height: var(--leading-snug); }
+
+.ambient { position: absolute; inset: 0; z-index: var(--z-ambient); overflow: hidden; pointer-events: none; }
+.ambient__firefly { position: absolute; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--color-glow-firefly); box-shadow: 0 0 10px 3px var(--color-glow-warm); opacity: 0.75; }
+.ambient__pollen { position: absolute; width: 4px; height: 4px; border-radius: var(--radius-pill); background: var(--color-haze); opacity: 0; }
+.ambient__haze { position: absolute; width: 48%; height: 24%; background: radial-gradient(closest-side, var(--color-haze), transparent); }
+.ambient__lantern { position: absolute; top: 0; width: 30px; height: auto; overflow: visible; }
+.ambient__butterfly { position: absolute; width: 28px; height: auto; overflow: visible; }
+.lantern-glow { fill: var(--color-glow-warm); }
+.lantern-body { fill: var(--color-sparkle); stroke: var(--color-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.lantern-line { fill: none; stroke: var(--color-ink); stroke-width: 1.6; stroke-linecap: round; }
+.wing { stroke: var(--color-ink); stroke-width: 1.2; stroke-linejoin: round; }
+.wing--plum { fill: var(--color-tint-plum); }
+.wing--sun { fill: var(--color-petal); }
+
+@media (min-width: 820px) {
+  .world-hero[data-size="grand"] .world-hero__title { font-size: var(--text-3xl); }
+}
+@media (max-width: 819.98px) {
+  .world-hero { --hero-ratio: 4 / 5; --hero-max: 520px; border-radius: var(--radius-lg); }
+  .world-hero[data-size="room"] { --hero-ratio: 16 / 9; }
+  .world-hero[data-size="ribbon"] { --hero-ratio: 16 / 6; }
+  .world-hero:not([data-size="grand"]) .world-hero__title { font-size: var(--text-xl); }
+  .world-hero__plaque { left: var(--space-3); bottom: var(--space-3); max-width: calc(100% - 2 * var(--space-3)); padding: var(--space-2) var(--space-4) var(--space-3); }
+}

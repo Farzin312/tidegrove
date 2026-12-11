@@ -1,0 +1,14 @@
+{
+  "name": "Tidegrove — Living Sanctuary & Idea Branch",
+  "short_name": "Tidegrove",
+  "description": "A living fairy-tale sanctuary for Idea Branch, Tidemark Body rhythm, Learning Atlas mastery, honest habits, and open MCP agents.",
+  "start_url": "/world",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#2D5E40",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

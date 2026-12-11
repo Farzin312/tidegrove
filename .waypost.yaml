@@ -1,6 +1,6 @@
 # Waypost v1 repository contract. See https://github.com/Farzin312/waypost
 schema_version: "1"
-name: 2026-12-09-idea-branch-product-and-technical-eaea7fc9
+name: idea-branch
 extends: builtin:app-ui@1.2.0
 policy:
     trust_paths:
@@ -18,13 +18,98 @@ boundaries:
     no_cycles: true
     enforce_declared_deps: true
 components:
-    - id: idea-branch
-      root: .
-      kind: package
+    - id: contracts
+      root: src/contracts
+      kind: library
       language: typescript
-      description: idea-branch
+      description: Pure domain types, Zod schemas, companion prompt presets, and deterministic engines
       paths:
-        - '**'
+        - src/contracts/**
+      depends_on: []
+    - id: storage
+      root: src/storage
+      kind: library
+      language: typescript
+      description: Local-first SQLite + FTS5 persistence and deterministic Stage 1/5 fixtures
+      paths:
+        - src/storage/**
+      depends_on:
+        - contracts
+    - id: domain
+      root: src/domain
+      kind: library
+      language: typescript
+      description: Shared domain services (single source of truth for both UI API and MCP)
+      paths:
+        - src/domain/**
+      depends_on:
+        - contracts
+        - storage
+    - id: mcp
+      root: src/mcp
+      kind: library
+      language: typescript
+      description: Thin model-agnostic MCP server (HTTP + stdio) over shared domain services
+      paths:
+        - src/mcp/**
+      depends_on:
+        - contracts
+        - domain
+    - id: ui-primitives
+      root: src/components/ui
+      kind: library
+      language: typescript
+      description: Locked cartoon design system primitives, tokens, and art slots
+      paths:
+        - src/components/ui/**
+        - src/components/art/**
+        - src/styles/**
+      depends_on:
+        - contracts
+    - id: ui-features
+      root: src/components
+      kind: library
+      language: typescript
+      description: Interactive feature workspaces and owned app shell
+      paths:
+        - src/components/shell/**
+        - src/components/garden/**
+        - src/components/graph/**
+        - src/components/forecast/**
+        - src/components/resurface/**
+        - src/components/studio/**
+        - src/components/market/**
+        - src/components/gate/**
+        - src/components/world/**
+      depends_on:
+        - contracts
+        - ui-primitives
+    - id: app
+      root: src/app
+      kind: app
+      language: typescript
+      description: Next.js App Router pages and thin HTTP/MCP route handlers
+      paths:
+        - src/app/**
+      depends_on:
+        - contracts
+        - domain
+        - mcp
+        - ui-primitives
+        - ui-features
+    - id: tests
+      root: tests
+      kind: library
+      language: typescript
+      description: Automated domain, storage, security, and MCP protocol verification suites
+      paths:
+        - tests/**
+      depends_on:
+        - contracts
+        - storage
+        - domain
+        - mcp
+        - app
 checks:
     - id: ts-typecheck
       command: npm run typecheck
