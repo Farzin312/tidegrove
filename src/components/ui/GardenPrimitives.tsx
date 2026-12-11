@@ -118,6 +118,8 @@ export interface JournalDrawerProps {
   footer?: ReactNode;
   /** Desktop panel width in px (mobile is always a bottom sheet). */
   width?: number;
+  /** Leaves the scene behind sharp and interactive (used by live 3D Character Studio). */
+  clearBackdrop?: boolean;
   closeLabel?: string;
   children: ReactNode;
   className?: string;
@@ -126,11 +128,10 @@ export interface JournalDrawerProps {
 const DRAWER_EXIT_MS = 200;
 
 /**
- * Serene slide-over built on the native modal <dialog>: focus is trapped and
- * restored by the browser, Escape and backdrop clicks call `onClose`, and the
- * page behind is inert while it is open.
+ * Serene slide-over built on the native <dialog>: modal by default, or non-modal
+ * with a clear interactive backdrop when `clearBackdrop` is set for live 3D previews.
  */
-export function JournalDrawer({ open, onClose, title, eyebrow, lead, footer, width = 460, closeLabel = "Close", children, className }: JournalDrawerProps) {
+export function JournalDrawer({ open, onClose, title, eyebrow, lead, footer, width = 460, clearBackdrop = false, closeLabel = "Close", children, className }: JournalDrawerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -139,7 +140,10 @@ export function JournalDrawer({ open, onClose, title, eyebrow, lead, footer, wid
     if (!dialog) return;
     if (open) {
       delete dialog.dataset.closing;
-      if (!dialog.open) dialog.showModal();
+      if (!dialog.open) {
+        if (clearBackdrop) dialog.show();
+        else dialog.showModal();
+      }
       return;
     }
     if (!dialog.open) return;
@@ -149,12 +153,22 @@ export function JournalDrawer({ open, onClose, title, eyebrow, lead, footer, wid
       delete dialog.dataset.closing;
     }, DRAWER_EXIT_MS);
     return () => window.clearTimeout(timer);
-  }, [open]);
+  }, [open, clearBackdrop]);
+
+  useEffect(() => {
+    if (!open || !clearBackdrop) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, clearBackdrop, onClose]);
 
   return (
     <dialog
       ref={ref}
       className={cx("journal-drawer", className)}
+      data-backdrop={clearBackdrop ? "clear" : undefined}
       style={{ "--drawer-width": `${width}px` } as Vars}
       aria-labelledby={titleId}
       onCancel={(event) => {
@@ -165,7 +179,7 @@ export function JournalDrawer({ open, onClose, title, eyebrow, lead, footer, wid
         if (open) onClose();
       }}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!clearBackdrop && event.target === event.currentTarget) onClose();
       }}
     >
       <div className="journal-drawer__panel">

@@ -109,6 +109,7 @@ export function CharacterStudioDrawer({
       title={draft.wayfarerTitle || "Your Wayfarer"}
       lead={<img src="/art/hud-wayfarer.webp" width={40} height={40} alt="" />}
       width={440}
+      clearBackdrop
       footer={
         <div className="studio-foot">
           <StoryButton

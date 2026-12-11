@@ -107,6 +107,15 @@
   backdrop-filter: blur(6px);
 }
 .journal-drawer[open] { display: flex; justify-content: flex-end; animation: story-scrim-in var(--duration-calm) ease both; }
+.journal-drawer[data-backdrop="clear"] {
+  z-index: 60;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  animation: none;
+}
+.journal-drawer[data-backdrop="clear"] .journal-drawer__panel { pointer-events: auto; }
 .journal-drawer::backdrop { background: transparent; }
 .journal-drawer[data-closing="true"] { animation: story-scrim-out 200ms ease both; }
 .journal-drawer__panel {

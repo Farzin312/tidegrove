@@ -195,11 +195,13 @@
   .thumbstick[data-dragging] .thumbstick__knob { transition: none; }
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-width: 1081px) {
   .sanctuary-move__hint {
-    display: inline-block; padding: 4px 2px; color: var(--color-hud-ink); white-space: nowrap;
-    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; opacity: 0.88;
-    text-shadow: 0 1px 4px var(--color-ink);
+    display: inline-flex; align-items: center; padding: 5px 10px;
+    border: 1px solid var(--color-hud-border); border-radius: var(--radius-sm);
+    background: var(--color-hud-surface); color: var(--color-hud-muted); white-space: nowrap;
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
 }
 
@@ -379,8 +381,12 @@
 /* ───────────── 10. Phone & Narrow Split (≤ 819px) ───────────── */
 @media (max-width: 819.98px) {
   .sanctuary-hud { padding: var(--space-2) var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); }
+  .hud-status { min-width: 0; flex: 0 1 auto; }
+  .hud-status__btn { min-width: 0; max-width: 100%; padding: 0 10px; }
+  .hud-status__island { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hud-status__weather, .hud-status__tide { display: none; }
-  .hud-action { padding: 0 9px; min-height: 40px; }
+  .hud-actions { flex-shrink: 0; }
+  .hud-action { padding: 0 7px; min-height: 40px; }
   .hud-action__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sanctuary-banner { flex-wrap: wrap; }
   .sanctuary-banner .hud-btn--close { align-self: flex-start; margin-left: auto; }

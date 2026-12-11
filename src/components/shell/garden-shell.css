@@ -156,3 +156,12 @@
   .shell-tool--quiet { display: none; }
   .gardener__prompt, .trace-pill { min-height: var(--target-min); }
 }
+/* Compact phones (<= 460px): guarantee full "Tidegrove" wordmark with zero ellipsis truncation */
+@media (max-width: 460px) {
+  .shell-header { padding-inline: 10px; gap: 6px; }
+  .shell-brand { gap: 6px; font-size: 1rem; flex-shrink: 0; }
+  .shell-brand img { height: 24px; }
+  .wallet-badge { padding-inline: 8px; gap: 6px; font-size: 0.78rem; }
+  .shell-tools { gap: 2px; }
+  .shell-tool { min-width: 38px; min-height: 44px; padding: 0; }
+}
