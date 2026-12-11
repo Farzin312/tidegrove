@@ -109,6 +109,7 @@
 .journal-drawer[open] { display: flex; justify-content: flex-end; animation: story-scrim-in var(--duration-calm) ease both; }
 .journal-drawer[data-backdrop="clear"] {
   z-index: 60;
+  padding-top: calc(var(--header-h) + var(--space-3));
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -214,7 +215,7 @@
 
 @media (max-width: 819.98px) {
   .story-btn--sm { min-height: var(--target-min); }
-  .journal-drawer { padding: 0; }
+  .journal-drawer, .journal-drawer[data-backdrop="clear"] { padding: 0; }
   .journal-drawer[open] { align-items: flex-end; }
   .journal-drawer__panel { --drawer-from: translateY(104%); width: 100%; height: auto; max-height: 92dvh; border-bottom: 0; border-radius: var(--radius-md) var(--radius-md) 0 0; }
   .journal-drawer__body { padding: var(--space-4); }
