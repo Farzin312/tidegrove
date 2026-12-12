@@ -1,0 +1,421 @@
+/*
+ * Expressive storybook portrait acting for Starfall, trials, and Story Studio.
+ * Rigid-body posture pivots, cross-dissolved painted moods, and arc-tinted ink/brass details.
+ * Zero CSS gradients, zero raw color literals, zero continuous bobbing or image warping.
+ */
+
+.sf-portrait[data-perf="1"] {
+  display: block;
+  position: relative;
+  flex-shrink: 0;
+  width: var(--sf-portrait-size, 80px);
+  height: var(--sf-portrait-size, 80px);
+  isolation: isolate;
+  overflow: visible;
+  animation: none;
+  --sf-arc-accent: var(--color-hud-gold);
+  --sf-arc-glow: var(--color-glow-firefly);
+  --sf-arc-soft: var(--color-tint-sun);
+  --sf-arc-ink: var(--color-brass);
+}
+
+/* Arc-by-arc art direction palettes (all tokens from src/styles/tokens.css) */
+.sf-portrait[data-palette="hearth"] {
+  --sf-arc-accent: var(--color-hud-gold);
+  --sf-arc-glow: var(--color-glow-firefly);
+  --sf-arc-soft: var(--color-tint-sun);
+  --sf-arc-ink: var(--color-brass);
+}
+.sf-portrait[data-palette="botanical"] {
+  --sf-arc-accent: var(--color-moss);
+  --sf-arc-glow: var(--color-hud-mint);
+  --sf-arc-soft: var(--color-tint-leaf);
+  --sf-arc-ink: var(--color-accent-leaf);
+}
+.sf-portrait[data-palette="tide"] {
+  --sf-arc-accent: var(--color-dew);
+  --sf-arc-glow: var(--color-dew-light);
+  --sf-arc-soft: var(--color-tint-sky);
+  --sf-arc-ink: var(--color-accent-frost);
+}
+.sf-portrait[data-palette="starlight"] {
+  --sf-arc-accent: var(--color-plum);
+  --sf-arc-glow: var(--color-sparkle);
+  --sf-arc-soft: var(--color-tint-plum);
+  --sf-arc-ink: var(--color-accent-plum);
+}
+.sf-portrait[data-palette="brass"] {
+  --sf-arc-accent: var(--color-brass);
+  --sf-arc-glow: var(--color-hud-gold);
+  --sf-arc-soft: var(--color-tint-sun);
+  --sf-arc-ink: var(--color-accent-sun);
+}
+.sf-portrait[data-palette="ember"] {
+  --sf-arc-accent: var(--color-clay);
+  --sf-arc-glow: var(--color-petal);
+  --sf-arc-soft: var(--color-tint-berry);
+  --sf-arc-ink: var(--color-wax);
+}
+.sf-portrait[data-palette="frost"] {
+  --sf-arc-accent: var(--color-accent-frost);
+  --sf-arc-glow: var(--color-hud-sky);
+  --sf-arc-soft: var(--color-tint-frost);
+  --sf-arc-ink: var(--color-dew);
+}
+
+.sf-portrait__actor {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: var(--sf-pivot-x, 50%) var(--sf-pivot-y, 86%);
+  will-change: transform;
+}
+
+.sf-portrait__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sf-portrait__frame--prev {
+  z-index: 1;
+}
+
+.sf-portrait__frame--curr {
+  z-index: 2;
+}
+
+.sf-portrait__details {
+  position: absolute;
+  inset: -10%;
+  width: 120%;
+  height: 120%;
+  z-index: 3;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* Subtle arc-tinted ground cradle beneath the painted bust */
+.sf-portrait__cradle {
+  fill: none;
+  stroke: var(--sf-arc-accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.34;
+}
+
+.sf-portrait[data-mood="care"] .sf-portrait__cradle {
+  opacity: 0.48;
+  stroke: var(--sf-arc-glow);
+}
+
+.sf-portrait[data-mood="joy"] .sf-portrait__cradle {
+  opacity: 0.56;
+  stroke: var(--sf-arc-accent);
+}
+
+.sf-portrait__glint {
+  fill: var(--sf-arc-glow);
+  stroke: var(--sf-arc-ink);
+  stroke-width: 0.55;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sf-portrait__wing-arc {
+  fill: none;
+  stroke: var(--sf-arc-ink);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sf-portrait__ponder-dot {
+  fill: var(--sf-arc-accent);
+  stroke: var(--color-surface);
+  stroke-width: 0.8;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sf-portrait__comfort-arc {
+  fill: none;
+  stroke: var(--sf-arc-glow);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.sf-portrait__celebrate-star {
+  fill: var(--color-sparkle);
+  stroke: var(--sf-arc-ink);
+  stroke-width: 0.6;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sf-portrait__dialogue-mark {
+  fill: none;
+  stroke: var(--sf-arc-ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ─── Expression cross-dissolve (clean opacity swap, zero warping) ─── */
+@keyframes sf-frame-in {
+  from { opacity: 0.08; }
+  to { opacity: 1; }
+}
+@keyframes sf-frame-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* ─── Character-specific rigid-body one-shot acting beats ─── */
+@keyframes sf-act-arrive {
+  0% { opacity: 0.4; transform: translateY(4px) rotate(var(--sf-arrive-tilt, -1.5deg)); }
+  58% { opacity: 1; transform: translateY(-1.5px) rotate(0.6deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes sf-act-dialogue {
+  0% { transform: translateY(0) rotate(0deg); }
+  32% { transform: translateY(-2px) rotate(var(--sf-speak-tilt, 1.8deg)); }
+  68% { transform: translateY(-0.5px) rotate(-0.6deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes sf-act-ponder {
+  0% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-1.5px) rotate(var(--sf-ponder-tilt, -3deg)); }
+  100% { transform: translateY(0) rotate(var(--sf-ponder-rest, -1.2deg)); }
+}
+
+@keyframes sf-act-comfort {
+  0% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(1.8px) rotate(var(--sf-care-tilt, -1.6deg)); }
+  100% { transform: translateY(0.8px) rotate(var(--sf-care-rest, -0.8deg)); }
+}
+
+@keyframes sf-act-celebrate {
+  0% { transform: translateY(0) rotate(0deg); }
+  28% { transform: translateY(var(--sf-joy-lift, -4.5px)) rotate(var(--sf-joy-tilt-a, -2deg)); }
+  58% { transform: translateY(-1.5px) rotate(var(--sf-joy-tilt-b, 2deg)); }
+  82% { transform: translateY(-2px) rotate(-0.6deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes sf-act-shift {
+  0% { transform: translateY(1.5px) rotate(-1deg); }
+  55% { transform: translateY(-1px) rotate(0.6deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes sf-idle-tilt {
+  0%, 100% { transform: rotate(0deg); }
+  42% { transform: rotate(var(--sf-idle-angle, -2.4deg)); }
+  72% { transform: rotate(0.5deg); }
+}
+
+@keyframes sf-idle-perk {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  38% { transform: translateY(-2.4px) rotate(1.1deg); }
+  70% { transform: translateY(-0.5px) rotate(-0.4deg); }
+}
+
+/* ─── Detail accent one-shot keyframes ─── */
+@keyframes sf-detail-glint {
+  0% { opacity: 0; transform: scale(0.45) rotate(-18deg); }
+  36% { opacity: 0.92; transform: scale(1.05) rotate(12deg); }
+  100% { opacity: 0; transform: scale(0.6) rotate(36deg); }
+}
+
+@keyframes sf-detail-wing {
+  0% { opacity: 0; transform: translateX(0); }
+  35% { opacity: 0.72; transform: translateX(var(--sf-wing-dx, -2px)); }
+  70% { opacity: 0.42; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(var(--sf-wing-dx, -2px)); }
+}
+
+@keyframes sf-detail-ponder {
+  0% { opacity: 0; transform: translateY(3px) scale(0.7); }
+  38% { opacity: 0.88; transform: translateY(0) scale(1); }
+  82% { opacity: 0.62; transform: translateY(-1px) scale(0.95); }
+  100% { opacity: 0.35; transform: translateY(-1px) scale(0.9); }
+}
+
+@keyframes sf-detail-comfort {
+  0% { opacity: 0; }
+  45% { opacity: 0.56; }
+  100% { opacity: 0.32; }
+}
+
+@keyframes sf-detail-bloom {
+  0% { opacity: 0; transform: translate(0, 2px) scale(0.4) rotate(-12deg); }
+  34% { opacity: 0.95; transform: translate(var(--sf-star-x, 0px), var(--sf-star-y, -4px)) scale(1.08) rotate(14deg); }
+  100% { opacity: 0; transform: translate(calc(var(--sf-star-x, 0px) * 1.4), calc(var(--sf-star-y, -4px) * 1.5)) scale(0.55) rotate(32deg); }
+}
+
+@keyframes sf-detail-dialogue {
+  0% { opacity: 0; transform: translateX(-2px); }
+  35% { opacity: 0.78; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(2px); }
+}
+
+/* Per-character posture tuning variables */
+.sf-portrait[data-pet="barnaby"] {
+  --sf-arrive-tilt: -1.4deg;
+  --sf-speak-tilt: 1.5deg;
+  --sf-ponder-tilt: -2.4deg;
+  --sf-ponder-rest: -1deg;
+  --sf-care-tilt: -1.5deg;
+  --sf-care-rest: -0.7deg;
+  --sf-joy-lift: -3.5px;
+  --sf-joy-tilt-a: 1.6deg;
+  --sf-joy-tilt-b: -1.2deg;
+  --sf-idle-angle: -2deg;
+}
+.sf-portrait[data-pet="pip"] {
+  --sf-arrive-tilt: 2.2deg;
+  --sf-speak-tilt: 2.4deg;
+  --sf-ponder-tilt: -3.4deg;
+  --sf-ponder-rest: -1.4deg;
+  --sf-care-tilt: -1.3deg;
+  --sf-care-rest: -0.6deg;
+  --sf-joy-lift: -5px;
+  --sf-joy-tilt-a: -2.4deg;
+  --sf-joy-tilt-b: 2.4deg;
+  --sf-idle-angle: 2.6deg;
+}
+.sf-portrait[data-pet="bramble"] {
+  --sf-arrive-tilt: -2deg;
+  --sf-speak-tilt: 2.1deg;
+  --sf-ponder-tilt: -4deg;
+  --sf-ponder-rest: -1.8deg;
+  --sf-care-tilt: -1.6deg;
+  --sf-care-rest: -0.8deg;
+  --sf-joy-lift: -3.5px;
+  --sf-joy-tilt-a: 2.6deg;
+  --sf-joy-tilt-b: -1.4deg;
+  --sf-idle-angle: -3.2deg;
+}
+.sf-portrait[data-pet="sproutling"] {
+  --sf-arrive-tilt: -1.8deg;
+  --sf-speak-tilt: 1.8deg;
+  --sf-ponder-tilt: 3deg;
+  --sf-ponder-rest: 1.2deg;
+  --sf-care-tilt: 1.2deg;
+  --sf-care-rest: 0.5deg;
+  --sf-joy-lift: -4.2px;
+  --sf-joy-tilt-a: -1.8deg;
+  --sf-joy-tilt-b: 1.8deg;
+  --sf-idle-angle: 2.2deg;
+}
+
+/* Resting static stance nuance (legible even in still / reduced mode) */
+.sf-portrait[data-stance="pondering"] .sf-portrait__actor {
+  transform: rotate(var(--sf-ponder-rest, -1.2deg));
+}
+.sf-portrait[data-stance="mistake"] .sf-portrait__actor {
+  transform: translateY(0.8px) rotate(var(--sf-care-rest, -0.7deg));
+}
+
+/* Active animations gated cleanly on motion capability */
+.sf-portrait[data-motion="full"] .sf-portrait__frame--curr[data-entering="true"],
+.sf-portrait[data-motion="reduced"] .sf-portrait__frame--curr[data-entering="true"] {
+  animation: sf-frame-in 240ms var(--ease-soft) both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__frame--prev,
+.sf-portrait[data-motion="reduced"] .sf-portrait__frame--prev {
+  animation: sf-frame-out 240ms var(--ease-soft) both;
+}
+
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-beat="arrive"] {
+  animation: sf-act-arrive var(--sf-tempo, 540ms) var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-beat="dialogue"] {
+  animation: sf-act-dialogue var(--sf-tempo, 520ms) var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-beat="ponder"] {
+  animation: sf-act-ponder var(--sf-tempo, 560ms) var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-beat="comfort"] {
+  animation: sf-act-comfort calc(var(--sf-tempo, 580ms) * 1.1) var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-beat="celebrate"] {
+  animation: sf-act-celebrate calc(var(--sf-tempo, 540ms) * 1.15) var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-beat="shift"] {
+  animation: sf-act-shift 420ms var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-idle="tilt"] {
+  animation: sf-idle-tilt var(--sf-tempo, 560ms) var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__actor[data-idle="perk"] {
+  animation: sf-idle-perk var(--sf-tempo, 560ms) var(--ease-soft) 1 both;
+}
+
+.sf-portrait[data-motion="full"] .sf-portrait__glint {
+  animation: sf-detail-glint 780ms var(--ease-soft) var(--sf-delay, 80ms) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__wing-arc {
+  animation: sf-detail-wing 520ms var(--ease-soft) var(--sf-delay, 40ms) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__ponder-dot,
+.sf-portrait[data-motion="reduced"] .sf-portrait__ponder-dot {
+  animation: sf-detail-ponder 900ms var(--ease-soft) var(--sf-delay, 80ms) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__comfort-arc,
+.sf-portrait[data-motion="reduced"] .sf-portrait__comfort-arc {
+  animation: sf-detail-comfort 820ms var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__celebrate-star {
+  animation: sf-detail-bloom 940ms var(--ease-soft) var(--sf-delay, 40ms) 1 both;
+}
+.sf-portrait[data-motion="reduced"] .sf-portrait__celebrate-star {
+  animation: sf-detail-comfort 680ms var(--ease-soft) 1 both;
+}
+.sf-portrait[data-motion="full"] .sf-portrait__dialogue-mark {
+  animation: sf-detail-dialogue 720ms var(--ease-soft) var(--sf-delay, 60ms) 1 both;
+}
+
+/* Complete stillness under quiet mode, reduced-motion kinetic guard, or hidden document */
+.sf-portrait[data-motion="still"] *,
+.sf-portrait[data-paused="true"] *,
+[data-quiet-mode="true"] .sf-portrait * {
+  animation: none;
+  transition: none;
+}
+.sf-portrait[data-motion="still"] .sf-portrait__details,
+[data-quiet-mode="true"] .sf-portrait .sf-portrait__details {
+  opacity: 0.45;
+}
+.sf-portrait[data-paused="true"] * {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-portrait__actor {
+    animation: none;
+    will-change: auto;
+  }
+  .sf-portrait__glint,
+  .sf-portrait__wing-arc,
+  .sf-portrait__dialogue-mark {
+    animation: none;
+    opacity: 0;
+  }
+}

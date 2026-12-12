@@ -1,31 +1,32 @@
 # 03 · The Living Archipelago, Weather & Drift Spirits
 
-Tidegrove is not just one fixed courtyard — it is an **expandable ocean archipelago** where every realm represents a distinct way of cultivating yourself, the sky responds to your genuine rhythm, and gentle spirits point toward real-life friction without ever punishing you.
+The island map takes you to familiar places on foot. The sea chart takes you to other islands. A separate Learning Atlas in the journal follows the stories of people who live around the lake.
 
-![Tidegrove Living Archipelago Sea Chart](../public/art/guide-archipelago-map.webp)
-
----
-
-## Traveling Across the Five Home Realms
-
-Right beside the Spell Dock at the bottom of `/world`, five quick-travel buttons glide your Wayfarer across the five distinct concepts of gardening on your island:
-
-| Quick Button | Realm Name | Concept of Gardening | What You Do Here |
-| :--- | :--- | :--- | :--- |
-| **Meadow** | **Meadow Hearth** | *Botanical Seed & Branch Gardening* | Your 12 woven-stone soil beds encircling the Great Lantern Oak and Root Cottage. Sow, water, branch, graft, and inspect your active Idea Branches. |
-| **Spring** | **Sunlit Spring & Orchard** | *Tidemark Equilibrium Gardening* | Cascading waterfall, lily-pad spring, and carved stone Tide Marks reflecting Sleep, Move, Fuel, and Restore. Click the shrine to log Body rituals or sync Tidemark. |
-| **Observatory** | **Starlight Observatory** | *Constellation & Bonsai Gardening* | Mossy stone arch, spinning celestial brass astrolabe, and orbiting floating sky-islets showing your Learning Atlas mastery (`Explored → Practiced → Built → Mastered`). |
-| **Hedge** | **Briar & Wildrose Hedge** | *Rhythm Pruning & Thorn Alchemy* | Tend steady daily habits into deep permanent roots and gently compost bad-habit urges (*Thorns*) into wildroses and healthier replacements. |
-| **Pier** | **Lantern Pier & Gate** | *AI Visitor Harbor* | Wooden pier and wrought-iron Garden Gate where connected AI agents arrive as glowing paper-lantern boats, waiting politely for approvals on sensitive actions. |
+![Asterweave Living Archipelago Sea Chart](../public/art/guide-archipelago-map.webp)
 
 ---
 
-## The Multi-Island Living Archipelago
+## Follow the island map
 
-A curious mind quickly outgrows 12 soil beds. Click **Islands** in the top-right bar (or the current island name in the top-left bar) to open your **Sea Chart** and sail between islands — each acting as a **spatial memory palace**:
+Press **M** or tap **Map**. Choose a destination to start walking. Steer to interrupt the walk. In Fast Direct Mode the destination opens immediately. If a prompt names a nearby plant or spirit, tap the station itself to select it.
+
+| Map pin | What you can do there |
+| --- | --- |
+| Cottage | Step inside Root Cottage for fruit, tea and memories. Tap the leaves and flowers overhead to revisit lessons. |
+| Spring | Log a meal, sleep, movement or a drink of water. |
+| Observatory | Meet Bramble, ask a question or take a quest. The small floating islands mark progress in your own learning paths. |
+| Hedge | Meet Pip at the seed stall. Visit the stall for upgrades or take a quest. |
+| Crossroads | Choose a direction for the day. |
+| Pier | Meet Barnaby, choose **Take quest** or set sail. Lights along the jetty remember your crossing. |
+
+Use **Tend** for the four garden actions. A flower in a plot belongs to a thought you have tended. A flower on the Remembering Tree marks a skill you recalled. [See how the tree grows](07-starfall.md#from-a-leaf-to-a-place-at-the-table).
+
+## The sea chart
+
+Choose **Map → Sail to other islands** or **Journal → Island → Islands**.
 
 ### The Four Core Islands
-1. **Hearth Isle** *(Ocean Meadow — Mind & Idea Branch)*
+1. **Tidegrove** *(Ocean Meadow — Mind & Idea Branch)*
    Your warm home sanctuary with the Great Lantern Oak, Root Cottage, Sunlit Spring, and daily active seeds.
 2. **Tidemark Cove** *(Coastal Cliffs — Body & Vitality)*
    Sun-washed sea cliffs and tide pools centered on sleep rhythm, movement, recovery, and physical vitality aims.
@@ -50,7 +51,7 @@ Inside the **Sea Chart (`Islands`)**, switch to the **Found Island** tab to char
 
 ## The Six Living Weather Moods
 
-Instead of throwing red warning numbers at you, Tidegrove communicates your season through living atmosphere — shifting sky color, light rays, clouds, rain, fireflies, mist, and aurora smoothly in real time:
+Instead of throwing red warning numbers at you, Asterweave communicates your season through living atmosphere — shifting sky color, light rays, clouds, rain, fireflies, mist, and aurora smoothly in real time:
 
 | Weather Mood | What Triggers It Automatically | Visual Atmosphere |
 | :--- | :--- | :--- |
@@ -61,15 +62,15 @@ Instead of throwing red warning numbers at you, Tidegrove communicates your seas
 | **Soft Sea-Mist** | Resting days or returning after time away *(zero guilt!)* | Pearl-cream mist resting along the cliff rim while everything stays safely preserved |
 | **Starlit Aurora** | Reaching major blooms or verifying Built/Mastered Learning Atlas craft | Pastel teal-and-gold aurora ribbons shimmering above the Starlight Observatory |
 
-> **Manual Override Anytime:** Click the weather label in the top-left bar (or open **Horizon → Weather Compass**) to set any sky mood manually for focus or relaxation, or switch back to **Auto (Follows Real Life)**.
+Open **Journal → Island → Weather** to choose a sky or return to automatic weather.
 
 ---
 
 ## Drift Spirits (Non-Violent Friction Encounters)
 
-Why doesn't Tidegrove have monsters to slash for XP? Because mental health and real-life growth aren't improved by mindless combat — they improve when we **gently notice friction and take one honest step**.
+The Lantern Wisp and Bellkeeper belong to [Starfall](07-starfall.md), where you choose between battles and quiet practice. The Drift Spirits you see while gardening are reminders. They never attack you or cost you health.
 
-In Tidegrove, four whimsical **Drift Spirits** appear on the island **only when a matching real-life signal exists**, and dissolve into golden petals strictly when you resolve that real-life moment:
+In Asterweave, four whimsical **Drift Spirits** appear on the island **only when a matching real-life signal exists**, and dissolve into golden petals strictly when you resolve that real-life moment:
 
 | Drift Spirit | Realm | When It Appears | How You Calm It (Real-Life Step) |
 | :--- | :--- | :--- | :--- |
@@ -78,7 +79,7 @@ In Tidegrove, four whimsical **Drift Spirits** appear on the island **only when 
 | **Briar Imp** | Wildrose Hedge | You are actively tracking a bad-habit *Thorn* | Log how it went: **Composted** (redirected into your replacement habit → blooms wildroses) or **Noticed** (honest zero-shame check-in) |
 | **Doubt Owl** | Starlight Observatory | A Learning Atlas skill sits at *Explored* or *Practiced* without real build proof yet | Record real build/shipping evidence (`>= 6` characters) to advance the skill to **Built** or **Mastered** |
 
-*(The small gold badge on the top-right **Islands** button shows how many Drift Spirits are currently visiting, and you can also view and calm them directly from the **Sea Chart → Spirits** tab.)*
+Open **Journal → Island → Islands** to check for visiting spirits. The sea chart also has a **Spirits** tab.
 
 ---
 

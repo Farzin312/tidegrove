@@ -150,5 +150,6 @@ export interface GardenerTurnResponse {
   mcpTraces: GardenerToolTrace[];
   affectedIdeaIds: string[];
   suggestedFollowUps: string[];
+  desk?: import("./spoken-study").VoiceBookmark;
   wallet: GardenWallet;
 }

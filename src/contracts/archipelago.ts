@@ -62,7 +62,7 @@ export type CustomIslandSpec = z.infer<typeof CustomIslandSchema>;
 export const CORE_ARCHIPELAGO_ISLANDS: ArchipelagoIsland[] = [
   {
     id: "hearth_isle",
-    name: "Hearth Isle",
+    name: "Tidegrove",
     subtitle: "Ocean Meadow & Home Sanctuary",
     biome: "ocean_meadow",
     pillar: "home",
@@ -74,7 +74,7 @@ export const CORE_ARCHIPELAGO_ISLANDS: ArchipelagoIsland[] = [
       waterTint: "#4BA9D4",
       accentHex: "#E8B954",
     },
-    discoveryHint: "Your home island — where daily Idea Seeds, Body Tide, and companions gather.",
+    discoveryHint: "Your home island grows as you plant, water and connect your thoughts.",
   },
   {
     id: "tidemark_cove",
@@ -92,7 +92,7 @@ export const CORE_ARCHIPELAGO_ISLANDS: ArchipelagoIsland[] = [
     },
     partnerUrl: "https://tidemark-wheat.vercel.app",
     partnerLabel: "Open Live Tidemark ↗",
-    discoveryHint: "Sails west to your coastal limestone sanctuary synced with Tidemark vitality.",
+    discoveryHint: "Sail west for a quiet pause. You can open Tidemark separately for fitness tracking.",
   },
   {
     id: "atlas_spire",

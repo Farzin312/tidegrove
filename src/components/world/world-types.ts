@@ -6,7 +6,8 @@ import type { GardenWallet, SeedSpecies } from "@/contracts/garden-economy";
 import type { IdeaSummaryView } from "@/contracts/types";
 import type { LifeSanctuaryState } from "@/contracts/vitality";
 import type * as THREE from "three";
-import type { GardenRealmId, ResolvedWeather } from "@/contracts/weather";
+import type { IslandPlace } from "@/contracts/island-interaction";
+import type { ResolvedWeather } from "@/contracts/weather";
 
 export type { GardenRealmId } from "@/contracts/weather";
 
@@ -39,7 +40,7 @@ export interface SanctuaryStationInfo {
   worldPos: [number, number, number];
 }
 
-/** The six walkable stations. Four of them anchor a Garden Realm; the Crossroads sits on the eastern overlook. */
+/** The five walkable stations. Four of them anchor a Garden Realm; the Crossroads sits on the eastern overlook. */
 export const SANCTUARY_STATIONS: SanctuaryStationInfo[] = [
   { id: "station_vitality", kind: "vitality", name: "Vitality Hearth", stationTitle: "Sunlit Spring & Tidemark Hearth", routeHref: "/world", worldPos: [-9.2, 0, -5.6] },
   { id: "station_choices", kind: "choices", name: "Daily Crossroads", stationTitle: "Daily Crossroads Compass", routeHref: "/world", worldPos: [8.2, 0, 5.2] },
@@ -58,23 +59,9 @@ export const SPECIES_HUE: Record<SeedSpecies, string> = {
   hybrid_graft: "#E8A08C",
 };
 
-/** Where each outer Garden Realm begins: centre and entry radius. Everywhere else is the Meadow Hearth. */
-const REALM_ZONES: Array<{ id: GardenRealmId; x: number; z: number; r: number }> = [
-  { id: "sunlit_spring", x: -9.2, z: -5.6, r: 4.4 },
-  { id: "starlight_terrace", x: 9.4, z: -4.4, r: 4.2 },
-  { id: "wildrose_hedge", x: -9.0, z: 4.8, r: 3.9 },
-  { id: "lantern_pier", x: 0, z: 12.2, r: 3.6 },
-];
-
-/** Realm under a meadow point. Pass the current realm for a little hysteresis so the HUD never flickers on a border. */
-export function realmAt(x: number, z: number, current?: GardenRealmId): GardenRealmId {
-  for (const zone of REALM_ZONES) {
-    if (Math.hypot(x - zone.x, z - zone.z) < zone.r + (current === zone.id ? 0.9 : 0)) return zone.id;
-  }
-  return "meadow_hearth";
-}
-
 export interface SanctuaryProximity {
+  prompt: string;
+  interact: () => void;
   nearestIdea: IdeaSummaryView | null;
   nearestIdeaDistance: number;
   nearestStation: SanctuaryStationInfo | null;
@@ -106,7 +93,7 @@ export interface SanctuarySceneCallbacks {
   /** 1 / 2 / 3 / 4: water, plant, branch, storm. */
   onHotkeySpell?: (kind: HotkeySpellKind) => void;
   /** Fires once on arrival and whenever the Wayfarer walks into another Garden Realm. */
-  onRealmChange?: (realmId: GardenRealmId) => void;
+  onRealmChange?: (realmId: IslandPlace) => void;
   /** A Drift Spirit was tapped: the Wayfarer walks beside it and the real-life ritual that calms it can open. */
   onSelectEncounter?: (encounter: DriftEncounter) => void;
 }
@@ -133,12 +120,25 @@ export interface SanctuaryCanvasProps {
   teleportTarget?: SanctuaryTeleportTarget | null;
   /** Built Learning Atlas skills: how many observatory constellation stars are lit (defaults to 5 of 9). */
   masteryCount?: number;
+  storyLights?: number;
+  beacon?: import("@/contracts/workshop").Beacon;
+  adventureOpen?: boolean;
+  questGuide?: SanctuaryStationInfo;
+  onFollowGuide?: () => void;
+  onVisitTree?: (selection?: import("@/contracts/remembering-tree").TreeFocus) => void;
+  onEnterCottage?: () => void;
+  onOpenPlot?: (pos: Vec3Tuple) => void;
+  controlsBlocked?: boolean;
+  guideOpen?: boolean;
+  viewRequest?: import("./island-camera").ViewRequest;
+  vista?: boolean;
+  leaveVista?: () => void;
   /** The Wayfarer's look: skin, hair, cloak, headgear, tool and familiar update live in 3D (defaults to the Meadow Botanist). */
   wayfarer?: WayfarerProfile | null;
   /** Wave / reflect / lantern / celebrate; plays whenever its nonce changes. */
   activeEmote?: WayfarerEmoteCue | null;
   /** Character Studio open: the lens glides in front of the Wayfarer, framed left of centre beside the drawer. */
-  portraitFocus?: boolean;
+  portraitFocus?: false | "face" | "outfit";
   /** The island being visited; meadow, cliff and water ease toward its biome palette. */
   activeIsland?: ArchipelagoIsland | null;
   /** Sky-Skiff / Cloud-Glider voyage to another island; plays whenever its nonce changes. */
@@ -218,7 +218,7 @@ export interface SanctuaryLayout { plots: THREE.Vector3[]; stations: Vec3Tuple[]
 /** Smoothed weather the entities read: lantern warmth, rain, wind, aurora, mist and golden-sunbeam strength. */
 export interface Atmosphere { warmth: number; rain: number; wind: number; aurora: number; mist: number; sunbeam: number }
 /** dt: real seconds · time: ambient clock (slows in quiet mode) · motion: 0..1 ambient factor · aura: smoothed vitality · px: buffer pixels per world unit at depth 1. */
-export interface EnvFrame { dt: number; time: number; motion: number; aura: number; camera: THREE.Camera; focus: THREE.Vector3; px: number; weather: WeatherLook }
+export interface EnvFrame { dt: number; time: number; motion: number; aura: number; camera: THREE.Camera; focus: THREE.Vector3; px: number; weather: WeatherLook; skiffLights?: readonly THREE.Sprite[]; storyLights?: number; beacon?: import("@/contracts/workshop").Beacon }
 /** Biome tints an island paints over the meadow, the cliff and the water. */
 export type BiomePalette = ArchipelagoIsland["biomePalette"];
 export interface SanctuaryEnvironment { atmos: Atmosphere; update(f: EnvFrame): void; setUpgrades(unlocked: readonly string[]): void; /** Eases the island toward a biome palette (null = Hearth Isle). */ setIsland(palette: BiomePalette | null): void }

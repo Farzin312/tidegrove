@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { VIEWER_CHANGED, VIEWER_HEADER } from "@/contracts/garden-session";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import {
@@ -18,7 +20,7 @@ import {
 } from "@/domain/garden-service";
 
 export function jsonOk(data: unknown, status = 200) {
-  return NextResponse.json(data, { status });
+  return NextResponse.json(data, { status, headers: { "cache-control": "private, no-store" } });
 }
 
 /**
@@ -42,7 +44,7 @@ export function assertFirstPartyHumanRequest(req: Request): void {
   if (origin && host) {
     try {
       if (new URL(origin).host !== host) {
-        throw new DomainError("ORIGIN_MISMATCH", 403, "Origin header does not match this Idea Branch server.");
+        throw new DomainError("ORIGIN_MISMATCH", 403, "Origin header does not match this Asterweave server.");
       }
     } catch (err) {
       if (err instanceof DomainError) throw err;
@@ -54,7 +56,7 @@ export function assertFirstPartyHumanRequest(req: Request): void {
     throw new DomainError(
       "FIRST_PARTY_UI_REQUIRED",
       403,
-      "Sensitive Gate actions require explicit first-party confirmation from the Idea Branch UI.",
+      "Sensitive Gate actions require explicit first-party confirmation from Asterweave.",
     );
   }
 }
@@ -75,23 +77,36 @@ export function parseCookieValue(req: Request, name: string): string | null {
   return null;
 }
 
+/** Not a credential. It binds a tab to one login without exposing a session cookie or an account id. */
+export function viewerTag(token: string | null, signedIn: boolean): string {
+  return signedIn && token ? createHash("sha256").update("asterweave-page-v1\0").update(token).digest("base64url")
+    : isAuthRequired() ? "signed-out" : "local";
+}
+
+export function checkViewer(req: Request, signedIn: boolean) {
+  const expected = req.headers.get(VIEWER_HEADER);
+  if (expected !== null && expected !== viewerTag(parseCookieValue(req, SESSION_COOKIE_NAME), signedIn)) {
+    throw new DomainError("VIEWER_CHANGED", VIEWER_CHANGED, "The account in this browser changed. Reload to continue.");
+  }
+}
+
 /** Resolve the signed-in human (or the local owner in local-open mode) to their own Sanctuary. */
 export async function resolveHumanRequest(
   req: Request,
 ): Promise<{ service: GardenService; actor: ActorContext; user: AuthUser }> {
+  if (req.method !== "GET" && req.method !== "HEAD") assertFirstPartyHumanRequest(req);
   const user = await resolveSessionAccount(parseCookieValue(req, SESSION_COOKIE_NAME));
+  checkViewer(req, !!user);
   if (user) {
     const service = await getGardenServiceForUser(user.id);
-    await service.ensureBootstrapped("typical");
     return { service, actor: { ...HUMAN_ACTOR, label: user.displayName }, user };
   }
   if (!isAuthRequired()) {
     const owner = getLocalOwnerUser();
     const service = await getGardenServiceForUser(owner.id);
-    await service.ensureBootstrapped("typical");
     return { service, actor: HUMAN_ACTOR, user: owner };
   }
-  throw new AuthError("AUTH_REQUIRED", 401, "Please sign in to access your Tidegrove Sanctuary.");
+  throw new AuthError("AUTH_REQUIRED", 401, "Please sign in to access your Asterweave Sanctuary.");
 }
 
 /** Resolve an external Visitor Pass to the Sanctuary of the user who issued it. */
@@ -144,11 +159,8 @@ export function jsonError(err: unknown) {
       { status: 400 },
     );
   }
-  return NextResponse.json(
-    {
-      error: "INTERNAL_ERROR",
-      message: err instanceof Error ? err.message : "Unexpected error",
-    },
-    { status: 500 },
-  );
+  if (err instanceof SyntaxError) return jsonOk({ error: "INVALID_JSON", message: "Check the request format." }, 400);
+  const reference = crypto.randomUUID();
+  console.error(JSON.stringify({ event: "garden.request_failed", reference }));
+  return jsonOk({ error: "INTERNAL_ERROR", message: "We couldn’t complete your request. Try again.", reference }, 500);
 }

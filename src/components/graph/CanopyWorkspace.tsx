@@ -4,6 +4,8 @@
  * The Canopy — one idea's branches, counter-branches and bridges. Two views of
  * the same neighbourhood: a radial storybook canvas and an accessible outline.
  */
+import { createSeedReceipt } from "@/components/garden/seed-receipt";
+import { gardenFetch } from "@/components/shell/garden-session";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
@@ -43,7 +45,7 @@ const reason = (err: unknown) => (err instanceof Error ? err.message : "Somethin
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 
 async function api<T>(url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await gardenFetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.message ?? `The canopy could not be reached (${res.status}).`);
   return data as T;
@@ -179,6 +181,7 @@ export function CanopyWorkspace({ initialCenterId }: { initialCenterId: string |
   const [loadError, setLoadError] = useState<string | null>(null);
   const [note, setNote] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [tick, setTick] = useState(0);
+  const [branchReceipt] = useState(createSeedReceipt);
   const branchTitleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -272,7 +275,12 @@ export function CanopyWorkspace({ initialCenterId }: { initialCenterId: string |
     }
   };
   const growBranch = plant(async (form) => {
-    const { branch } = await api<{ branch: IdeaSummaryView }>(`/api/ideas/${openId}/branch`, { title: form.get("title"), verbatimText: form.get("text"), relationType: form.get("relation"), rationale: form.get("rationale") || undefined });
+    const payload = branchReceipt.prepare({
+      parentIdeaId: openId, title: form.get("title"), verbatimText: form.get("text"),
+      relationType: form.get("relation"), rationale: form.get("rationale") || undefined,
+    });
+    const { branch } = await api<{ branch: IdeaSummaryView }>(`/api/ideas/${openId}/branch`, payload);
+    branchReceipt.confirm(payload.idempotencyKey);
     return { text: `A new branch sprouted: ${branch.title}`, sunbeams: 15 };
   });
   const linkSeed = plant(async (form) => {
@@ -351,7 +359,7 @@ export function CanopyWorkspace({ initialCenterId }: { initialCenterId: string |
             </div>
             {note ? <p className="canopy-note" data-tone={note.tone} role={note.tone === "error" ? "alert" : "status"}>{note.text}</p> : null}
 
-            <form className="canopy-form" onSubmit={growBranch}>
+            <form className="canopy-form" inert={busy} onSubmit={growBranch}>
               <h3>Grow a branch</h3>
               <label className="canopy-field">Branch title<input ref={branchTitleRef} name="title" required maxLength={240} /></label>
               <label className="canopy-field">In your words<textarea name="text" required maxLength={12000} rows={3} /></label>

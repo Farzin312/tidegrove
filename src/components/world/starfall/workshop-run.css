@@ -1,0 +1,66 @@
+.sf-workshop-run {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  color: var(--color-hud-mint); background: var(--color-star-ink);
+  box-shadow: inset 0 0 14vmin var(--color-star-ink);
+}
+.sf-workshop-run[data-correct="false"] { color: var(--color-star-rival); }
+.sf-workshop-run::before {
+  content: ""; position: absolute; inset: 0; opacity: .58;
+  background: url("/art/starfall/engine.webp") center 53% / cover;
+  z-index: -1;
+}
+.sf-workshop-run[data-machine="program"]::before { background-image: url("/art/starfall/places/signal.webp"); }
+.sf-workshop-shot {
+  position: absolute; inset: 90px 5% 20%;
+  display: grid; place-items: center; perspective: 1300px;
+}
+.sf-duel[data-scene="review"] .sf-workshop-shot { bottom: 4%; }
+/* In a shallow review the controls occupy the corners. Use the space between them. */
+@media (min-width: 720px) and (max-height: 550px) {
+  .sf-duel[data-scene="review"] .sf-workshop-shot { inset: 5% min(31%, 230px) 6%; }
+}
+.sf-workshop-shot svg {
+  position: absolute; width: 100%; height: 100%; overflow: visible;
+}
+.sf-mill { transform: rotateY(-8deg) rotateX(5deg); }
+.sf-tower {
+  text-anchor: middle; font-family: var(--font-mono); font-weight: 600;
+  transform: rotateX(5deg);
+}
+.sf-mill-turn { transform-box: fill-box; transform-origin: center; transform: rotate(var(--turn)); }
+.sf-mill-hoist { transform: translateY(var(--lift)); }
+.sf-mill-cable { transform-box: fill-box; transform-origin: center top; transform: scaleY(var(--length)); }
+
+@keyframes sf-workshop-push { from { transform: scale(.88) translateY(4%); } }
+@keyframes sf-mill-start { from { transform: rotate(0); } }
+@keyframes sf-mill-lift { from { transform: translateY(0); } }
+@keyframes sf-mill-wind { from { transform: scaleY(1); } }
+@keyframes sf-lamp-light { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-duel[data-scene="exchange"] .sf-workshop-run[data-quiet="false"] {
+    .sf-workshop-shot { animation: sf-workshop-push 1.05s ease-out both; }
+    .sf-mill-turn, .sf-mill-hoist, .sf-mill-cable {
+      animation: sf-mill-start var(--run-time) cubic-bezier(.3,.08,.55,1) both;
+    }
+    .sf-mill-hoist { animation-name: sf-mill-lift; }
+    .sf-mill-cable { animation-name: sf-mill-wind; }
+    .sf-relay { animation: sf-lamp-light .16s ease-out both; }
+  }
+}
+
+.sf-output-pulse { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+@keyframes sf-carry-output {
+  from { stroke-dashoffset: .28; }
+  to { stroke-dashoffset: -1; }
+}
+@keyframes sf-meter-contact {
+  from { box-shadow: 0 0 14px var(--color-hud-gold); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sf-duel[data-scene="exchange"] .sf-output-pulse { display: block; }
+  .sf-output-pulse path { stroke-dasharray: .28 1.1; animation: sf-carry-output .32s linear both; }
+  .sf-duel:has(.sf-workshop-run) .sf-combatant:has(.sf-impact) .sf-life {
+    animation: sf-meter-contact .42s ease-out;
+  }
+}

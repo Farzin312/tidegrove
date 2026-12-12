@@ -17,4 +17,6 @@ When reviewing Tidegrove changes or screenshots:
    - Touch thumbsticks showing on desktop or narrow desktop panes
    - Orphaned CSS classes or broken responsive grids
    - Unclear hierarchy, weak contrast (< 4.5:1), or fake-progression UI
-4. Return a short verdict (`PASS` or `FAIL`) followed by numbered, file-and-line grounded defects sorted by severity.
+4. Return a short verdict (`PASS`, `FAIL` or `INCOMPLETE`) followed by numbered, file-and-line grounded defects sorted by severity.
+
+For a playable scene consult asterweave-scene-review. Include the 320 px narrow case and the 539×688 live pane. Check a cold link, lazy open and hot refresh. Compare the frame, controls and text after a menu opens, the keyboard appears and a long reply arrives. Verify the painted quest remains unobstructed, the dialogue has one visible speaker and the island camera clears nearby objects. Inspect output from scripts/inspect-scene.js alongside the images. Missing live, motion or fallback evidence warrants INCOMPLETE for that check. Route cast identity and plot logic to scene-continuity.

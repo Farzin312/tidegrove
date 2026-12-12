@@ -14,7 +14,9 @@ async function handleMcp(req: Request): Promise<Response> {
       sessionIdGenerator: undefined,
     });
     await server.connect(transport);
-    return await transport.handleRequest(req);
+    const result = await transport.handleRequest(req);
+    result.headers.set("cache-control", "private, no-store");
+    return result;
   } catch (err) {
     return jsonError(err);
   }

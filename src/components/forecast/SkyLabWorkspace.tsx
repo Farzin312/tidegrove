@@ -4,6 +4,7 @@
  * Bramble's Sky Lab — honest weather for an idea: tailwinds, named storm clouds,
  * frost constraints and real check-backs. Ordinal bands only, never a percentage.
  */
+import { gardenFetch } from "@/components/shell/garden-session";
 import { useEffect, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { EVALUATION_PROFILES, GARDEN_COMPANIONS } from "@/contracts/companions";
@@ -34,7 +35,7 @@ const filled = (rows: string[][]) => rows.map((row) => row.map((v) => v.trim()))
 const reason = (err: unknown) => (err instanceof Error ? err.message : "The sky went quiet. Please try again.");
 
 async function api<T>(url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await gardenFetch(url, body === undefined ? { cache: "no-store" } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.message ?? `The Sky Lab could not be reached (${res.status}).`);
   return data as T;
@@ -268,7 +269,7 @@ export function SkyLabWorkspace({ initialIdeaId }: { initialIdeaId: string | nul
             </fieldset>
             <div className="sky-form__actions">
               <StoryButton type="submit" variant="sun" disabled={busy}>Save pre-mortem (+20 Sunbeams)</StoryButton>
-              <StoryButton variant="paper" icon={<GardenGlyph name="quill" />} onClick={() => openGardener({ companionId: "bramble", prompt: BRAMBLE_PROMPT, focusedIdeaId: draftIdea.id, focusedIdeaTitle: draftIdea.title })}>Ask Bramble via MCP</StoryButton>
+              {draftIdea.privacy.clientReadable && <StoryButton variant="paper" icon={<GardenGlyph name="quill" />} onClick={() => openGardener({ companionId: "bramble", prompt: BRAMBLE_PROMPT, focusedIdeaId: draftIdea.id, focusedIdeaTitle: draftIdea.title })}>Ask Bramble via MCP</StoryButton>}
             </div>
           </form>
         ) : null}

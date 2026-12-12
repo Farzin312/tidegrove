@@ -1,0 +1,25 @@
+.sf-passages {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3);
+  margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: var(--border-double);
+}
+.sf-passages button {
+  background: none; border: none; padding: 5px 0 9px; color: var(--color-ink); display: flex; align-items: center;
+  gap: var(--space-2); cursor: pointer; font: 600 var(--text-md) var(--font-display); text-align: start;
+}
+.sf-passages button:hover, .sf-passages button[aria-current] { color: var(--color-wax); box-shadow: inset 0 -3px var(--color-wax); }
+.sf-passages img { width: 64px; height: 52px; object-fit: cover; border-radius: var(--radius-sm); }
+.sf-passages small { display: block; font: 500 var(--text-sm) var(--font-body); }
+.sf-vault { display: grid; gap: var(--space-1); min-width: 0; }
+.sf-tiles { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sf-tiles b { display: grid; place-items: center; width: 46px; height: 46px; border: var(--border-strong); background-color: var(--color-tint-sun); color: var(--color-ink); font-family: var(--font-display); }
+.sf-tiles[data-compact="true"] b { width: 30px; height: 30px; }
+@media (max-width: 920px) {
+  .sf-passages { gap: var(--space-2); }
+  .sf-passages button { flex-direction: column; align-items: stretch; font-size: var(--text-sm); }
+  .sf-passages img { width: 100%; }
+}
+@media (max-width: 510px) {
+  .sf-passages { display: flex; overflow-x: auto; scroll-snap-type: x proximity; }
+  .sf-passages button { flex: none; width: 104px; scroll-snap-align: start; }
+  .sf-passages img { height: 44px; }
+}

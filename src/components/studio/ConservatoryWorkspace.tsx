@@ -1,5 +1,6 @@
 "use client";
 
+import { gardenFetch } from "@/components/shell/garden-session";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import type { DraftBlock, DraftBlockOrigin, DraftRecord, DraftRevisionRecord, IdeaSummaryView } from "@/contracts/types";
 import { GardenGlyph, IllustratedWorldHero, PlantSprite } from "@/components/art/GardenSprites";
@@ -31,7 +32,7 @@ const CRAFT_FIELDS: Array<{ key: "purpose" | "audience" | "tone" | "form"; label
 ];
 const makeBlockId = () => `blk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 const sendJson = (url: string, body: unknown, method: "POST" | "PATCH" = "POST") =>
-  fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  gardenFetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 export function ConservatoryWorkspace({ initialSeedId }: { initialSeedId?: string }) {
   const { wallet, playGardenChime, refreshWallet, showRewardToast, openGardener } = useGardenShell();
@@ -54,7 +55,7 @@ export function ConservatoryWorkspace({ initialSeedId }: { initialSeedId?: strin
   const [spawn, setSpawn] = useState({ open: false, title: "", text: "", saving: false });
 
   const loadDetail = useCallback(async (id: string) => {
-    const res = await fetch(`/api/drafts/${id}`, { cache: "no-store" });
+    const res = await gardenFetch(`/api/drafts/${id}`, { cache: "no-store" });
     if (!res.ok) throw new Error("Could not open this manuscript.");
     const detail = (await res.json()) as DraftDetailPayload;
     setDraft(detail.draft);
@@ -67,8 +68,8 @@ export function ConservatoryWorkspace({ initialSeedId }: { initialSeedId?: strin
     try {
       setError(null);
       const [draftsRes, ideasRes] = await Promise.all([
-        fetch("/api/drafts", { cache: "no-store" }),
-        fetch("/api/ideas?limit=100", { cache: "no-store" }),
+        gardenFetch("/api/drafts", { cache: "no-store" }),
+        gardenFetch("/api/ideas?limit=100", { cache: "no-store" }),
       ]);
       if (!draftsRes.ok) throw new Error("Could not load Conservatory manuscripts.");
       const { drafts: list = [] } = (await draftsRes.json()) as { drafts: DraftRecord[] };
@@ -93,6 +94,9 @@ export function ConservatoryWorkspace({ initialSeedId }: { initialSeedId?: strin
   }, [loadRoom, activeId, dirty]);
 
   const ideaMap = useMemo(() => new Map(ideas.map((i) => [i.id, i])), [ideas]);
+  const sharedSource = (id: string) => ideaMap.get(id)?.privacy.clientReadable === true;
+  const canAskGardener = draft?.privacy.clientReadable && draft.linkedIdeaIds.every(sharedSource)
+    && draft.blocks.every(block => block.sourceIdeaIds.every(sharedSource));
   const filteredIdeas = useMemo(() => {
     const q = seedFilter.trim().toLowerCase();
     return q ? ideas.filter((i) => i.title.toLowerCase().includes(q) || i.verbatimText.toLowerCase().includes(q)) : ideas;
@@ -157,14 +161,14 @@ export function ConservatoryWorkspace({ initialSeedId }: { initialSeedId?: strin
 
   const handleKeepMineAndSave = async () => {
     if (!draft) return;
-    const res = await fetch(`/api/drafts/${draft.id}`, { cache: "no-store" });
+    const res = await gardenFetch(`/api/drafts/${draft.id}`, { cache: "no-store" });
     if (res.ok) await handleSave(((await res.json()) as DraftDetailPayload).draft.revision);
   };
 
   const handleExportMarkdown = async () => {
     if (!draft) return;
     await runGuarded(async () => {
-      const res = await fetch(`/api/drafts/${draft.id}?format=markdown&provenance=${includeProvenance}`, { cache: "no-store" });
+      const res = await gardenFetch(`/api/drafts/${draft.id}?format=markdown&provenance=${includeProvenance}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Could not export Markdown.");
       const url = URL.createObjectURL(new Blob([await res.text()], { type: "text/markdown;charset=utf-8" }));
       Object.assign(document.createElement("a"), { href: url, download: `${draft.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "manuscript"}.md` }).click();
@@ -340,7 +344,7 @@ export function ConservatoryWorkspace({ initialSeedId }: { initialSeedId?: strin
                 <div className="studio-toolbar">
                   <StoryButton variant="paper" size="sm" onClick={() => setHistoryOpen(true)}>Revisions ({revisions.length})</StoryButton>
                   <StoryButton variant="paper" size="sm" onClick={() => setSpawn((s) => ({ ...s, open: !s.open }))}>Spawn Fresh Seed</StoryButton>
-                  <StoryButton variant="paper" size="sm" icon={<GardenGlyph name="quill" size={16} />} onClick={() => openGardener(`Review my Conservatory manuscript "${draft.title}" for voice consistency and ungrounded claims.`)}>Ask Sproutling</StoryButton>
+                  {canAskGardener && <StoryButton variant="paper" size="sm" icon={<GardenGlyph name="quill" size={16} />} onClick={() => openGardener(`Review my Conservatory manuscript "${draft.title}" for voice consistency and ungrounded claims.`)}>Ask Sproutling</StoryButton>}
                 </div>
                 <div className="studio-toolbar">
                   <StoryButton

@@ -16,18 +16,24 @@ export async function POST(req: Request) {
     const kind = String(body.kind ?? "idea");
 
     switch (kind) {
-      case "idea":
+      case "idea": {
+        const header = req.headers.get("Idempotency-Key");
+        const key = typeof body.idempotencyKey === "string" ? body.idempotencyKey.trim() : body.idempotencyKey;
+        if (header !== null && key !== undefined && key !== header) {
+          return jsonOk({ error: "INCONSISTENT_KEY", message: "Use the same retry key in the header and body." }, 400);
+        }
         return jsonOk(
           await service.captureIdeas(
             {
               rawText: typeof body.text === "string" ? body.text : undefined,
               autoSplit: Boolean(body.autoSplit),
-              idempotencyKey: typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
+              idempotencyKey: header ?? key,
             },
             actor,
           ),
           201,
         );
+      }
       case "vitality":
         return jsonOk(await service.logVitalityRitual(body, actor), 201);
       case "quest_metric":

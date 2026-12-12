@@ -1,5 +1,6 @@
 "use client";
 
+import { gardenFetch } from "@/components/shell/garden-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import type { GardenWallet, MarketCatalogItem } from "@/contracts/garden-economy";
@@ -82,8 +83,8 @@ export function SeedStallWorkspace() {
   const loadStall = useCallback(async () => {
     try {
       const [mktRes, ideasRes] = await Promise.all([
-        fetch("/api/market", { cache: "no-store" }),
-        fetch("/api/ideas?limit=100", { cache: "no-store" }),
+        gardenFetch("/api/market", { cache: "no-store" }),
+        gardenFetch("/api/ideas?limit=100", { cache: "no-store" }),
       ]);
       if (mktRes.ok) {
         const data = (await mktRes.json()) as { wallet: GardenWallet; items: MarketCatalogItem[] };
@@ -124,7 +125,7 @@ export function SeedStallWorkspace() {
     setErrorMsg(null);
     setBusyId(item.id);
     try {
-      const res = await fetch("/api/market", {
+      const res = await gardenFetch("/api/market", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "purchase", itemId: item.id }),
       });
@@ -148,7 +149,7 @@ export function SeedStallWorkspace() {
     setErrorMsg(null);
     setListingBusy(true);
     try {
-      const res = await fetch("/api/market", {
+      const res = await gardenFetch("/api/market", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "list_idea", ideaId: selectedIdeaId, price: listingPrice }),
       });

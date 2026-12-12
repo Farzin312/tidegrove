@@ -1,5 +1,6 @@
 "use client";
 
+import { gardenFetch } from "@/components/shell/garden-session";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { WateringResult } from "@/contracts/garden-economy";
 import type { CrossPollinationPair, IdeaSummaryView, ResurfaceCandidate, ReviewPreferences, ReviewRecord } from "@/contracts/types";
@@ -21,7 +22,7 @@ const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: h, label: `${h % 12
 const defaultDate = () => new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 const clip = (text: string, max = 210) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 const sendJson = (url: string, body: unknown, method: "POST" | "PATCH" = "POST") =>
-  fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  gardenFetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
 export function MorningDewWorkspace() {
   const { wallet, playGardenChime, refreshWallet, showRewardToast, openGardener } = useGardenShell();
@@ -44,8 +45,8 @@ export function MorningDewWorkspace() {
     try {
       setError(null);
       const [revRes, ideasRes] = await Promise.all([
-        fetch(`/api/reviews?serendipityOffset=${serendipityOffset}`, { cache: "no-store" }),
-        fetch("/api/ideas?limit=100", { cache: "no-store" }),
+        gardenFetch(`/api/reviews?serendipityOffset=${serendipityOffset}`, { cache: "no-store" }),
+        gardenFetch("/api/ideas?limit=100", { cache: "no-store" }),
       ]);
       if (!revRes.ok) throw new Error("Could not gather today's morning dew.");
       const revData = (await revRes.json()) as ReviewQueuePayload;

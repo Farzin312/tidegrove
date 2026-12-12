@@ -1,6 +1,6 @@
 import { DomainError } from "@/domain/garden-service";
 import { runGardenerTurn, type CompanionId, type GardenerByokConfig } from "@/mcp/gardener-agent";
-import { jsonError, jsonOk, resolveHumanRequest } from "@/app/api/http";
+import { assertFirstPartyHumanRequest, jsonError, jsonOk, resolveHumanRequest } from "@/app/api/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,6 +9,7 @@ const VALID_COMPANIONS = new Set<CompanionId>(["sproutling", "bramble", "pip", "
 
 export async function POST(req: Request) {
   try {
+    assertFirstPartyHumanRequest(req);
     const raw = (await req.json()) as Record<string, unknown>;
     const message = typeof raw?.message === "string" ? raw.message.trim() : "";
     if (!message) {
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
       typeof raw.focusedIdeaId === "string" && raw.focusedIdeaId.trim()
         ? raw.focusedIdeaId.trim()
         : null;
-    const rawByok = raw.byok && typeof raw.byok === "object" ? (raw.byok as Record<string, unknown>) : undefined;
+    const rawByok = process.env.VERCEL !== "1" && raw.byok && typeof raw.byok === "object" ? (raw.byok as Record<string, unknown>) : undefined;
     const byok: GardenerByokConfig | undefined = rawByok
       ? {
           baseUrl: typeof rawByok.baseUrl === "string" ? rawByok.baseUrl : undefined,
@@ -36,6 +37,8 @@ export async function POST(req: Request) {
       message,
       companionId,
       focusedIdeaId,
+      practiceTaskId: typeof raw.practiceTaskId === "string" ? raw.practiceTaskId : undefined,
+      turnId: typeof raw.turnId === "string" ? raw.turnId : undefined,
       byok,
     });
     return jsonOk(result);

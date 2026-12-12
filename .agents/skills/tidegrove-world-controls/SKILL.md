@@ -24,3 +24,5 @@ description: Govern Tidegrove 3D Sanctuary camera ergonomics, touch/PC controls,
 
 - Input ergonomics, camera modes, and Wayfarer rig details: [controls-and-camera.md](references/controls-and-camera.md)
 - Real-life unlock matrix & Multi-Island Archipelago connection to Idea Branch: [real-life-progression.md](references/real-life-progression.md)
+
+For character, lighting and story transitions, use [asterweave-scene-review](../asterweave-scene-review/SKILL.md).

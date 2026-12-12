@@ -136,6 +136,7 @@ describe("Wayfarer Real-Life Unlocks, Archipelago & Daily Surfacing", () => {
     ]);
     const humanEncounters = deriveDriftEncounters({ ideas: ideaSearch.ideas, lifeState, learningNodes, habits });
     expect(humanEncounters.some((e) => e.kind === "briar_imp")).toBe(true);
-    expect(humanEncounters.some((e) => e.kind === "static_shade")).toBe(true);
+    expect(humanEncounters.some((e) => e.kind === "static_shade")).toBe(false);
+    expect(JSON.stringify(humanEncounters)).not.toContain("SECRET_DIARY_CANARY");
   });
 });

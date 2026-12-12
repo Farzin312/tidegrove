@@ -1,9 +1,9 @@
 name: Waypost
 on:
   pull_request:
-    branches: ["main"]
+    branches: ["dev", "staging", "main"]
   push:
-    branches: ["main"]
+    branches: ["dev", "staging", "main"]
 permissions: { contents: read }
 concurrency:
   group: ${{ github.event_name == 'push' && github.run_id || github.workflow_ref }}
@@ -20,7 +20,7 @@ jobs:
           GOBIN="$WP" CGO_ENABLED=0 GOENV=off GOWORK=off GOTOOLCHAIN=auto go install github.com/Farzin312/waypost/cmd/waypost@v0.4.0
           "$WP/waypost" sync --check --offline --ref HEAD
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with: { node-version: "22" }
+        with: { node-version: "24" }
       - run: npm ci
       - name: Install pinned waypost-ui
         run: |

@@ -1,86 +1,64 @@
-# 02 · How to Play — Complete Beginner-to-Confident Tutorial
+# 02 · Your first visit to Tidegrove
 
-Tidegrove is designed so you can enjoy a relaxed 3D adventure when you have ten minutes *and* capture a thought or log a workout in five seconds when you're busy.
+## Get to the pier
 
----
+Choose a portrait when you register. **More looks and colours** opens the full set of presets and appearance controls. **Skip to account** keeps your current choices. Your reason for travelling changes parts of the story. You can revisit your appearance, origin and companion under **Journal → Play → Wayfarer**.
 
-## Step 1: Start & Meet Your Wayfarer
+On the island, follow the winged key to Barnaby or tap **Adventure** in the journal. To walk there, choose **Map → Pier**. Select Barnaby when you arrive and choose **Take quest**. If you would like an introduction, **Journal → Island → Field guide** has six illustrated pages. Skip or replay them at any time.
 
-1. **Create Your Account (`/register`)**
-   When you sign up, you pick your starting **Wayfarer Archetype** (*Meadow Botanist*, *Starlight Archivist*, *Sunlit Tide Runner*, *Hearth Artisan*, *Sky-Skiff Navigator*, or *Wildrose Keeper*). Everything stays editable anytime later.
-2. **Take (or Skip) the Visual Tour**
-   On your first visit to **`/world`**, an illustrated 6-step **Visual Walkthrough** greets you beside the live 3D island.
-   - Click **Try It** buttons right inside the tour (like watching your Wayfarer wave live!) to get a feel for the world.
-   - Prefer to dive straight in? Click **Skip Tour** on any step (or press **`Esc`**) — it remembers your choice and never nags you again.
-   - Want a refresher later? Click **Guide** in the top-right bar or press **`?`** anytime.
+## Help Barnaby count
 
----
+1. Open **One bell too many**. Use **Learn first** to see an example. Choose **Foundations** for a simpler problem, or leave the pace on **Adaptive**. Leave the clock off for a first visit.
+2. Pick a battle or **Practice without combat**. In battle, choose **Bolt** to build focus or **Ward** to block the incoming strike on a correct answer. **Nova** spends two focus.
+3. Read what Barnaby needs. If there are nine hooks and four lights, five hooks are dark. Move the counter or type your own answer, then use **Cast** or **Check answer**. Your familiar can offer a hint.
+4. Check the worked solution. Try adding the lit and dark hooks to recover the starting count. Continue to the next problem when ready.
+5. Finish the crossing, then help the Bellkeeper reserve a seat. The two victories open **Dungeons → Ferry Works**. You can get there through the crest menu in Adventure or the journal on the island.
 
-## Step 2: Choose Your Play Style (Changeable in 1 Click)
+**Back to world** saves your place in a trial. Your last confirmed action survives a reload. Submit any answer you want to keep. An unfinished timed turn keeps its deadline. **Retreat** asks you to confirm before ending an encounter.
 
-Open **Paths & Aims** in the top-right bar and pick whichever mode fits your moment:
+## See what changed
 
-| Play Style | Best When… | What Changes |
-| :--- | :--- | :--- |
-| **3D Living Archipelago** *(default)* | You want the full playable island, camera orbit, Sky-Skiff voyages, and atmospheric weather | Full Three.js world with walking, spells, and animated realms |
-| **Calm Living Garden** | You love seeing the island, but want gentler motion and less visual movement | Keeps the 3D island while softening animations and effects |
-| **Fast Direct Mode** | You're on a quick break, low battery, or just want instant 2-click logging | Switches `/world` to a crisp, zero-walking 2D clearing — **every single real-life action works identically** |
+Choose **Map → View whole tree** to look up through the branches in 3D. A new leaf marks a win. Return when due and solve from memory to earn a flower. Finish a dungeon route to grow fruit. Tap a pear to open its branch in the journal, then gather it and bring it to **Root Cottage**. A guest can share it with you.
 
-You can also use the top navigation bar (**Meadow**, **Canopy**, **Sky Lab**, **Dew**, **Conservatory**, **Stall**, **Gate**) anytime without walking in 3D at all.
+To start somewhere else, open **Journal → Play → Learning Atlas**. Pick a realm story, search for a concept, or assemble a path in your preferred order. **Remembering Tree** shows relationships between skills and offers a place to write down your own connections.
 
----
+Choose **Desk** next to an Atlas lesson. Drag a graph or make a prediction in **Experiment**. **Exercises** lets you test a formula, follow a problem across several steps or compare a written explanation. A completed experiment adds a star beside the skill in the tree.
 
-## Step 3: Controls Reference
+## Find your way around
 
-### PC & Mac Browser (`/world`)
+| On the island | Keyboard | Pointer or touch |
+| --- | --- | --- |
+| Journal | **J** | Journal in the corner |
+| Map and travel | **M** | Map, then choose a place |
+| Walk | **W** forward, **S** back. **A** and **D** turn in Follow or sidestep in other views. Arrows also work. | Tap ground or steer with the thumb pad on a touch screen |
+| Change course | Start steering | Pick a new destination |
+| Sprint or hop | Hold **Shift** while walking or tap **Space** to hop | Use the map to reach a place directly |
+| Change view | **C** | Open View for Follow, Free or Overhead |
+| Look around | **R** to recenter | Drag to orbit, scroll or pinch to zoom |
+| Interact | **E** | Tap the nearby prompt or select a plant, character or station |
+| Wave | **V** | Try an emote in Wayfarer Studio |
+| Controls | **?** | Journal → Island → Field guide → Controls |
+| Close | **Escape** | Use the close button |
 
-| Control | What It Does |
-| :--- | :--- |
-| **`W` `A` `S` `D`** or **`Arrow Keys`** | Walk smoothly in the direction your camera faces |
-| **`Shift` + Move** | Breeze-glide sprint with fluttering cloak and petal trail |
-| **`Space`** | Joyful hop *(clicking HUD buttons never steals keyboard focus)* |
-| **`E`** or **`Enter`** | Inspect or tend the nearest plant, shrine, companion, or Drift Spirit |
-| **`1` · `2` · `3` · `4`** | Cast the four Garden Spells (`Water`, `Plant`, `Branch`, `Storm`) |
-| **`V`** | Play your Wayfarer's friendly **Wave** emote |
-| **`R`** | Smoothly recenter the camera behind your Wayfarer |
-| **`?`** | Open or close the in-game **Visual Field Guide** |
-| **`Esc`** | Close an open drawer or clear your current selection |
-| **Click & Drag** | Orbit the camera 360° with smooth inertia *(no auto-follow fighting)* |
-| **Scroll Wheel / Trackpad Pinch** | Zoom smoothly in for portrait details or out for an island overview |
-| **Click Ground / Path / Object** | Click-to-walk to any stepping-stone, soil bed, station, or Drift Spirit |
+Open **Journal → Island → Paths & Aims** to choose a play style. The **3D Living Archipelago** lets you walk the island. **Calm Living Garden** softens motion. **Fast Direct Mode** gives you a map and plant list without walking. The clearing also works when the 3D renderer is unavailable. **Journal → Settings** has quiet mode and sound controls. Start the original score with the music button inside Adventure.
 
-### Phone, Tablet & iPhone Home Screen App (PWA)
+## Tend your own garden
 
-- **Move:** Use the whisper-translucent **touch steering pad** (appears only on touch devices, never on desktops) or simply **tap anywhere on the island** to walk there.
-- **Camera:** **One-finger drag** orbits smoothly; **two-finger pinch** zooms.
-- **Install on iPhone / Android:** Open Tidegrove in Safari (iOS) or Chrome (Android) → tap **Share → Add to Home Screen**. It launches full-screen like a native mobile game for `$0` with instant updates.
+Tap **Tend** to open the four garden actions. These also have number keys on the island.
 
----
+| Key | Action | What to try |
+| --- | --- | --- |
+| **1** | Water | Choose a plant. Add a question or a note about what changed. |
+| **2** | Plant | Save a thought in your own words. Mark sensitive ideas private. |
+| **3** | Branch | Ask Pip for another way to approach a selected idea. Review the proposal before adopting it. |
+| **4** | Storm | Ask Bramble what might go wrong with a plan and how to test it. |
 
-## Step 4: The Four Garden Spells
+**Journal → Garden** opens the writing rooms. Try **Meadow** for quick capture, **Canopy** for connections or **Dew** for ideas worth revisiting. **Journal → Island** holds **Body Tide** for meals and daily activity, **Crossroads** for today’s choice and **Horizon** for exploring possible routines.
 
-At the bottom of `/world` sits your compact **Spell Dock** (plus quick-jump buttons for the 5 island realms right beside it):
+## Bring a friend or practise away from the island
 
-| Key | Spell | What It Does |
-| :---: | :--- | :--- |
-| **`1`** | **Water** | Hydrates the selected or nearest idea with a sunlit raincloud, refreshing its vitality, awarding Sunbeams & Dewdrops, and advancing its growth (`Seed → Sprout → Sapling → Tree → Bloom`) across multi-day care. |
-| **`2`** | **Plant** | Opens the quick **Sow Seed** drawer so you can capture a fresh thought, tag it for an island, or seal it inside a frosted **Private Greenhouse** cloche. |
-| **`3`** | **Branch** | Summons **Pip** (via `mcp://branch_and_link`) to propose a thoughtful counterargument or tangent branch as a dashed **AI Provisional Sprout** — never overwriting your own words. |
-| **`4`** | **Storm** | Summons **Bramble** (via `mcp://manage_goals_and_scenarios`) to run a **Weather Lab Pre-Mortem**, surfacing tailwinds, hidden risks, and a 48-hour safe test before you commit. |
+- Open **Together** for a private two-person mission. Each player needs a separate account. You both solve part of a problem, share the findings and choose where your moves land. Choose **Peaceful** for repairs or **Battle** for a group of foes.
+- Open **Duels** for a timed challenge. Your own equipment stays behind.
+- Open **Ask the Gardener** and type “Practise Lantern Pier” or “Find Atlas light”. In an Atlas set, choose one of two answers. The journal saves a lesson to revisit when you return. A connected voice client can speak the questions aloud. Pause when driving. Your practice record is separate from adventure rewards.
 
-> **Transparent AI:** Whenever `Branch` or `Storm` runs, a compact **Spell Trace** card shows the exact `mcp://` tool call and lets you inspect the full conversation or undo with 1 click.
-
----
-
-## Step 5: A Real-Life Rhythm That Actually Sticks
-
-You do **not** need to spend an hour a day in Tidegrove. In fact, the happiest players spend **3 to 5 minutes total**:
-
-- **Morning (30 seconds):** Open **Dew (`/resurface`)** — or ask your connected AI agent for your morning surfacing — to glance at 1 returning idea and pick today's **Crossroads** intention.
-- **During the Day (10 seconds each):** Whenever a spark hits, cast **Plant (`2`)** or use your iPhone Shortcut / AI chat. When you walk, sleep well, eat well, or rest, tap one ritual in **Body Tide**.
-- **When Friction Appears (1 minute):** Notice a gentle **Drift Spirit** hovering in `/world`? Tap it to calm it with one real-life action (revisit the quiet seed, log a movement ritual, redirect a habit urge, or record what you built in Learning Atlas).
-- **Sunday Evening (5 minutes):** Open **Horizon** to slide your real-life factors across **30 / 90 / 180 days**, sail to another island on your **Sky-Skiff**, and admire how your garden has quietly transformed.
-
----
-
-**Next Guide →** [03 · The Living Archipelago, Weather & Drift Spirits](03-world-islands-weather-and-spirits.md)
+Read [Starfall](07-starfall.md) for every chapter, review timing, relics, dungeons and multiplayer rules. See [the island guide](03-world-islands-weather-and-spirits.md) for voyages, weather and spirits.

@@ -3,7 +3,7 @@ import { Fraunces, JetBrains_Mono, Newsreader } from "next/font/google";
 import { GardenShell } from "@/components/shell/GardenShell";
 import "./globals.css";
 
-/* Engraved optical display serif for titles, islands, Roman plates, and the Tidegrove wordmark. */
+/* Engraved optical display serif for titles, islands, Roman plates, and the Asterweave wordmark. */
 const fraunces = Fraunces({
   subsets: ["latin"],
   axes: ["SOFT", "WONK", "opsz"],
@@ -29,9 +29,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tidegrove — Living Sanctuary & Idea Branch",
+  title: "Asterweave · The first crossing",
   description:
-    "Grow ideas across branching islands, balance body tide, chart Learning Atlas paths, and connect your own AI agents over MCP.",
+    "A fantasy role-playing adventure. Follow the ferry lights, solve mysteries through science and mathematics, and grow your own garden of ideas.",
   manifest: "/manifest.json",
   icons: {
     icon: [
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Tidegrove",
+    title: "Asterweave",
     statusBarStyle: "default",
   },
 };

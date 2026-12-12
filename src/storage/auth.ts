@@ -54,10 +54,13 @@ function sha256Hex(value: string): string {
 }
 
 export function isAuthRequired(): boolean {
+  // A hosted game must never fall back to the shared local garden.
+  if (process.env.VERCEL === "1") return true;
+  if (process.env.TIDEGROVE_BETA_KEY !== undefined) return true;
   if (process.env.TIDEGROVE_AUTH_MODE === "local_open") return false;
   if (process.env.TIDEGROVE_AUTH_MODE === "required") return true;
-  // Require real accounts automatically whenever running on Postgres / Vercel cloud
-  return isPostgresConfigured() || process.env.VERCEL === "1";
+  // Require real accounts automatically whenever running on Postgres
+  return isPostgresConfigured();
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -74,21 +77,6 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   if (expected.length !== SCRYPT_KEYLEN) return false;
   const derived = (await scryptAsync(password, salt, SCRYPT_KEYLEN)) as Buffer;
   return crypto.timingSafeEqual(expected, derived);
-}
-
-// Simple per-instance sliding-window rate limiter for auth endpoints.
-const authAttempts = new Map<string, number[]>();
-const AUTH_WINDOW_MS = 10 * 60 * 1000;
-const AUTH_MAX_ATTEMPTS = 25;
-
-export function assertAuthRateLimit(key: string): void {
-  const now = Date.now();
-  const hits = (authAttempts.get(key) ?? []).filter((ts) => now - ts < AUTH_WINDOW_MS);
-  if (hits.length >= AUTH_MAX_ATTEMPTS) {
-    throw new AuthError("RATE_LIMITED", 429, "Too many authentication attempts. Please wait a few minutes.");
-  }
-  hits.push(now);
-  authAttempts.set(key, hits);
 }
 
 function rowToAuthUser(row: Record<string, unknown>): AuthUser {
@@ -131,30 +119,31 @@ export async function registerUser(
     throw new AuthError("INVALID_INPUT", 400, parsed.error.issues[0]?.message ?? "Invalid registration details.");
   }
   const email = parsed.data.email.toLowerCase();
-  const existing = await db.queryOne<{ id: string }>("SELECT id FROM users WHERE email = ?", [email]);
-  if (existing) {
-    throw new AuthError("EMAIL_TAKEN", 409, "An account with this email already exists. Try signing in instead.");
-  }
-
   const userId = `usr_${crypto.randomBytes(8).toString("hex")}`;
   const passwordHash = await hashPassword(parsed.data.password);
   const now = new Date().toISOString();
   const islandName = parsed.data.islandName?.trim() || `${parsed.data.displayName.split(" ")[0]}'s Tidegrove`;
   const timezone = parsed.data.timezone?.trim() || "America/New_York";
 
-  await db.execute(
-    `INSERT INTO users (id, email, display_name, island_name, password_hash, timezone, role, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'member', ?, ?)`,
-    [userId, email, parsed.data.displayName.trim(), islandName, passwordHash, timezone, now, now],
-  );
-  await ensureUserDefaults(db, userId);
-
-  const session = await createSession(db, userId, userAgent);
+  // Hash before opening a transaction. The unique constraint decides concurrent registrations.
+  const session = await db.transaction(async (tx) => {
+    const { changes } = await tx.execute(
+      `INSERT INTO users (id, email, display_name, island_name, password_hash, timezone, role, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'member', ?, ?)
+       ON CONFLICT (email) DO NOTHING`,
+      [userId, email, parsed.data.displayName, islandName, passwordHash, timezone, now, now],
+    );
+    if (!changes) {
+      throw new AuthError("EMAIL_TAKEN", 409, "An account with this email already exists. Try signing in instead.");
+    }
+    await ensureUserDefaults(tx, userId);
+    return createSession(tx, userId, userAgent);
+  });
   return {
     user: {
       id: userId,
       email,
-      displayName: parsed.data.displayName.trim(),
+      displayName: parsed.data.displayName,
       islandName,
       timezone,
       role: "member",
@@ -208,12 +197,30 @@ export async function getSessionUser(db: DbClient, rawToken: string | null | und
   );
   if (!row) return null;
   if (row.revoked_at) return null;
-  if (Date.parse(String(row.expires_at)) <= Date.now()) return null;
+  const expiresAt = Date.parse(String(row.expires_at));
+  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return null;
   await db.execute("UPDATE user_sessions SET last_seen_at = ? WHERE id = ?", [
     new Date().toISOString(),
     String(row.session_id),
   ]);
   return rowToAuthUser(row);
+}
+
+/** The shared local owner has a garden but no row in users. A new database gets a different key. */
+export async function seedPouchKey(db: DbClient, userId: string): Promise<string> {
+  const read = () => db.queryOne<{ key_base64: string }>(
+    "SELECT key_base64 FROM seed_pouch_keys WHERE user_id = ?", [userId],
+  );
+  const existing = await read();
+  if (existing) return existing.key_base64;
+  // When two tabs open the Meadow for the first time, both must use the winning key.
+  await db.execute(
+    "INSERT INTO seed_pouch_keys (user_id, key_base64) VALUES (?, ?) ON CONFLICT (user_id) DO NOTHING",
+    [userId, crypto.randomBytes(32).toString("base64")],
+  );
+  const saved = await read();
+  if (!saved) throw new Error("Could not unlock the offline pouch.");
+  return saved.key_base64;
 }
 
 export async function logoutSession(db: DbClient, rawToken: string | null | undefined): Promise<void> {

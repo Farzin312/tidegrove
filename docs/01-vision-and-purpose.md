@@ -1,65 +1,38 @@
-# 01 · Vision & Purpose — Why Tidegrove Exists
+# 01 · What the island remembers
 
-> **North Star:** *Make you genuinely excited to live your real day so you can see what blooms next on your horizon — until one day you realize you've fallen in love with real-life progress itself.*
+You might have come to Tidegrove because you promised someone a ferry ride. Maybe you saw a light in a house that should have been underwater. Or you inherited a toolbox with one job left to finish. Choose a reason when you create your Wayfarer. Barnaby has a different answer for each traveller.
 
-![Tidegrove's Four Living Pillars](../public/art/guide-pillars.webp)
+The island keeps two kinds of history. The tree above the cottage shows what you have learned on your journey. The garden below it holds the thoughts and projects you bring from home.
 
----
+![Asterweave’s four garden activities](../public/art/guide-pillars.webp)
 
-## The Problem Tidegrove Solves
+## The first light
 
-Most tools that try to help you grow fail in one of two opposite ways:
+At the pier, you find a row of hooks. A few lanterns are lit. How many are still dark? Try the counter, type an answer or ask your familiar for help. In a battle a correct answer casts a spell. In quiet practice the same answer helps Barnaby finish the job. Both take you to the next part of the story.
 
-1. **Cold lists & clinical dashboards** treat your life like a ticket queue. Checking boxes feels robotic, your ideas scatter across disconnected notes, and by Week 2 you stop opening the app.
-2. **Punitive gamification** uses anxious streaks, red overdue badges, dying virtual pets, or farmable XP. The moment you have a busy workweek or get sick, the app punishes you — teaching you to avoid opening it when you need support most.
+After the first win, a bud above the cottage opens into a leaf. Come back for a scheduled review and try a different example from memory. When your review interval reaches two days, that leaf flowers. A miss can bring the next practice closer. The flower stays.
 
-**Tidegrove bridges the gap:** it gives your real life the warmth, wonder, and spatial memory of a cozy Studio Ghibli–inspired archipelago, backed by an honest, open system that respects your time, your privacy, and your real-world psychology.
+Some problems call for several ideas at once. To repair the skiff, you must use what you learned at the pier. A finished route grows a pear. Pick it and share it with someone at the cottage. Your guest leaves a keepsake, and you can open the memory to see which lessons brought you there.
 
----
+[Follow the tree from the first leaf to tea at the cottage](07-starfall.md#from-a-leaf-to-a-place-at-the-table)
 
-## The Four Real-Life Pillars (Connected, Never Confused)
+## Bring something home
 
-Life improvement isn't one giant number. A 5-kilometer run doesn't replace writing down a product insight, and reading ten articles doesn't replace getting eight hours of sleep. Tidegrove tracks **four distinct pillars** — each with its own real-world rules and its own place in the world — while showing how they lift one another up:
+Suppose that after working on the ferry you wonder how many seats the last bus from school really needs. Open the **Remembering Tree**, explore a connection and save your question as a private reflection. Or use **Tend → Plant** on the island to start with your own words.
 
-| Pillar | Real-Life Meaning | Home in Tidegrove | Connected Sister App |
-| :--- | :--- | :--- | :--- |
-| **1. Mind (Idea Branch)** | Capturing raw sparks, questioning assumptions, changing your mind honestly, and weaving scattered thoughts into essays or projects | **Meadow Hearth** (`/world`, `/`, `/branches`, `/forecast`, `/resurface`, `/studio`) | Native to Tidegrove |
-| **2. Body (Tidemark)** | Sleep, movement, nutrition, and nervous-system recovery — the biological tide that powers clarity | **Sunlit Spring & Orchard** + **Tidemark Cove** | Syncs cleanly with [Tidemark](https://tidemark-wheat.vercel.app) or logs in 1 tap |
-| **3. Mastery (Learning Atlas)** | Moving from *curious* to *capable* (`Explored → Practiced → Built → Mastered`) backed by real things you actually built or taught | **Starlight Observatory** + **Atlas Sky-Spire** | Projects constellations from [Learning Atlas](https://learning-atlas-kappa.vercel.app) |
-| **4. Calm (Habits & Thorn Alchemy)** | Growing steady daily roots while meeting bad-habit urges with curiosity and redirection instead of shame | **Briar & Wildrose Hedge** + **Wildrose Hollow** | Native to Tidegrove |
+Later you might add a sketch, connect the question to a route you already know or record what changed your mind. The original thought, a suggestion from an assistant and a problem you solved independently have different histories.
 
-### How They Reinforce Each Other
-- A steady **Body Tide** clears morning fog, fills the waterfall spring, and shifts the island sky into warm **Golden Sunbreak**.
-- Watering **Idea Branches** and advancing **Learning Atlas** nodes triggers shimmering **Silver Sunshowers** and **Starlit Auroras** over the Observatory.
-- Redirecting a bad-habit **Thorn** doesn't just avoid a slip — it blooms a wildrose and nourishes your paired positive habit.
-- Pairing **real multi-day progress across pillars** (for example, Steady Body Tide + a Living Idea Canopy, or Verified Craft + a grown Life Aim) unlocks major milestones like **Cloud-Glider Wings**.
+| What happened today | Where it belongs |
+| --- | --- |
+| You thought of a new way to arrange the seats. | Save the idea in **Meadow** and link it to the earlier question in **Canopy**. |
+| You walked the route or stopped for lunch. | **Journal → Island → Body Tide** keeps activity and meal entries. |
+| You built a model or taught someone how it works. | Record what you did under **Paths & Aims**. For a graded problem, visit **Learning Atlas**. |
+| You want to make time for another attempt. | Set a goal or tend a routine under **Paths & Aims**. |
 
----
+Your garden rank, adventure XP and spoken practice record measure different things. Keeping a garden is optional. You can play every chapter without recording a personal routine or connecting an assistant.
 
-## Zero-Guilt Physics: Ratchet · Tide · Fog
+## Come back in your own time
 
-Every visual change in Tidegrove follows three gentle laws designed for real human nervous systems:
+The weather can change as you log activities, or you can pick a favourite sky. Select **Quiet mode** in journal settings to reduce motion and mute sound. If you prefer to skip walking, the journal has direct routes into Adventure, the Atlas, the garden rooms and your saved lessons.
 
-### 1. Ratchet (Permanent Earned Progress)
-Real achievements — an idea grown to a Bloom, a verified Learning Atlas skill you built, a rooted habit, a custom Venture Island, or an earned Wayfarer cloak — **never decay or get taken away**. Taking a vacation or stepping away for a month will never erase what you built.
-
-### 2. Tide (Gentle Rolling Equilibrium)
-Your physical energy naturally rises and ebbs. Instead of a brittle daily streak that shatters to `0` at midnight, **Body Tide** uses a **rolling 7-day equilibrium** with a cozy **`35%` floor**. One rough night doesn't wreck your world, and one good walk gently lifts the light again.
-
-### 3. Fog (Compassionate Missing Data)
-When you haven't logged for a while, Tidegrove never shows dead brown grass, sad faces, or angry notifications. Instead, pearl-cream **Soft Sea-Mist** settles quietly around the island rim to keep everything preserved. Your very next tap sends a warm **First Sunbeam** wave that lifts the mist.
-
----
-
-## Why No Two People's Gardens Ever Look the Same
-
-Even though every Wayfarer begins on Hearth Isle, two players' worlds look completely different within days:
-
-- **Six Idea Species:** Tidegrove reads the shape of each thought and plants it as a distinct botanical form — *Acorn Spark*, *Sunburst Venture*, *Moonpetal Story*, *Sage Inquiry*, *Crystal Cloche*, or *Wild Graft*.
-- **Honest History Rings:** Changing your mind doesn't overwrite the past — it adds permanent **golden tree rings** (`changed_mind`) and forks honest counterarguments (`contradicts`).
-- **Your Own Islands:** As your life grows, you can found custom islands bound to the themes you care about (e.g., *Founder Ventures Atoll*, *Music Craft Isle*, *Health Reset Cove*).
-- **Living Atmosphere & Personal Regalia:** Your weather, Drift Spirits, companion familiar, and earned Wayfarer attire directly mirror your actual season of life.
-
----
-
-**Next Guide →** [02 · How to Play (Complete Tutorial)](02-how-to-play-tutorial.md)
+[Continue to your first visit and controls](02-how-to-play-tutorial.md)

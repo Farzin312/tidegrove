@@ -54,7 +54,13 @@ export class CaptureAndSearchOps {
     const userId = this.core.userId;
 
     const idem = await this.core.checkIdempotency<CaptureIdeasResult>(`capture:${actor.connectionId ?? "human"}`, input.idempotencyKey, input);
-    if (idem.hit) return { ...idem.response, deduplicated: true };
+    if (idem.hit) {
+      // The owner can lock or delete any sibling after the first acknowledgement.
+      if (actor.type === "external_client") {
+        for (const idea of idem.response.ideas) await this.core.getIdeaRawOrThrow(idea.id, actor);
+      }
+      return { ...idem.response, deduplicated: true };
+    }
 
     const basePrivacy: PrivacyFlags = {
       clientReadable: input.privacy?.clientReadable ?? true,
@@ -134,6 +140,10 @@ export class CaptureAndSearchOps {
         );
         if (row) {
           const existing = this.core.rowToIdea(row);
+          if (!existing.privacy.clientReadable) throw new DomainError("NOT_FOUND", 404, "Idea not found.");
+          if (!actor.scopes.includes("read") && existing.revision > 1) {
+            throw new DomainError("CAPTURE_CHANGED", 409, "This note was saved and has since changed. Check your garden.");
+          }
           const response: CaptureIdeasResult = {
             sourceId: existing.sourceId,
             batchId: existing.batchId,

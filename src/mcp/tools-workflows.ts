@@ -509,6 +509,82 @@ export function registerWorkflowTools(
     },
   );
 
+  server.registerTool(
+    "get_study_plan",
+    {
+      title: "Starfall study guide",
+      description: "Recommend a skill and a study activity. No battle prompts, answers, journal entries or duel information. Never plays for the learner.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () => {
+      try {
+        return okTool(wrapUntrustedDataEnvelope(await service.studyPlan(actor)));
+      } catch (err) {
+        return errTool(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "get_spoken_lesson",
+    {
+      title: "Campaign and Atlas voice lessons",
+      description:
+        "Read a short spoken lesson and practice recap. Search the Learning Atlas with search, then pass a returned topic when the learner chooses. A search only reads public lesson names. Leave both empty to read the open or suggested lesson. A current question is shown only to the assistant holding it. Never ask the learner to look at a screen. Pause if they are driving or busy.",
+      inputSchema: {
+        topic: z.string().max(96).optional().describe("Campaign skill (pier, keeper, bells, wings, crown, tides, stars, gears, program) or an atlas: lesson ID."),
+        search: z.string().trim().min(1).max(140).optional().describe("Only a few curriculum keywords or a lesson title. No transcript. Omit topic when searching."),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      try {
+        if (args.search) {
+          if (args.topic) return { isError: true, ...okTool({ error: "BAD_QUERY", message: "Choose a topic or a search." }) };
+          return okTool(service.findVoiceLessons(actor, args.search));
+        }
+        return okTool(await service.spokenLesson(actor, args.topic));
+      } catch (err) {
+        return errTool(err);
+      }
+    },
+  );
+
+  server.registerTool(
+    "practice_by_voice",
+    {
+      title: "Campaign and Atlas voice practice",
+      description:
+        "One audio-only turn. Needs read and cultivate scopes. Start opens four campaign problems or up to four Atlas questions with numbered choices. For Atlas accept one or two. Resume continues here. Offer a hint only when asked. Answer checks the number the learner gave. Speak the returned `say` line. Never ask the learner to look at or tap a screen, and pause immediately if they are driving or busy. Use a fresh turn_id every call; repeat it only to retry the identical call. Send only the spoken number: no names, raw transcripts, secrets, API keys or health details. Never answer for the learner. Separate from the adventure: no combat, XP, coins, gear, mastery or duels. For a passing thought use capture_ideas; for water, sleep or training use log_vitality_ritual.",
+      inputSchema: {
+        action: z.enum(["start", "resume", "answer", "hint"]),
+        turn_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).describe("Fresh unique id for this call (8-64 letters, digits, - or _). Reuse only to retry the identical call."),
+        topic: z.string().max(96).optional().describe("For start, use a campaign skill or an atlas: topic from get_study_plan or get_spoken_lesson."),
+        restart: z.boolean().optional().describe("start only. Abandon an open practice and begin again."),
+        task_id: z.string().max(40).optional().describe("answer and hint: the id of the question being answered."),
+        answer: z.string().max(40).optional().describe("answer only: just the number the learner said, e.g. \"7\" or \"seven\"."),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      try {
+        return okTool(
+          await service.practiceByVoice(actor, {
+            action: args.action,
+            turnId: args.turn_id,
+            topic: args.topic,
+            restart: args.restart,
+            taskId: args.task_id,
+            answer: args.answer,
+          }),
+        );
+      } catch (err) {
+        return errTool(err);
+      }
+    },
+  );
+
   // Read-only MCP Resources
   server.registerResource(
     "garden-summary",

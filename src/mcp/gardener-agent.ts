@@ -3,10 +3,21 @@ import type { GardenerToolTrace, GardenerTurnResponse } from "@/contracts/garden
 import type { TrajectoryProjection } from "@/contracts/trajectory";
 import { HUMAN_ACTOR, type ActorContext, type GardenService } from "@/domain/garden-service";
 import { invokeMcpToolOverTransport } from "./helpers";
+import { isGeneralQuestion, parseLinkIntent, parseVitalityLog, runLinkIntent } from "./gardener-intents";
+import { parsePracticeIntent, runPracticeIntent } from "./gardener-practice";
 
 export type CompanionId = "sproutling" | "bramble" | "pip" | "barnaby";
 export interface GardenerByokConfig { baseUrl?: string; apiKey?: string; model?: string }
-export interface GardenerTurnInput { message: string; companionId?: CompanionId; focusedIdeaId?: string | null; byok?: GardenerByokConfig }
+export interface GardenerTurnInput {
+  message: string;
+  companionId?: CompanionId;
+  focusedIdeaId?: string | null;
+  byok?: GardenerByokConfig;
+  /** Voice practice: id of the question the learner heard (from the last `practice_by_voice` trace). Stale ids are refused, never re-scored. */
+  practiceTaskId?: string | null;
+  /** Voice practice: caller retry id (8-64 of A-Z a-z 0-9 _ -). Defaults to a deterministic id per question and answer. */
+  turnId?: string | null;
+}
 
 const VOICE: Record<CompanionId, { lead: string; closer: string }> = {
   sproutling: { lead: "Sproutling here!", closer: "Drop another raw thought anytime and I'll keep your exact words intact." },
@@ -158,7 +169,7 @@ async function tryByokNote(message: string, companionName: string, byok?: Garden
         temperature: 0.3,
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: `You are ${companionName}, an MCP Gardener for Tidegrove. Reply with JSON {"note":"1 warm sentence of companion insight"}.` },
+          { role: "system", content: `You are ${companionName}, an MCP Gardener for Asterweave. Reply with JSON {"note":"1 warm sentence of companion insight"}.` },
           { role: "user", content: message },
         ],
       }),
@@ -212,9 +223,31 @@ export async function runGardenerTurn(
     return list[0] ? { id: list[0].id, title: list[0].title } : null;
   };
 
-  const byokSuffix = await tryByokNote(message, companion.name, input.byok);
+  // Campaign and Atlas voice practice: deterministic, real MCP tools only, never sent to a BYOK model, never
+  // falls through to capture, and never supplies an answer.
+  const practiceIntent = parsePracticeIntent(message);
+  if (practiceIntent) {
+    const out = await runPracticeIntent(practiceIntent, { callTool, turnId: input.turnId, practiceTaskId: input.practiceTaskId });
+    return { companionId, ...out, mcpTraces, affectedIdeaIds: [], wallet: await service.getWallet() };
+  }
+
+  if (/^(?:my study plan|what should i (?:study|practice|practise|learn) next)\??$/i.test(message)) {
+    const result = await callTool("get_study_plan", {}, ok => ok ? "Read your next skill and review schedule" : "Study plan unavailable");
+    const plan = unwrap<Awaited<ReturnType<GardenService["studyPlan"]>>>(result.data);
+    const guidance = !result.ok ? "I couldn't read your study path. Please try again." : plan.nextSkill
+      ? `${plan.nextSkill} is my pick. ${plan.recent.attempts ? `In your last ${plan.recent.attempts} attempts, ${plan.recent.misses} missed and ${plan.recent.guided} used a hint. ` : ""}${plan.suggestion}`
+      : "You've cleared your current path. Show me one place you could use what you learned.";
+    const insight = result.ok && input.byok
+      ? await tryByokNote("Offer one short practice idea without solving it. " + guidance, companion.name, input.byok) : "";
+    return { companionId, reply: guidance + insight, mcpTraces, affectedIdeaIds: [], suggestedFollowUps: result.ok && plan.practiceTopic ? ["Practise my next lesson"] : [], wallet: await service.getWallet() };
+  }
   let reply = "";
   let suggestedFollowUps: string[] = [];
+  // Sensitive turns (health logs, Gate/delete/export, undo) are never forwarded to a BYOK model.
+  let allowByok = true;
+  const vitalityLog = parseVitalityLog(message);
+  const linkIntent = parseLinkIntent(message);
+  const question = isGeneralQuestion(message);
 
   const isExplicitCapture = /^\s*(please\s+)?(plant|save|capture|jot\s+down|log|record|note\s+to\s+self|split|thought|idea)\b\s*[:\-–—]|^\s*(plant|save|capture|jot\s+down)\s+(this|these|a\s+new|an?\s+idea|a\s+seed|a\s+thought)\b/i.test(message);
 
@@ -229,6 +262,22 @@ export async function runGardenerTurn(
     for (const s of saved) affectedIdeaIds.add(s.id);
     reply = `${voice.lead} ${cd.deduplicated ? "Already safely planted:" : `Planted ${saved.length} seed(s) verbatim:`} ${saved.map((s) => `**${s.title}** (\`${s.id}\`)`).join(", ")}. Next step: water it with a question or ask Bramble for a Weather Pre-Mortem!`;
     suggestedFollowUps = saved[0] ? [`Water ${saved[0].title}`, `Run a pre-mortem on ${saved[0].title}`] : ["What should I revisit today?"];
+  } else if (linkIntent) {
+    const out = await runLinkIntent(linkIntent, callTool, input.focusedIdeaId);
+    for (const id of out.affectedIdeaIds) affectedIdeaIds.add(id);
+    reply = `${voice.lead} ${out.reply}`;
+    suggestedFollowUps = out.suggestedFollowUps;
+  } else if (vitalityLog) {
+    allowByok = false;
+    const { category } = vitalityLog;
+    const res = await callTool("log_vitality_ritual", { ...vitalityLog }, (ok, d) =>
+      ok ? `Logged ${category} (${unwrap<{ auraCue?: string }>(d).auraCue ?? "Vitality boosted"})` : "Vitality log failed",
+    );
+    const vd = unwrap<{ auraCue?: string; vitalityAura?: number; log?: { sunbeamsAwarded: number; dewdropsAwarded: number } }>(res.data);
+    reply = res.ok
+      ? `${voice.lead} Logged **${vitalityLog.title}** as a **${category}** ritual via MCP (\`${vd.auraCue ?? "Vitality Surge"}\`) — +${vd.log?.sunbeamsAwarded ?? 0} Sunbeams & +${vd.log?.dewdropsAwarded ?? 0} Dewdrops. Vitality Aura is now **${Math.round((vd.vitalityAura ?? 0) * 100)}%**.`
+      : `${voice.lead} I couldn't log that ritual: ${(res.data as { message?: string }).message ?? "unknown error"}. Nothing was saved.`;
+    suggestedFollowUps = ["How is my vitality?", "What should I revisit today?"];
   } else if (isTrajectoryIntent(message)) {
     const args = parseTrajectoryArgs(message);
     const res = await callTool("simulate_life_trajectory", args, (ok, d) => {
@@ -253,7 +302,8 @@ export async function runGardenerTurn(
       : `${voice.lead} The weather vane is stuck: ${(res.data as { message?: string }).message ?? "unknown error"}.`;
     suggestedFollowUps = ["Where am I heading?", "How is my vitality?", "What should I revisit today?"];
   } else if (/\b(workout|trained|lifted|cardio|ran\b|protein|meal|ate\b|calories|tidemark|hydrat\w*|drank\s+water|slept|sleep\b|vitality|life\s+stats)\b/i.test(message)) {
-    if (/\b(how\s+is|status|check|show|my\s+vitality|life\s+stats)\b/i.test(message)) {
+    // General questions ("How did I sleep?") read status instead of logging anything.
+    if (question || /\b(how\s+is|status|check|show|my\s+vitality|life\s+stats)\b/i.test(message)) {
       const res = await callTool("get_life_sanctuary", {}, (ok, d) => {
         const s = unwrap<{ vitalityAura?: number }>(d);
         return ok ? `Loaded Life Sanctuary (Vitality Aura ${Math.round((s.vitalityAura ?? 0) * 100)}%)` : "Sanctuary read failed";
@@ -263,6 +313,7 @@ export async function runGardenerTurn(
       reply = `${voice.lead} Your **3D Living Sanctuary** aura is shining at **${Math.round((st.vitalityAura ?? 0) * 100)}%** — Vitality **${a?.vitality ?? 0}**, Clarity **${a?.clarity ?? 0}**, Craft **${a?.craft ?? 0}**, Calm **${a?.calm ?? 0}**.${st.dailyChoice && !st.dailyChoice.chosenOptionId ? `\n\nToday's **Daily Crossroads** (*${st.dailyChoice.title}*) is still waiting at the compass stone!` : ""}`;
       suggestedFollowUps = ["Log 45g protein meal", "Log 40 min strength workout", "Drank 500ml water"];
     } else {
+      allowByok = false;
       const category = /\b(workout|trained|lifted|cardio|ran\b|gym|run\b)\b/i.test(message)
         ? "training"
         : /\b(protein|meal|ate\b|calories|breakfast|lunch|dinner|food)\b/i.test(message)
@@ -282,6 +333,7 @@ export async function runGardenerTurn(
       suggestedFollowUps = ["How is my vitality?", "What should I revisit today?", "Plant a new thought"];
     }
   } else if (/^\s*undo\b/i.test(message) || /\bundo\s+(that|last|latest|change|edit|action)\b/i.test(message)) {
+    allowByok = false;
     const ops = (await service.listOperations(25)).filter((o) => !o.undoneByOperationId && REVERSIBLE.has(o.action));
     const owned = ops.find((o) => o.attestedConnectionId === mcpActor.connectionId);
     if (!owned) {
@@ -300,6 +352,7 @@ export async function runGardenerTurn(
       suggestedFollowUps = ["Show my recent ideas", "What should I revisit today?"];
     }
   } else if (/\b(delete|remove|erase|purge|destroy|wipe|export|dump)\b/i.test(message)) {
+    allowByok = false;
     const isExport = /\b(export|dump)\b/i.test(message);
     const q = extractQuery(message, /\b(delete|remove|erase|purge|destroy|wipe|export|dump|all|ideas|seeds)\b/gi);
     const target = !isExport ? await resolveTarget(q) : null;
@@ -447,6 +500,10 @@ export async function runGardenerTurn(
       reply = cands.length ? `${voice.lead} Today's capped anti-guilt Daily Dew queue:\n${lines.join("\n")}${cp}` : `${voice.lead} Your Daily Dew queue is calm — no overdue guilt here!${cp}`;
       suggestedFollowUps = cands[0] ? [`Water ${cands[0].idea.title}`, `Run a pre-mortem on ${cands[0].idea.title}`] : ["Plant a new thought"];
     }
+  } else if (/\b(water|tend|adopt|nourish|hydrate)\b/i.test(message) && question && !/^(?:please\s+)?(?:can|could|would|will)\s+you\b/i.test(message)) {
+    // "Should I drink more water?" is a question, not a request to water a seed.
+    reply = `${voice.lead} That sounds like a question, so I didn't water or change anything. To tend a seed, say "Water <seed name>"; to log a drink, say "Drank 500ml water".`;
+    suggestedFollowUps = ["How is my vitality?", "What should I revisit today?"];
   } else if (/\b(water|tend|adopt|nourish|hydrate)\b/i.test(message)) {
     const wantsAdopt = /\badopt\b/i.test(message);
     const q = extractQuery(message, /\b(water|tend|adopt|nourish|hydrate|provisional|ai|sprout|branch)\b/gi);
@@ -489,7 +546,7 @@ export async function runGardenerTurn(
       reply = `${voice.lead} Found **${list.length}** stored ${humanOnly ? "human-authored " : ""}seed(s)${q ? ` matching "${q}"` : ""}:\n${bullets.join("\n")}`;
       suggestedFollowUps = [`Water ${list[0].title}`, `Run a pre-mortem on ${list[0].title}`];
     }
-  } else if (/\b(plant|save|capture|jot|log|note|record|split)\b/i.test(message) || /^(i\s+was\s+thinking|thought:|idea:|what\s+if\b)/i.test(message)) {
+  } else if (!question && (/\b(plant|save|capture|jot|log|note|record|split)\b/i.test(message) || /^(i\s+was\s+thinking|thought:|idea:|what\s+if\b)/i.test(message))) {
     const cleaned = message.replace(/^(please\s+)?(plant|save|capture|jot\s+down|log|record|split)(\s+this|\s+these|\s+idea|\s+seed|\s+thought)?\s*[:\-–—]?\s*/i, "").trim() || message;
     const autoSplit = /\bsplit\b/i.test(message) || /\n/.test(cleaned) || /(?:^|\s)[12]\.\s+/.test(cleaned);
     const res = await callTool("capture_ideas", { raw_text: cleaned, auto_split: autoSplit }, (ok, d) =>
@@ -506,9 +563,10 @@ export async function runGardenerTurn(
     );
     const sd = unwrap<{ totalMatches?: number; ideas?: Array<{ id: string; title: string; growthStage: string }> }>(res.data);
     const recent = (sd.ideas ?? []).slice(0, 3).map((i) => `**${i.title}** (\`${i.growthStage}\`)`).join(" · ");
-    reply = `${voice.lead} ${companion.tagline}\n\nYour authorized meadow holds **${sd.totalMatches ?? 0} living seed(s)**${recent ? ` — including ${recent}` : ""}. Ask me to **plant**, **water**, **search**, grow a **counterargument**, run a **pre-mortem**, check **Daily Dew**, read the Sanctuary **weather**, **simulate** where you are heading, **draft** an essay, or test **Garden Gate** protection. ${voice.closer}`;
+    reply = `${voice.lead} ${companion.tagline}\n\nYour authorized meadow holds **${sd.totalMatches ?? 0} living seed(s)**${recent ? ` — including ${recent}` : ""}. Ask me to **plant**, **water**, **search**, grow a **counterargument**, run a **pre-mortem**, check **Daily Dew**, read the Sanctuary **weather**, **simulate** where you are heading, **draft** an essay, **link** two notes, **log** a meal, **practise Lantern Pier** by voice, or test **Garden Gate** protection. ${voice.closer}`;
     suggestedFollowUps = ["What did I think about curiosity?", "What should I revisit today?", "Run a pre-mortem on my curiosity seed", "Delete my curiosity seed (test Garden Gate)"];
   }
 
+  const byokSuffix = allowByok ? await tryByokNote(message, companion.name, input.byok) : "";
   return { companionId, reply: `${reply}${byokSuffix}`, mcpTraces, affectedIdeaIds: Array.from(affectedIdeaIds), suggestedFollowUps, wallet: await service.getWallet() };
 }

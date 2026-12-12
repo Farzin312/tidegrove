@@ -55,6 +55,7 @@ export const UpdateIdeaInputSchema = z.object({
 
 export const CreateBranchInputSchema = z.object({
   parentIdeaId: z.string().min(1),
+  privateBranch: z.boolean().optional(),
   title: z.string().trim().min(1).max(240),
   verbatimText: z.string().trim().min(1).max(12000),
   relationType: z.enum(["derived_from", "contradicts", "relates_to"]).default("derived_from"),

@@ -1,5 +1,6 @@
 "use client";
 
+import { gardenFetch } from "@/components/shell/garden-session";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import type { ClientConnectionRecord, ClientScope, FixturePreset, OperationChangesetRecord, PendingApprovalRecord } from "@/contracts/types";
@@ -9,7 +10,7 @@ import { StoryButton, WoodStakeLabel } from "@/components/ui/GardenPrimitives";
 import "./gate.css";
 
 type GateTab = "approvals" | "passes" | "playground" | "backup";
-interface GateState { activeFixture: string; clients: ClientConnectionRecord[]; pendingApprovals: PendingApprovalRecord[]; operations: OperationChangesetRecord[]; }
+interface GateState { canLoadFixture?: boolean; activeFixture: string; clients: ClientConnectionRecord[]; pendingApprovals: PendingApprovalRecord[]; operations: OperationChangesetRecord[]; }
 
 const ALL_SCOPES: ClientScope[] = ["capture_only", "read", "cultivate", "draft"];
 const UNDOABLE = new Set(["update_idea", "adopt_sprout", "stance_changed_mind", "capture_idea", "capture_batch", "create_branch", "link_ideas", "schedule_review"]);
@@ -40,9 +41,9 @@ const FIXTURES: Array<{ id: FixturePreset; label: string; desc: string }> = [
   { id: "hostile", label: "Hostile", desc: "Unbroken strings & injection canary" },
 ];
 
-const STDIO_SNIPPET = JSON.stringify({ mcpServers: { "idea-branch": { command: "npm", args: ["run", "mcp:stdio"], env: { IDEA_BRANCH_MCP_TOKEN: "<paste-visitor-pass-token>" } } } }, null, 2);
-const HTTP_SNIPPET = JSON.stringify({ mcpServers: { "idea-branch-http": { url: "http://127.0.0.1:3000/api/mcp", headers: { Authorization: "Bearer <paste-visitor-pass-token>", Accept: "application/json, text/event-stream" } } } }, null, 2);
-const CODEX_SNIPPET = `codex mcp add idea-branch --env IDEA_BRANCH_MCP_TOKEN=<paste-visitor-pass-token> -- npm run mcp:stdio`;
+const STDIO_SNIPPET = JSON.stringify({ mcpServers: { "asterweave": { command: "npm", args: ["run", "--silent", "mcp:stdio"], env: { TIDEGROVE_MCP_TOKEN: "<paste-visitor-pass-token>" } } } }, null, 2);
+const HTTP_SNIPPET = JSON.stringify({ mcpServers: { "asterweave-http": { url: "http://127.0.0.1:3000/api/mcp", headers: { Authorization: "Bearer <paste-visitor-pass-token>", Accept: "application/json, text/event-stream" } } } }, null, 2);
+const CODEX_SNIPPET = `codex mcp add asterweave --env TIDEGROVE_MCP_TOKEN=<paste-visitor-pass-token> -- npm run --silent mcp:stdio`;
 const WEBHOOK_SNIPPET = `curl -X POST http://127.0.0.1:3000/api/v1/intake \\
   -H "Authorization: Bearer <paste-visitor-pass-token>" \\
   -H "Content-Type: application/json" \\
@@ -94,7 +95,7 @@ export function GardenGateWorkspace() {
   const [confirmFixture, setConfirmFixture] = useState<FixturePreset | null>(null);
 
   const loadGate = useCallback(async () => {
-    try { const res = await fetch("/api/gate", { cache: "no-store" }); if (res.ok) setGate((await res.json()) as GateState); }
+    try { const res = await gardenFetch("/api/gate", { cache: "no-store" }); if (res.ok) setGate((await res.json()) as GateState); }
     catch { setBanner({ kind: "conflict", text: "Could not load Garden Gate state." }); }
   }, []);
   useEffect(() => {
@@ -111,7 +112,7 @@ export function GardenGateWorkspace() {
   const postGate = async (payload: Record<string, unknown>, key: string) => {
     setBanner(null); setBusyKey(key);
     try {
-      const res = await fetch("/api/gate", { method: "POST", headers: { "content-type": "application/json", "x-idea-branch-ui": "1" }, body: JSON.stringify(payload) });
+      const res = await gardenFetch("/api/gate", { method: "POST", headers: { "content-type": "application/json", "x-idea-branch-ui": "1" }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setBanner({ kind: "conflict", text: `${res.status === 409 ? "409 Conflict — " : ""}${data?.message ?? `Request failed (${res.status}).`}` }); return null; }
       return data;
@@ -189,11 +190,11 @@ export function GardenGateWorkspace() {
     const date = new Date().toISOString().slice(0, 10);
     if (kind === "json") {
       const data = await postGate({ action: "export_json", includePrivate: true }, "exp-json");
-      if (data?.bundle) { downloadText(`idea-branch-backup-${date}.json`, JSON.stringify(data.bundle, null, 2), "application/json"); showRewardToast("Downloaded full JSON backup"); }
+      if (data?.bundle) { downloadText(`asterweave-backup-${date}.json`, JSON.stringify(data.bundle, null, 2), "application/json"); showRewardToast("Downloaded full JSON backup"); }
       return;
     }
     const data = await postGate({ action: "export_markdown", includePrivate: false }, "exp-md");
-    if (typeof data?.markdown === "string") { downloadText(`idea-branch-export-${date}.md`, data.markdown, "text/markdown"); showRewardToast("Downloaded Markdown export (private excluded)"); }
+    if (typeof data?.markdown === "string") { downloadText(`asterweave-export-${date}.md`, data.markdown, "text/markdown"); showRewardToast("Downloaded Markdown export (private excluded)"); }
   };
 
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; if (f) void f.text().then(setRestoreText); };
@@ -432,9 +433,9 @@ export function GardenGateWorkspace() {
               </div>
             </section>
           </div>
-          <section className="gate-panel" aria-labelledby="gate-fixtures-h">
+          {gate.canLoadFixture && <section className="gate-panel" aria-labelledby="gate-fixtures-h">
             <details className="gate-disclosure">
-              <summary className="gate-disclosure__sum" id="gate-fixtures-h">Developer &amp; QA Garden Fixtures (Active: {gate.activeFixture}) — replaces current meadow</summary>
+              <summary className="gate-disclosure__sum" id="gate-fixtures-h">Developer &amp; QA Garden Fixtures (Active: {gate.activeFixture}) — resets this local garden and game saves</summary>
               <div className="gate-fixtures-wrap">
                 <p className="gate-panel__sub">Switch live SQLite datasets to verify empty states, dense 112-seed meadows, or hostile prompt-injection &amp; overflow cases. Requires two clicks to prevent accidental resets.</p>
                 <div className="gate-fixtures">
@@ -447,7 +448,7 @@ export function GardenGateWorkspace() {
                 </div>
               </div>
             </details>
-          </section>
+          </section>}
         </div>
       ) : null}
     </main>

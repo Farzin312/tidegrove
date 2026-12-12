@@ -5,16 +5,13 @@
  * Opening this drawer activates the 3D close-up portrait camera so every
  * change updates your Wayfarer in real time beside the panel.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  WAYFARER_ARCHETYPES,
   WAYFARER_CLOAKS,
   WAYFARER_FAMILIARS,
-  WAYFARER_HAIR_COLORS,
-  WAYFARER_HAIR_STYLES,
   WAYFARER_HEADGEAR,
-  WAYFARER_SKIN_TONES,
   WAYFARER_TOOLS,
+  applyArchetypePreset,
   type RealLifeUnlockKey,
   type RealLifeUnlockStatus,
   type WayfarerEmote,
@@ -22,9 +19,18 @@ import {
 } from "@/contracts/avatar";
 import type { SanctuarySettings } from "@/contracts/quests";
 import { JournalDrawer, StoryButton } from "@/components/ui/GardenPrimitives";
+import {
+  WayfarerAppearancePicker,
+  WayfarerOriginPicker,
+  WayfarerPresetPicker,
+  WayfarerStudies,
+} from "./WayfarerAppearancePicker";
 import { sanctuaryApi } from "./SanctuaryModals";
 
 export interface CharacterStudioDrawerProps {
+  initialTab?: StudioTab;
+  studioFocus: "face" | "outfit";
+  onFocusChange: (frame: "face" | "outfit") => void;
   open: boolean;
   onClose: () => void;
   profile: WayfarerProfile;
@@ -37,13 +43,16 @@ export interface CharacterStudioDrawerProps {
 const EMOTES: Array<{ kind: WayfarerEmote; label: string }> = [
   { kind: "wave", label: "Wave (V)" },
   { kind: "reflect", label: "Sit & Reflect" },
-  { kind: "lantern", label: "Raise Lantern" },
+  { kind: "lantern", label: "Raise item" },
   { kind: "celebrate", label: "Celebrate" },
 ];
 
-type StudioTab = "look" | "gear" | "unlocks";
+type StudioTab = "look" | "origin" | "gear" | "unlocks";
 
 export function CharacterStudioDrawer({
+  initialTab = "look",
+  studioFocus,
+  onFocusChange,
   open,
   onClose,
   profile,
@@ -54,24 +63,35 @@ export function CharacterStudioDrawer({
 }: CharacterStudioDrawerProps) {
   const [tab, setTab] = useState<StudioTab>("look");
   const [draft, setDraft] = useState<WayfarerProfile>(profile);
+  // Latest draft, readable synchronously by back-to-back handlers (e.g. a dragged color input).
+  const draftRef = useRef<WayfarerProfile>(profile);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
+      setTab(initialTab);
+      onFocusChange(initialTab === "gear" ? "outfit" : "face");
+      draftRef.current = profile;
       setDraft(profile);
       setError(null);
     } else {
       onDraftChange(null);
     }
-  }, [open, profile, onDraftChange]);
+  }, [open, profile, onDraftChange, initialTab, onFocusChange]);
+
+  // Side effects (lifting the live 3D draft) happen outside the state updater so React
+  // can safely re-run or batch updaters without notifying the parent mid-render.
+  const commitDraft = (next: WayfarerProfile) => {
+    draftRef.current = next;
+    setDraft(next);
+    onDraftChange(next);
+  };
 
   const updateDraft = (patch: Partial<WayfarerProfile>) => {
-    setDraft((cur) => {
-      const next = { ...cur, ...patch, customized: true };
-      onDraftChange(next);
-      return next;
-    });
+    if (patch.tool || patch.cloakId || patch.familiar) onFocusChange("outfit");
+    if (patch.headgear) onFocusChange("face");
+    commitDraft({ ...draftRef.current, ...patch, customized: true });
   };
 
   const isUnlocked = (key?: RealLifeUnlockKey) => !key || Boolean(unlocks?.[key]?.unlocked);
@@ -82,7 +102,7 @@ export function CharacterStudioDrawer({
     try {
       const res = await sanctuaryApi<{ settings: SanctuarySettings }>("/api/quests", {
         action: "update_settings",
-        input: { wayfarer: { ...draft, customized: true } },
+        input: { wayfarer: { ...draftRef.current, customized: true } },
       });
       onDraftChange(null);
       onSaved(res.settings);
@@ -112,6 +132,9 @@ export function CharacterStudioDrawer({
       clearBackdrop
       footer={
         <div className="studio-foot">
+          <button type="button" className="studio-chip" onClick={() => onFocusChange(studioFocus === "face" ? "outfit" : "face")}>
+            {studioFocus === "face" ? "Full outfit" : "Face"}
+          </button>
           <StoryButton
             variant="paper"
             size="sm"
@@ -135,23 +158,29 @@ export function CharacterStudioDrawer({
           </p>
         ) : null}
 
-        <div className="studio-tabs" role="tablist" aria-label="Wayfarer customization sections">
-          <button type="button" role="tab" className="studio-tab" aria-selected={tab === "look"} onClick={() => setTab("look")}>
-            Look &amp; Archetype
+        <div className="studio-tabs wf-studio-tabs" role="tablist" aria-label="Wayfarer customization sections">
+          <button type="button" role="tab" className="studio-tab" aria-selected={tab === "look"} onClick={() => { setTab("look"); onFocusChange("face"); }}>
+            Look
           </button>
-          <button type="button" role="tab" className="studio-tab" aria-selected={tab === "gear"} onClick={() => setTab("gear")}>
-            Cloak &amp; Companion
+          <button type="button" role="tab" className="studio-tab" aria-selected={tab === "origin"} onClick={() => setTab("origin")}>
+            Origin
+          </button>
+          <button type="button" role="tab" className="studio-tab" aria-selected={tab === "gear"} onClick={() => { setTab("gear"); onFocusChange("outfit"); }}>
+            Gear
           </button>
           <button type="button" role="tab" className="studio-tab" aria-selected={tab === "unlocks"} onClick={() => setTab("unlocks")}>
-            Real-Life Unlocks ({earnedCount}/{unlockList.length || 5})
+            Unlocks ({earnedCount}/{unlockList.length || 5})
           </button>
         </div>
 
         <section className="shrine__block" aria-label="Live Wayfarer actions and emotes">
-          <span className="shrine__muted">Drag the 3D scene to spin your Wayfarer live, or test an animation:</span>
+          <span className="shrine__muted">Drag to turn. Pinch or scroll to zoom. Press R to centre.</span>
           <div className="studio-chip-row">
             {EMOTES.map((em) => (
-              <button key={em.kind} type="button" className="studio-chip" onClick={() => onEmote(em.kind)}>
+              <button key={em.kind} type="button" className="studio-chip" onClick={() => {
+                  if (em.kind === "lantern" || em.kind === "celebrate") onFocusChange("outfit");
+                  onEmote(em.kind);
+                }}>
                 {em.label}
               </button>
             ))}
@@ -160,22 +189,10 @@ export function CharacterStudioDrawer({
 
         {tab === "look" ? (
           <>
+            <WayfarerStudies value={draft} onChange={updateDraft} />
             <section className="shrine__block">
               <h3 className="shrine__heading">Archetype Presets</h3>
-              <div className="studio-grid-2">
-                {WAYFARER_ARCHETYPES.map((arch) => (
-                  <button
-                    key={arch.id}
-                    type="button"
-                    className="shrine__choice"
-                    data-chosen={draft.archetypeId === arch.id ? "true" : "false"}
-                    onClick={() => updateDraft({ ...arch.profile, skinTone: draft.skinTone })}
-                  >
-                    <strong>{arch.name}</strong>
-                    <span className="shrine__muted">{arch.tagline}</span>
-                  </button>
-                ))}
-              </div>
+              <WayfarerPresetPicker value={draft} onSelect={(arch) => commitDraft(applyArchetypePreset(draftRef.current, arch))} />
             </section>
 
             <section className="shrine__block">
@@ -186,68 +203,54 @@ export function CharacterStudioDrawer({
                   maxLength={48}
                   value={draft.wayfarerTitle}
                   onChange={(e) => updateDraft({ wayfarerTitle: e.target.value })}
-                  placeholder="Meadow Botanist"
+                  placeholder="Indigo Wind Mage"
                 />
               </label>
+            </section>
 
-              <div className="shrine__field">
-                <span>Skin Tone</span>
-                <div className="studio-swatches">
-                  {WAYFARER_SKIN_TONES.map((tone) => (
-                    <button
-                      key={tone.id}
-                      type="button"
-                      className="studio-swatch"
-                      title={tone.label}
-                      aria-label={tone.label}
-                      aria-pressed={draft.skinTone === tone.hex}
-                      style={{ backgroundColor: tone.hex }}
-                      onClick={() => updateDraft({ skinTone: tone.hex })}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="shrine__field">
-                <span>Hair Style</span>
-                <div className="studio-chip-row">
-                  {WAYFARER_HAIR_STYLES.map((hs) => (
-                    <button
-                      key={hs.id}
-                      type="button"
-                      className="studio-chip"
-                      aria-pressed={draft.hairStyle === hs.id}
-                      onClick={() => updateDraft({ hairStyle: hs.id })}
-                    >
-                      {hs.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="shrine__field">
-                <span>Hair Color</span>
-                <div className="studio-swatches">
-                  {WAYFARER_HAIR_COLORS.map((hc) => (
-                    <button
-                      key={hc.id}
-                      type="button"
-                      className="studio-swatch"
-                      title={hc.label}
-                      aria-label={hc.label}
-                      aria-pressed={draft.hairColor === hc.hex}
-                      style={{ backgroundColor: hc.hex }}
-                      onClick={() => updateDraft({ hairColor: hc.hex })}
-                    />
-                  ))}
-                </div>
-              </div>
+            <section className="shrine__block">
+              <h3 className="shrine__heading">Appearance</h3>
+              <WayfarerAppearancePicker value={draft} onChange={updateDraft} />
             </section>
           </>
         ) : null}
 
+        {tab === "origin" ? (
+          <section className="shrine__block" aria-label="Wayfarer backstory">
+            <h3 className="shrine__heading">Where Your Story Begins</h3>
+            <p className="shrine__muted">Choose the reason you came to Tidegrove. You can change it whenever it stops feeling true.</p>
+            <WayfarerOriginPicker value={draft.origin} onChange={(origin) => updateDraft({ origin })} />
+          </section>
+        ) : null}
+
         {tab === "gear" ? (
           <>
+            <section className="shrine__block">
+              <h3 className="shrine__heading">Choose what to carry</h3>
+              <div className="studio-grid-2">
+                {WAYFARER_TOOLS.map((tool) => {
+                  const unlocked = isUnlocked(tool.unlockKey);
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      className="shrine__choice"
+                      aria-pressed={draft.tool === tool.id}
+                      data-chosen={draft.tool === tool.id ? "true" : "false"}
+                      disabled={!unlocked}
+                      onClick={() => { updateDraft({ tool: tool.id }); onEmote("lantern"); }}
+                    >
+                      <span className="shrine__choice-head">
+                        <strong>{tool.label}</strong>
+                        {!unlocked ? <span className="shrine__tag">Locked</span> : draft.tool === tool.id ? <span aria-hidden="true">✓</span> : null}
+                      </span>
+                      <span className="shrine__muted">{!unlocked && tool.unlockKey ? unlocks?.[tool.unlockKey]?.requirement ?? tool.detail : tool.detail}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
             <section className="shrine__block">
               <h3 className="shrine__heading">Cloak Fabric</h3>
               <div className="studio-grid-2">
@@ -300,32 +303,7 @@ export function CharacterStudioDrawer({
             </section>
 
             <section className="shrine__block">
-              <h3 className="shrine__heading">Carried Tool</h3>
-              <div className="shrine__rituals">
-                {WAYFARER_TOOLS.map((tool) => {
-                  const unlocked = isUnlocked(tool.unlockKey);
-                  return (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      className="shrine__choice"
-                      data-chosen={draft.tool === tool.id ? "true" : "false"}
-                      disabled={!unlocked}
-                      onClick={() => updateDraft({ tool: tool.id })}
-                    >
-                      <span className="shrine__choice-head">
-                        <strong>{tool.label}</strong>
-                        {!unlocked ? <span className="shrine__tag">Real-Life Unlock</span> : null}
-                      </span>
-                      <span className="shrine__muted">{tool.detail}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section className="shrine__block">
-              <h3 className="shrine__heading">Shoulder AI Familiar</h3>
+              <h3 className="shrine__heading">Travelling familiar</h3>
               <div className="studio-grid-2">
                 {WAYFARER_FAMILIARS.map((fam) => (
                   <button
@@ -350,7 +328,7 @@ export function CharacterStudioDrawer({
         {tab === "unlocks" ? (
           <section className="shrine__block" aria-label="Real-life progression milestones">
             <p className="shrine__muted">
-              Nothing in Tidegrove is bought with fake clicks. Every prestige garment, tool, and flight wing unlocks strictly from verified real-life actions across Ideas, Body Tide, Learning Atlas, and Habits.
+              Grow your garden, look after yourself, or practise a skill to earn these keepsakes. Each one shows what to try next.
             </p>
             <div className="shrine__rituals">
               {unlockList.map((u) => (

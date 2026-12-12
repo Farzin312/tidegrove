@@ -7,9 +7,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, RefObject } from "react";
 import { SEED_SPECIES } from "@/contracts/garden-economy";
-import type { IdeaSummaryView, SourceFidelity } from "@/contracts/types";
+import type { IdeaSummaryView } from "@/contracts/types";
 import { GREENHOUSE_ART } from "@/components/art/garden-art-data";
 import { StoryButton } from "@/components/ui/GardenPrimitives";
+import { gardenFetch } from "@/components/shell/garden-session";
+import { openSeedPouch, type CapturePayload, type SeedPouch } from "./offline-seeds";
+import { createSeedReceipt } from "./seed-receipt";
 import { useGardenShell } from "@/components/shell/GardenShell";
 
 /** The meadow's JSON transport, owned by MeadowWorkspace. Failures carry `status`; 0 means the network was out of reach. */
@@ -22,33 +25,25 @@ const HINT_SPECIES = ["venture_sunflower", "story_moonpetal", "philosophy_sage"]
 type HintSpecies = (typeof HINT_SPECIES)[number];
 const SPECIES_TAG: Record<HintSpecies, string> = { venture_sunflower: "venture", story_moonpetal: "story", philosophy_sage: "philosophy" };
 
-interface CapturePayload {
-  rawText?: string;
-  items?: Array<{ verbatimText: string; tags: string[] }>;
-  autoSplit: boolean;
-  fidelity: SourceFidelity;
-  idempotencyKey: string;
-  privacy?: { clientReadable: false; embeddable: false; resurfaceable: false };
-}
 type CaptureResult = { ideas: IdeaSummaryView[] };
-const QUEUE_KEY = "idea-branch:offline-seeds";
-const readQueue = (): CapturePayload[] => {
-  try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(QUEUE_KEY) ?? "[]");
-    return Array.isArray(stored) ? (stored as CapturePayload[]) : [];
-  } catch {
-    return [];
-  }
-};
-const writeQueue = (queue: CapturePayload[]) => {
-  try {
-    window.localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-    return true;
-  } catch {
-    return false;
-  }
-};
-const newKey = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `seed-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+type SavedSeed = NonNullable<Awaited<ReturnType<SeedPouch["read"]>>>;
+
+async function unlockPouch() {
+  const storage = window.localStorage;
+  if (!crypto.subtle) throw new Error("Offline capture needs a secure connection.");
+  const response = await gardenFetch("/api/ideas/pouch", {
+    method: "POST", cache: "no-store", headers: { "x-idea-branch-ui": "1" },
+  });
+  if (!response.ok) throw new Error("Could not open the offline pouch.");
+  const { key } = await response.json() as { key: string };
+  return openSeedPouch(storage, key);
+}
+
+async function capture(api: GardenApi, payload: CapturePayload) {
+  const result = await api<CaptureResult>("/api/ideas", "POST", payload);
+  if (!result?.ideas?.length) throw new Error("Planting is unconfirmed. Try the same seed again.");
+  return result.ideas;
+}
 
 /* ───────────── Web Speech (not in lib.dom yet) ───────────── */
 interface SpeechRecognizer {
@@ -85,9 +80,14 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [dictated, setDictated] = useState(false);
+  const [receipt] = useState(createSeedReceipt);
   const [tucked, setTucked] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const recognizer = useRef<SpeechRecognizer | null>(null);
+  const pouch = useRef<Promise<SeedPouch> | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncNote, setSyncNote] = useState("");
+  const [refused, setRefused] = useState<SavedSeed | null>(null);
   const flushing = useRef(false);
   const panelId = useId();
 
@@ -100,38 +100,95 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
     el.style.height = `${el.scrollHeight}px`;
   }, [inputRef, text]);
 
-  /** Plant everything tucked away offline; anything still unreachable stays tucked. */
+  const open = useCallback(() => {
+    pouch.current ??= unlockPouch().catch(error => { pouch.current = null; throw error; });
+    return pouch.current;
+  }, []);
+
   const flush = useCallback(async () => {
     if (flushing.current || !navigator.onLine) return;
     flushing.current = true;
+    setSyncing(true);
+    setSyncNote("");
+    setRefused(null);
     const planted: IdeaSummaryView[] = [];
-    let queue = readQueue();
-    while (queue.length > 0) {
-      const next = queue[0];
-      try {
-        planted.push(...(await api<CaptureResult>("/api/ideas", "POST", next)).ideas);
-      } catch (err) {
-        if (failureStatus(err) < 400 || failureStatus(err) >= 500) break;
-        /* The garden refused it for good: hand the words back instead of losing them. */
-        setText((current) => current || next.rawText || next.items?.[0]?.verbatimText || "");
-        setNote(`A tucked thought could not be planted: ${err instanceof Error ? err.message : "the garden refused it"}`);
+    try {
+      const queue = await open();
+      let blocked: SavedSeed | null = null;
+      for (const name of queue.entries()) {
+        let seed: SavedSeed | null;
+        try {
+          seed = await queue.read(name);
+        } catch {
+          setSyncNote("One saved thought could not be opened. Its copy is still on this device.");
+          continue;
+        }
+        if (!seed) continue;
+        try {
+          planted.push(...await capture(api, seed.payload));
+          seed.remove();
+        } catch (error) {
+          // A rejected draft stays encrypted. Never replace text someone is writing.
+          if ([400, 409, 422].includes(failureStatus(error))) {
+            blocked ??= seed;
+            continue;
+          }
+          setSyncNote("Still waiting for the garden. Try again once you’re connected.");
+          break;
+        }
       }
-      queue = queue.slice(1);
-      writeQueue(queue);
+      setTucked(queue.entries().length);
+      setRefused(blocked);
+    } catch {
+      // Storage or the account connection may be unavailable. Online planting still works.
+    } finally {
+      flushing.current = false;
+      setSyncing(false);
     }
-    setTucked(queue.length);
-    flushing.current = false;
-    if (planted.length === 0) return;
-    playGardenChime("plant");
-    onPlanted(planted, true);
-  }, [api, onPlanted, playGardenChime]);
+    if (planted.length) {
+      playGardenChime("plant");
+      onPlanted(planted, true);
+    }
+  }, [api, onPlanted, open, playGardenChime]);
+
   useEffect(() => {
     const onOnline = () => void flush();
-    setTucked(readQueue().length);
+    const onStorage = (event: StorageEvent) => {
+      const name = event.key;
+      void pouch.current?.then(queue => {
+        if (name && !queue.owns(name)) return;
+        const count = queue.entries().length;
+        setTucked(count);
+        if (count === 0) { setSyncNote(""); setRefused(null); }
+      }).catch(() => {});
+    };
     onOnline();
     window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("storage", onStorage);
+    };
   }, [flush]);
+
+  const restore = async () => {
+    if (!refused || text || busy || listening || syncing) return;
+    const { payload } = refused;
+    setText(payload.rawText ?? payload.items?.[0].verbatimText ?? "");
+    setSplit(payload.autoSplit);
+    setSpecies(HINT_SPECIES.find(id => SPECIES_TAG[id] === payload.items?.[0]?.tags[0]) ?? null);
+    setCloche(payload.privacy?.clientReadable === false);
+    setDictated(payload.fidelity === "app_transcript");
+    setOptionsOpen(true);
+    inputRef.current?.focus();
+    setRefused(null);
+    try {
+      refused.remove();
+      setTucked((await open()).entries().length);
+    } catch {
+      setNote("The original is still on this device.");
+    }
+  };
 
   const plant = async (event: FormEvent) => {
     event.preventDefault();
@@ -140,14 +197,14 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
     if (busy) return;
     recognizer.current?.stop();
     const tag = species && !split ? SPECIES_TAG[species] : null;
-    const payload: CapturePayload = {
+    const payload = receipt.prepare<Omit<CapturePayload, "idempotencyKey">>({
       ...(tag ? { items: [{ verbatimText: thought, tags: [tag] }] } : { rawText: thought }),
       autoSplit: split,
       fidelity: dictated ? "app_transcript" : "typed",
-      idempotencyKey: newKey(),
       ...(cloche ? { privacy: { clientReadable: false, embeddable: false, resurfaceable: false } } : {}),
-    };
+    });
     const clear = () => {
+      receipt.confirm(payload.idempotencyKey);
       setText("");
       setDictated(false);
     };
@@ -156,15 +213,22 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
     setNote(null);
     try {
       if (!navigator.onLine) throw Object.assign(new Error("Offline"), { status: 0 });
-      const { ideas } = await api<CaptureResult>("/api/ideas", "POST", payload);
+      const ideas = await capture(api, payload);
       clear();
       onPlanted(ideas, false);
     } catch (err) {
-      const queue = [...readQueue(), payload];
-      if (failureStatus(err) !== 0) setNote(err instanceof Error ? err.message : "That seed would not take. Try again.");
-      else if (!writeQueue(queue)) setNote("The garden is out of reach and this browser cannot tuck thoughts away. Yours is still in the box.");
-      else clear();
-      setTucked(readQueue().length);
+      if (failureStatus(err) !== 0) {
+        setNote(err instanceof Error ? err.message : "That seed would not take. Try again.");
+        return;
+      }
+      try {
+        const queue = await open();
+        await queue.tuck(payload);
+        setTucked(queue.entries().length);
+        clear();
+      } catch {
+        setNote("Couldn’t save offline. Your words are still here. Keep this tab open and try again when connected.");
+      }
     } finally {
       setBusy(false);
     }
@@ -204,7 +268,7 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
     <section className="seed-pouch" aria-label="Seed pouch">
       <form className="seed-pouch__bar" onSubmit={plant}>
         <textarea
-          ref={inputRef} aria-label="A fleeting thought to plant" className="seed-pouch__input" rows={1} dir="auto" value={text} maxLength={12000} autoComplete="off" enterKeyHint={split ? "enter" : "done"}
+          ref={inputRef} readOnly={busy} aria-label="A fleeting thought to plant" className="seed-pouch__input" rows={1} dir="auto" value={text} maxLength={12000} autoComplete="off" enterKeyHint={split ? "enter" : "done"}
           placeholder="Drop a fleeting thought into the soil..."
           onKeyDown={(event) => {
             /* Enter plants. With Split on (or Shift held) it starts a new line, because each line becomes a seed. */
@@ -218,13 +282,13 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
           }}
         />
         <div className="seed-pouch__tools">
-          <StoryButton variant="ghost" size="sm" className="seed-pouch__voice" icon={<MicGlyph />} aria-pressed={listening} onClick={toggleVoice}>Voice</StoryButton>
+          <StoryButton variant="ghost" size="sm" className="seed-pouch__voice" disabled={busy} icon={<MicGlyph />} aria-pressed={listening} onClick={toggleVoice}>Voice</StoryButton>
           <StoryButton variant="ghost" size="sm" aria-expanded={optionsOpen} aria-controls={panelId} onClick={() => setOptionsOpen((open) => !open)}>Options</StoryButton>
           <StoryButton type="submit" disabled={busy}>Plant Seed</StoryButton>
         </div>
       </form>
       <div id={panelId} className="seed-pouch__options" hidden={!optionsOpen}>
-        <fieldset className="seed-pouch__group" disabled={split}>
+        <fieldset className="seed-pouch__group" disabled={busy || split}>
           <legend>Seed species</legend>
           {HINT_SPECIES.map((id) => (
             <button
@@ -237,11 +301,11 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
           ))}
           <p className="seed-pouch__hint">{split ? "Split seeds each find their own species." : species ? SEED_SPECIES[species].mood : "Leave it unset and the soil reads your words."}</p>
         </fieldset>
-        <button type="button" role="switch" className="pouch-switch" aria-checked={split} onClick={() => setSplit((on) => !on)}>
+        <button type="button" role="switch" disabled={busy} className="pouch-switch" aria-checked={split} onClick={() => setSplit((on) => !on)}>
           <span className="pouch-switch__track" aria-hidden="true" />
           <span>Split multi-thought<small>Blank lines, bullets or numbers start a new seed</small></span>
         </button>
-        <button type="button" role="switch" className="pouch-switch" data-kind="cloche" aria-checked={cloche} onClick={() => setCloche((on) => !on)}>
+        <button type="button" role="switch" disabled={busy} className="pouch-switch" data-kind="cloche" aria-checked={cloche} onClick={() => setCloche((on) => !on)}>
           <span className="pouch-switch__track" aria-hidden="true" />
           <span>Private Greenhouse Cloche<small>Kept from AI clients and daily resurfacing</small></span>
           <img src={GREENHOUSE_ART.src} width={GREENHOUSE_ART.w} height={GREENHOUSE_ART.h} alt="" loading="lazy" draggable={false} />
@@ -249,7 +313,15 @@ export function SeedPouchBar({ api, onPlanted, inputRef }: SeedPouchBarProps) {
       </div>
       <div className="seed-pouch__status" aria-live="polite">
         {listening ? <span className="seed-pouch__chip" data-tone="listening">Listening… tap Voice again when you are done</span> : null}
-        {tucked > 0 ? <span className="seed-pouch__chip">Tucked offline · will plant on reconnect{tucked > 1 ? ` (${tucked})` : ""}</span> : null}
+        {tucked > 0 && <>
+          <span className="seed-pouch__chip">{tucked} {tucked === 1 ? "thought" : "thoughts"} saved on this device · {syncing ? "Planting…" : "Pending sync"}</span>
+          <StoryButton variant="ghost" size="sm" disabled={busy || syncing} onClick={() => void flush()}>Retry planting</StoryButton>
+        </>}
+        {refused && <>
+          <span className="seed-pouch__chip" data-tone="note">One thought needs editing. {text ? "Finish your current thought first." : "You can move it back into the box."}</span>
+          <StoryButton variant="paper" size="sm" disabled={Boolean(text) || busy || syncing || listening} onClick={() => void restore()}>Move to editor</StoryButton>
+        </>}
+        {syncNote && <span className="seed-pouch__chip" data-tone="note">{syncNote}</span>}
         {note ? <span className="seed-pouch__chip" data-tone="note">{note}</span> : null}
       </div>
     </section>

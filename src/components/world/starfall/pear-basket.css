@@ -1,0 +1,8 @@
+.sf-wicker { display: block; position: relative; width: 100%; height: 100%; pointer-events: none; }
+.sf-wicker img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sf-wicker img.sf-wicker-pear {
+  position: absolute; width: 38%; height: 37%; top: 20%; left: 30%;
+  transform: rotate(14deg); clip-path: inset(0 0 10% 0 round 12%);
+}
+.sf-wicker img.sf-wicker-pear:nth-child(3) { top: 24%; left: 15%; transform: rotate(-21deg); }
+.sf-wicker img.sf-wicker-pear:nth-child(4) { top: 23%; left: 49%; transform: rotate(27deg); }

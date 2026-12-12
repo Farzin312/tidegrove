@@ -1,7 +1,10 @@
+import { rootCertificates } from "node:tls";
+import { supabaseRoot } from "./supabase-ca";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Pool, type PoolClient } from "pg";
+import { upgradeLocalGarden } from "./garden-upgrade";
 import { LOCAL_OWNER_USER_ID, POSTGRES_SCHEMA_SQL, SQLITE_SCHEMA_SQL, USER_DATA_TABLES } from "./schema";
 
 export type SqlParam = string | number | null | boolean;
@@ -12,7 +15,7 @@ export interface DbClient {
   queryOne<T = Record<string, unknown>>(sql: string, params?: SqlParam[]): Promise<T | null>;
   execute(sql: string, params?: SqlParam[]): Promise<{ changes: number }>;
   execBatch(sql: string): Promise<void>;
-  transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T>;
+  transaction<T>(fn: (tx: DbClient) => Promise<T>, mode?: "read"): Promise<T>;
   searchIdeasFts(userId: string, rawQuery: string, limit?: number): Promise<Array<{ idea_id: string; rank: number }>>;
   syncIdeaFts(
     userId: string,
@@ -87,7 +90,7 @@ function buildSafeFtsMatch(rawQuery: string): string {
 class SqliteDbClient implements DbClient {
   readonly dialect = "sqlite" as const;
 
-  constructor(public readonly sqlite: DatabaseSync) {}
+  constructor(public readonly sqlite: DatabaseSync, private readonly inTx = false) {}
 
   async query<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []): Promise<T[]> {
     const stmt = this.sqlite.prepare(sql);
@@ -110,10 +113,21 @@ class SqliteDbClient implements DbClient {
     this.sqlite.exec(sql);
   }
 
-  async transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T> {
-    this.sqlite.exec("BEGIN IMMEDIATE");
+  // One connection cannot nest BEGINs. Queue concurrent transactions, including
+  // fixture resets racing a Together turn. Always release the queue on rollback.
+  private transactionTail: Promise<void> = Promise.resolve();
+
+  transaction<T>(fn: (tx: DbClient) => Promise<T>, mode?: "read"): Promise<T> {
+    if (this.inTx) return fn(this);
+    const running = this.transactionTail.then(() => this.runTransaction(fn, mode));
+    this.transactionTail = running.then(() => undefined, () => undefined);
+    return running;
+  }
+
+  private async runTransaction<T>(fn: (tx: DbClient) => Promise<T>, mode?: "read"): Promise<T> {
+    this.sqlite.exec(mode === "read" ? "BEGIN" : "BEGIN IMMEDIATE");
     try {
-      const result = await fn(this);
+      const result = await fn(new SqliteDbClient(this.sqlite, true));
       this.sqlite.exec("COMMIT");
       return result;
     } catch (err) {
@@ -222,11 +236,11 @@ class PostgresQueryRunner implements DbClient {
     await this.runner.query(sql);
   }
 
-  async transaction<T>(fn: (tx: DbClient) => Promise<T>): Promise<T> {
+  async transaction<T>(fn: (tx: DbClient) => Promise<T>, mode?: "read"): Promise<T> {
     if (this.inTx) return fn(this);
     const client = await this.pool.connect();
     try {
-      await client.query("BEGIN");
+      await client.query(mode === "read" ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN");
       const txRunner = new PostgresQueryRunner(client, this.pool, true);
       const result = await fn(txRunner);
       await client.query("COMMIT");
@@ -291,29 +305,10 @@ class PostgresQueryRunner implements DbClient {
   }
 }
 
-function migrateLegacySqliteIfNeeded(sqlite: DatabaseSync): void {
-  // If an older pre-multi-tenant SQLite file exists without user_id, recreate cleanly.
-  const tables = sqlite
-    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='ideas'")
-    .all() as Array<{ name: string }>;
-  if (tables.length === 0) return;
-  const cols = sqlite.prepare("PRAGMA table_info(ideas)").all() as Array<{ name: string }>;
-  if (!cols.some((c) => c.name === "user_id")) {
-    sqlite.exec("PRAGMA foreign_keys = OFF;");
-    const allTables = sqlite
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
-      .all() as Array<{ name: string }>;
-    for (const t of allTables) {
-      sqlite.exec(`DROP TABLE IF EXISTS "${t.name}"`);
-    }
-    sqlite.exec("PRAGMA foreign_keys = ON;");
-  }
-}
-
 export function resolveSqlitePath(): string {
+  if (process.env.VERCEL === "1") throw new Error("Hosted saves require PostgreSQL. Check DATABASE_URL and disable the local SQLite override.");
   if (process.env.IDEA_BRANCH_DB_PATH) return process.env.IDEA_BRANCH_DB_PATH;
   if (process.env.TIDEGROVE_DB_PATH) return process.env.TIDEGROVE_DB_PATH;
-  if (process.env.VERCEL === "1") return "/tmp/tidegrove.db";
   return path.join(process.cwd(), "data", "tidegrove.db");
 }
 
@@ -328,31 +323,50 @@ export async function openSqliteDb(dbPath: string = resolveSqlitePath()): Promis
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
   const sqlite = new DatabaseSync(dbPath);
-  sqlite.exec("PRAGMA foreign_keys = ON;");
-  sqlite.exec("PRAGMA busy_timeout = 5000;");
-  if (dbPath !== ":memory:") {
-    sqlite.exec("PRAGMA journal_mode = WAL;");
+  try {
+    sqlite.exec("PRAGMA foreign_keys = ON;");
+    sqlite.exec("PRAGMA busy_timeout = 5000;");
+    if (dbPath !== ":memory:") {
+      sqlite.exec("PRAGMA journal_mode = WAL;");
+    }
+    upgradeLocalGarden(sqlite);
+    sqlite.exec(SQLITE_SCHEMA_SQL);
+    const client = new SqliteDbClient(sqlite);
+    await ensureUserDefaults(client, LOCAL_OWNER_USER_ID);
+    return client;
+  } catch (error) {
+    sqlite.close();
+    throw error;
   }
-  migrateLegacySqliteIfNeeded(sqlite);
-  sqlite.exec(SQLITE_SCHEMA_SQL);
-  const client = new SqliteDbClient(sqlite);
-  await ensureUserDefaults(client, LOCAL_OWNER_USER_ID);
-  return client;
 }
 
 export async function openPostgresDb(connectionString: string): Promise<DbClient> {
-  const sslEnabled = process.env.DATABASE_SSL !== "disable";
+  const tls = process.env.VERCEL === "1" || process.env.DATABASE_SSL !== "disable";
+  const customRoot = process.env.DATABASE_SSL_CA?.replaceAll("\\n", "\n");
+  const url = new URL(connectionString);
+  const hostedBySupabase = url.hostname.endsWith(".pooler.supabase.com") || url.hostname.endsWith(".supabase.co");
+  const ca = customRoot || (hostedBySupabase ? [...rootCertificates, supabaseRoot] : undefined);
+  // pg connection string flags otherwise override the explicit certificate policy.
+  if (tls) for (const key of ["sslmode", "ssl", "sslcert", "sslkey", "sslrootcert"]) url.searchParams.delete(key);
   const pool = new Pool({
-    connectionString,
-    max: 6,
+    connectionString: url.toString(),
+    max: process.env.VERCEL === "1" ? 3 : 6,
     idleTimeoutMillis: 20_000,
     connectionTimeoutMillis: 10_000,
-    ssl: sslEnabled ? { rejectUnauthorized: false } : undefined,
+    ssl: tls ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) } : undefined,
     options: "-c search_path=tidegrove,public",
   });
+  pool.on("error", () => console.error(JSON.stringify({ event: "storage.idle_connection_lost" })));
   const runner = new PostgresQueryRunner(pool, pool, false);
-  await runner.execBatch(POSTGRES_SCHEMA_SQL);
-  return runner;
+  try {
+    await runner.transaction(tx => tx.execBatch(POSTGRES_SCHEMA_SQL));
+    return runner;
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? String(error.code) : "";
+    console.error(JSON.stringify({ event: "storage.connection_failed", code: /^[A-Z0-9_]{4,55}$/.test(code) ? code : "UNKNOWN" }));
+    await pool.end();
+    throw error;
+  }
 }
 
 export async function ensureUserDefaults(db: DbClient, userId: string): Promise<void> {
@@ -364,7 +378,7 @@ export async function ensureUserDefaults(db: DbClient, userId: string): Promise<
   );
   await db.execute(
     `INSERT INTO garden_wallet (user_id, sunbeams, dewdrops, watering_can_tier, unlocked_upgrades_json, total_waterings)
-     VALUES (?, 85, 60, 'tin', '["firefly_chorus"]', 0)
+     VALUES (?, 30, 20, 'tin', '[]', 0)
      ON CONFLICT (user_id) DO NOTHING`,
     [userId],
   );

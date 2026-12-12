@@ -13,6 +13,7 @@ import {
   type SanctuarySettings,
 } from "@/contracts/quests";
 import type { GardenWallet } from "@/contracts/garden-economy";
+import { resolveWayfarerProfile } from "@/contracts/avatar";
 import {
   seedStarterHabits,
   seedStarterLearningNodes,
@@ -240,10 +241,7 @@ export class QuestOperations {
     const merged: SanctuarySettings = {
       ...DEFAULT_SANCTUARY_SETTINGS,
       ...parsed,
-      wayfarer: {
-        ...DEFAULT_SANCTUARY_SETTINGS.wayfarer,
-        ...(parsed.wayfarer ?? {}),
-      },
+      wayfarer: resolveWayfarerProfile(parsed.wayfarer),
       customIslands: Array.isArray(parsed.customIslands) ? parsed.customIslands : [],
       activeIslandId: parsed.activeIslandId || "hearth_isle",
       preferredVessel: parsed.preferredVessel || "sky_skiff",

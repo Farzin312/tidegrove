@@ -1,37 +1,21 @@
 import { NextResponse } from "next/server";
 import {
-  AuthError,
   SESSION_COOKIE_NAME,
   logoutAccount,
+  resolveSessionAccount,
 } from "@/domain/auth-service";
-import { assertFirstPartyHumanRequest, jsonError } from "@/app/api/http";
+import { assertFirstPartyHumanRequest, checkViewer, parseCookieValue } from "@/app/api/http";
+import { authFailure } from "../auth-http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function readCookie(req: Request, name: string): string | null {
-  const raw = req.headers.get("cookie");
-  if (!raw) return null;
-  for (const part of raw.split(";")) {
-    const eq = part.indexOf("=");
-    if (eq === -1) continue;
-    if (part.slice(0, eq).trim() === name) {
-      const value = part.slice(eq + 1).trim();
-      try {
-        return decodeURIComponent(value);
-      } catch {
-        return value;
-      }
-    }
-  }
-  return null;
-}
 
 export async function POST(req: Request) {
   try {
     assertFirstPartyHumanRequest(req);
 
-    const token = readCookie(req, SESSION_COOKIE_NAME);
+    const token = parseCookieValue(req, SESSION_COOKIE_NAME);
+    checkViewer(req, !!(await resolveSessionAccount(token)));
     await logoutAccount(token);
 
     const res = NextResponse.json(
@@ -47,12 +31,6 @@ export async function POST(req: Request) {
     });
     return res;
   } catch (err) {
-    if (err instanceof AuthError) {
-      return NextResponse.json(
-        { error: err.code, message: err.message },
-        { status: err.statusCode, headers: { "cache-control": "no-store" } },
-      );
-    }
-    return jsonError(err);
+    return authFailure(err);
   }
 }

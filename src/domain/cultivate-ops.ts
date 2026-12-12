@@ -454,21 +454,23 @@ export class CultivateAndGraphOps {
     this.core.assertScope(actor, "cultivate");
     const userId = this.core.userId;
     const input = CreateBranchInputSchema.parse(rawInput);
-    const idem = await this.core.checkIdempotency<{
-      branch: IdeaSummaryView;
-      edge: IdeaEdgeRecord;
-      operationId: string;
-    }>(`branch:${actor.connectionId ?? "human"}`, input.idempotencyKey, input);
-    if (idem.hit) return idem.response;
-
     const parent = await this.core.getIdeaRawOrThrow(input.parentIdeaId, actor);
+    const idem = await this.core.checkIdempotency<{ branch: IdeaSummaryView; edge: IdeaEdgeRecord; operationId: string }>(
+      `branch:${actor.connectionId ?? "human"}`, input.idempotencyKey, input,
+    );
+    if (idem.hit) {
+      if (actor.type === "external_client") await this.core.getIdeaRawOrThrow(idem.response.branch.id, actor);
+      return idem.response;
+    }
     const ts = nowIso();
     const sourceId = uid("src");
     const branchId = uid("idea");
     const edgeId = uid("edge");
     const authorship: Authorship = actor.type === "external_client" ? "ai_provisional" : "human";
     const fidelity = actor.type === "external_client" ? "assistant_relayed" : "typed";
-    const inheritedPrivacy: PrivacyFlags = { ...parent.privacy };
+    const inheritedPrivacy: PrivacyFlags = actor.type === "human" && input.privateBranch
+      ? { clientReadable: false, embeddable: false, resurfaceable: false }
+      : { ...parent.privacy };
     const tags = input.tags ?? parent.tags.slice(0, 3);
 
     await this.core.execute(

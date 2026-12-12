@@ -10,6 +10,7 @@ export async function GET(req: Request) {
     const { service, actor } = await resolveHumanRequest(req);
     return jsonOk({
       quests: await service.listLifeQuests(actor),
+      starfall: await service.studyPlan(actor, true),
       learningNodes: await service.listLearningNodes(actor),
       habits: await service.listHabitSystems(actor),
       settings: await service.getSanctuarySettings(),

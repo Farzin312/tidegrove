@@ -1,0 +1,3 @@
+.living-guide { width: var(--guide-size, 104px); aspect-ratio: 1; position: relative; display: grid; place-items: center; flex: none; pointer-events: none; }
+.living-guide__stage { position: absolute; inset: 0; }
+.living-guide__stage canvas { display: block; width: 100%; height: 100%; }

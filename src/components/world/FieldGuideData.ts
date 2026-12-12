@@ -1,5 +1,5 @@
 /**
- * Structured content for Tidegrove's interactive visual player tutorial and Field Guide.
+ * Structured content for Asterweave's interactive visual player tutorial and Field Guide.
  * Pure data — zero React or Three.js dependencies.
  */
 
@@ -11,12 +11,12 @@ export interface TutorialTourStep {
   eyebrow: string;
   title: string;
   summary: string;
-  visualKind: "pillars" | "controls" | "wayfarer" | "archipelago" | "spells" | "mcp";
+  visualKind: "pier" | "controls" | "wayfarer" | "archipelago" | "spells" | "mcp";
   artSrc?: string;
   artAlt?: string;
   highlights: Array<{ label: string; detail: string }>;
   tryAction?: {
-    id: "wave" | "character" | "archipelago" | "quests" | "sow" | "gate";
+    id: "wave" | "character" | "archipelago" | "quests" | "sow" | "gate" | "starfall";
     label: string;
   };
 }
@@ -25,114 +25,113 @@ export const TUTORIAL_TOUR_STEPS: TutorialTourStep[] = [
   {
     id: "welcome",
     stepNumber: 1,
-    eyebrow: "Welcome to Tidegrove",
-    title: "A living mirror of your real life",
-    summary:
-      "Tidegrove turns your ideas, body rhythm, learning paths, and daily habits into one peaceful floating sanctuary — with zero guilt streaks or overdue red badges.",
-    visualKind: "pillars",
-    artSrc: "/art/guide-pillars.webp",
-    artAlt: "Botanical cutaway showing glowing idea acorns, a turquoise vitality waterfall, starlight learning constellations, and a wildrose conservatory nourishing the Great Oak",
+    eyebrow: "Lantern Pier",
+    title: "Who rang the bell?",
+    summary: "Every evening Barnaby rings once for each boat that comes home. Last night, after he put the rope away, someone rang back.",
+    visualKind: "pier",
+    artSrc: "/art/starfall/pier.webp",
+    artAlt: "A single lantern beside the ferry bell, facing the far shore across a moonlit lake",
     highlights: [
-      { label: "Mind (Idea Branch)", detail: "Drop fleeting thoughts as seeds; water, branch, and graft them into blooms." },
-      { label: "Body (Tidemark)", detail: "Sleep, movement, fuel, and hydration lift your 7-day Body Tide and brighten the sky." },
-      { label: "Mastery & Calm", detail: "Built Learning Atlas skills light observatory stars; honest habit care turns urges into wildroses." },
+      { label: "Count the lights", detail: "Try Learn first, then help Barnaby find the dark lanterns. Choose a spell or practise without combat. Both routes open the next chapter." },
+      { label: "Keep a seat by the window", detail: "The Bellkeeper remembers your first count. Break three seals to learn who the empty seat belongs to." },
+      { label: "Come back to the tree", detail: "A win opens a leaf. Return when the tree asks and solve from memory to grow a flower. Take both pier lessons into the Ferry Works to grow your first pear." },
     ],
+    tryAction: { id: "starfall", label: "Begin adventure" },
   },
   {
     id: "controls",
     stepNumber: 2,
-    eyebrow: "Moving & Looking Around",
-    title: "Explore freely — or skip walking anytime",
-    summary:
-      "Walk your Wayfarer across the island by keyboard, mouse, trackpad, or touch. Prefer zero walking? Switch to Fast Direct Mode anytime inside Paths & Aims.",
+    eyebrow: "Finding your way",
+    title: "From the pier to the cottage",
+    summary: "Tap the meadow to walk, or use the arrow keys. Press E or tap the nearby prompt to meet someone or inspect a plant.",
     visualKind: "controls",
     highlights: [
-      { label: "Walk & Hop", detail: "Use WASD / Arrow keys, click any patch of ground to stroll there, hold Shift to breeze-sprint, or press Space to hop." },
-      { label: "Camera & Zoom", detail: "Drag to orbit smoothly around the island, scroll or pinch to zoom, and press R to recenter behind your Wayfarer." },
-      { label: "Quick Interact", detail: "Press E near any plant, realm, or Drift Spirit — or press V anytime to make your Wayfarer wave!" },
+      { label: "Map · M", detail: "Pick a destination to walk there. Steer to change course. Drag to look around, pinch or scroll to zoom, and press R to recenter." },
+      { label: "Journal · J", detail: "Play holds your adventures. Island holds the Field guide and Paths & Aims. Choose Fast Direct Mode there to visit places without walking." },
+      { label: "Back to the story", detail: "Tap the golden key for your next task. In Adventure, the crest opens a menu. Back to world keeps your place, though a timer keeps running." },
     ],
-    tryAction: { id: "wave", label: "Try Live Wave (V)" },
+    tryAction: { id: "wave", label: "Try a wave" },
   },
   {
     id: "wayfarer",
     stepNumber: 3,
-    eyebrow: "Your Wayfarer & Unlocks",
-    title: "Customize your look, earn prestige through life",
-    summary:
-      "Style your Wayfarer's hairstyle, cloak, headgear, tool, and companion live in 3D. Prestige gear and flight wings can never be cheesed — they unlock strictly from verified real-life milestones.",
+    eyebrow: "Wayfarer Studio",
+    title: "Who travels with you?",
+    summary: "Why did you come to the lake? Choose your origin in Wayfarer. Barnaby will remember it when he tells you his own story.",
     visualKind: "wayfarer",
     highlights: [
-      { label: "Live 3D Portrait", detail: "Opening Wayfarer Studio glides the camera close so you can spin your character 360° and test 4 animations live." },
-      { label: "Real-Life Unlock Law", detail: "Sunbreak Mantle, Starlight Circlet, Wildrose Crown, Canopy Astrolabe, and Cloud-Glider Wings unlock only from real multi-day actions." },
-      { label: "AI Familiars", detail: "Choose Sproutling, Pip, Bramble, or Barnaby to float beside you as your specialist companion." },
+      { label: "Choose a companion", detail: "Sproutling helps with health, Pip with Ward, Bramble with Nova and Barnaby with focus. Solve together to build your bond." },
+      { label: "Gear & badges", detail: "Compare relics before equipping one. Pair a bonded familiar with its favourite relic to start a trial with extra focus." },
+      { label: "Play with a friend", detail: "Choose Together in the journal. Send a private code, pick a target and combine your findings. Try Peaceful to repair three stations together." },
     ],
     tryAction: { id: "character", label: "Open Wayfarer Studio" },
   },
   {
     id: "archipelago",
     stepNumber: 4,
-    eyebrow: "Archipelago & Drift Spirits",
-    title: "Sail across islands and calm gentle spirits",
-    summary:
-      "Your home Hearth Isle floats in a living ocean ringed by specialized islands. Whenever real-life friction builds up, gentle Drift Spirits appear — and dissolve into golden petals once you take real action.",
+    eyebrow: "The archipelago",
+    title: "Follow a question across the lake",
+    summary: "Sail from the map to visit other islands. For a journey through a subject, open Learning Atlas under Play and choose a story or make a path of your own.",
     visualKind: "archipelago",
     artSrc: "/art/guide-archipelago-map.webp",
-    artAlt: "Storybook cartographer sea chart showing Hearth Isle, Tidemark Cove, Atlas Sky-Spire, and Wildrose Hollow linked by a wooden Sky-Skiff",
+    artAlt: "Sea chart of Tidegrove, Tidemark Cove, Atlas Sky-Spire and Wildrose Hollow",
     highlights: [
-      { label: "Sail or Glide", detail: "Board the Wooden Sky-Skiff at Lantern Pier (or open Islands) to sail to Tidemark Cove, Atlas Sky-Spire, Wildrose Hollow, or your own Venture Islands." },
-      { label: "Living Weather", detail: "Sky light shifts from Golden Sunbreak to Silver Sunshower, Amber Twilight, Soft Sea-Mist, and Starlit Aurora based on your real week." },
-      { label: "Non-Violent Encounters", detail: "Calm Fog Wisps, Static Shades, Briar Imps, and Doubt Owls with real-life rituals — never mindless combat clicks." },
+      { label: "The Remembering Tree", detail: "Select a bud to begin. A leaf leads back to its lesson. Explore connections to find out where else that idea can help." },
+      { label: "Fruit for the cottage", detail: "Clear a dungeon, gather the pear from its branch and invite a guest to tea at Root Cottage. Look on the shelf after they leave." },
+      { label: "A spirit on the path", detail: "A Drift Spirit points to something in your own garden that could use attention. Inspect it to see what you can do." },
     ],
-    tryAction: { id: "archipelago", label: "Open Sea Chart" },
+    tryAction: { id: "archipelago", label: "Open sea chart" },
   },
   {
     id: "spells",
     stepNumber: 5,
-    eyebrow: "The Four Spells & Rooms",
-    title: "Cast garden spells or open calm 2D studios",
-    summary:
-      "Press 1–4 (or tap the bottom spell deck) to tend ideas with instant visual magic and live MCP AI traces. Whenever you want focused reading or writing, all 7 companion rooms stay one click away in the top bar.",
+    eyebrow: "Your garden",
+    title: "Plant something you noticed",
+    summary: "An idea can start as a single question. Open Tend on the island to plant it or select a plant you already have.",
     visualKind: "spells",
     highlights: [
-      { label: "1 Water & 2 Plant", detail: "Water a seed to wake dormant bulbs and grow it toward Bloom, or drop a fresh thought straight into the soil." },
-      { label: "3 Branch & 4 Storm", detail: "Ask Pip to grow a counter-branch or Bramble to run an honest weather pre-mortem — marked as provisional AI sprouts until you adopt them." },
-      { label: "Private Greenhouse", detail: "Lock sensitive thoughts or bad-habit thorns inside glass cloches — external AI agents can never read them." },
+      { label: "Water and Plant · 1 and 2", detail: "Water adds a note to an existing thought. Plant starts a new one. A question from your studies makes a good seed." },
+      { label: "Branch and Storm · 3 and 4", detail: "Ask Pip for another angle or Bramble for a risk you may have missed. Review the suggestion before adopting it." },
+      { label: "Journal → Garden", detail: "Open Meadow to write, Canopy to connect ideas or Dew to revisit one. Keep sensitive thoughts in the Private Greenhouse." },
     ],
-    tryAction: { id: "sow", label: "Plant Your First Seed" },
+    tryAction: { id: "sow", label: "Plant an idea" },
   },
   {
     id: "mcp",
     stepNumber: 6,
-    eyebrow: "Connect Your Own AI (MCP)",
-    title: "Stay on track from Claude, Codex, or phone — even without opening the game",
-    summary:
-      "Tidegrove runs on an open 18-tool MCP spine. Mint a scoped Visitor Pass at the Garden Gate so your everyday AI assistant can surface your day, log workouts, capture thoughts, and check in gently.",
+    eyebrow: "The Garden Gate",
+    title: "Carry a lesson with you",
+    summary: "Open Ask the Gardener in the journal. Try “Practise Lantern Pier” or “Find Atlas sound”. You can ask for a hint or repeat a question.",
     visualKind: "mcp",
     highlights: [
-      { label: "One-Call Daily Briefing", detail: "External agents call get_daily_surfacing to see your weather, due Morning Dew seeds, active Drift Spirits, and next Learning step." },
-      { label: "Scoped Safety & 1-Click Undo", detail: "External agents can never silently delete notes or read Private Greenhouse items — sensitive actions wait at the Gate for your approval." },
-      { label: "Replay Anytime", detail: "Press ? or tap Guide in the top-right HUD whenever you want to revisit controls, unlocks, or this tour." },
+      { label: "Up to four questions", detail: "Say “Resume my lesson” to continue. After an Atlas set, look for your study desk in the journal. Return to Adventure to earn stars." },
+      { label: "Speaking aloud", detail: "A trusted voice assistant can use a Visitor Pass with read and cultivate access. It also has access to shared garden data. Pause while driving." },
+      { label: "Find this guide again", detail: "Open Journal → Island → Field guide for the tour, or press ? on the island for controls." },
     ],
-    tryAction: { id: "gate", label: "Open Garden Gate (MCP)" },
+    tryAction: { id: "gate", label: "Open Garden Gate" },
   },
 ];
 
 export const KEYBOARD_CONTROLS: Array<{ keys: string[]; action: string }> = [
-  { keys: ["W", "A", "S", "D"], action: "Walk across the island (Arrow keys also work)" },
-  { keys: ["Shift"], action: "Hold while moving to breeze-sprint with cloak flare" },
-  { keys: ["Space"], action: "Hop joyfully across cobblestones and footbridges" },
-  { keys: ["E"], action: "Inspect the nearest plant, realm station, or Drift Spirit" },
-  { keys: ["1", "2", "3", "4"], action: "Cast Water, Plant, Arcane Branch, or Storm Sight" },
-  { keys: ["V"], action: "Play friendly Wave emote" },
-  { keys: ["R"], action: "Recenter camera smoothly behind your Wayfarer" },
-  { keys: ["?"], action: "Open or close this Visual Field Guide" },
+  { keys: ["J"], action: "Open the journal for Play, Island, Garden and Settings" },
+  { keys: ["M"], action: "Open the map for places, voyages and the tree" },
+  { keys: ["W", "A", "S", "D"], action: "W and S walk. A and D turn in Follow and sidestep in other views. The arrow keys work too." },
+  { keys: ["Shift"], action: "Hold while walking to sprint" },
+  { keys: ["Space"], action: "Hop" },
+  { keys: ["E"], action: "Use the action in the nearby prompt" },
+  { keys: ["1", "2", "3", "4"], action: "Water, Plant, Branch or Storm" },
+  { keys: ["V"], action: "Wave" },
+  { keys: ["C"], action: "Switch between Follow, Free and Overhead" },
+  { keys: ["R"], action: "Recenter the camera" },
+  { keys: ["?"], action: "Open or close the Field guide" },
 ];
 
 export const POINTER_CONTROLS: Array<{ gesture: string; action: string }> = [
-  { gesture: "Click ground", action: "Tap anywhere on the meadow to walk there automatically" },
-  { gesture: "Drag canvas", action: "Orbit camera smoothly (auto-follow pauses for 4.5s)" },
-  { gesture: "Scroll / Pinch", action: "Zoom smoothly in or out (normalized for Mac trackpads)" },
-  { gesture: "Touch Pad (Mobile)", action: "Subtle thumb pad appears only on touch phones & tablets" },
+  { gesture: "Tap the meadow", action: "Walk there automatically. Use the thumb pad on a touch screen to steer." },
+  { gesture: "Drag, scroll or pinch", action: "Drag to orbit. Scroll or pinch to change the distance." },
+  { gesture: "Tap a leaf or flower", action: "Open the matching lesson on the Remembering Tree." },
+  { gesture: "Tap a pear", action: "On the island, find its branch. On the illustrated tree, tap the fruit to gather it." },
+  { gesture: "Tap the cottage door", action: "Open the basket and invite a guest to tea." },
 ];
 
 export const ROOM_DIRECTORY: Array<{ name: string; href: string; summary: string }> = [
@@ -140,7 +139,7 @@ export const ROOM_DIRECTORY: Array<{ name: string; href: string; summary: string
   { name: "Meadow", href: "/", summary: "Fast 2D visual meadow, quick Seed Pouch capture, voice notes & filters." },
   { name: "Canopy", href: "/branches", summary: "Interactive Idea Branch lineage graph, stance shifts & cross-pollination grafts." },
   { name: "Sky Lab", href: "/forecast", summary: "Honest weather pre-mortems (tailwinds, storms, frost constraints) & comparisons." },
-  { name: "Morning Dew", href: "/resurface", summary: "Capped anti-guilt daily revisit queue (1–5 seeds) & daily cross-pollination pair." },
+  { name: "Dew", href: "/resurface", summary: "Capped anti-guilt daily revisit queue (1–5 seeds) & daily cross-pollination pair." },
   { name: "Conservatory", href: "/studio", summary: "Calm long-form essay & outline drafting grounded directly in your Idea Seeds." },
   { name: "Seed Stall", href: "/market", summary: "Spend earned Sunbeams & Dewdrops on lanterns, butterflies & portable seed packets." },
   { name: "Garden Gate", href: "/gate", summary: "Scoped MCP Visitor Passes, approval queue, 1-click Safe Undo & full JSON export." },

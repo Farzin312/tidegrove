@@ -566,7 +566,7 @@ export class DomainCore {
   private async ensureWalletRow(): Promise<void> {
     await this.db.execute(
       `INSERT INTO garden_wallet (user_id, sunbeams, dewdrops, watering_can_tier, unlocked_upgrades_json, total_waterings)
-       VALUES (?, 85, 60, 'tin', '["firefly_chorus"]', 0)
+       VALUES (?, 30, 20, 'tin', '[]', 0)
        ON CONFLICT (user_id) DO NOTHING`,
       [this.userId],
     );

@@ -1,0 +1,10 @@
+.sf-night-school { margin-block: var(--space-3); }
+.sf-night-school .sf-byline { max-width: 58ch; font-style: italic; }
+.sf-school-stop { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); padding-block: var(--space-3); border-top: var(--border-soft); }
+.sf-school-stop img { object-fit: cover; width: clamp(64px, 16vw, 104px); height: auto; }
+.sf-school-stop .sf-link { padding-inline: 0; text-align: left; }
+.sf-school-stop small { display: block; }
+.sf-school-stop p, .sf-clue p, .sf-shore-choice p, .sf-last-slate p { line-height: 1.5; max-width: 60ch; text-wrap: pretty; }
+.sf-shore-choice .sf-row .sf-btn { text-align: left; flex: 1 1 180px; }
+.sf-clue .sf-row .sf-btn { flex: 1 1 auto; }
+.sf-letter .sf-clue summary { list-style-position: inside; }

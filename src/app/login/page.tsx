@@ -4,15 +4,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { announceAccountChange, gardenFetch, pageViewer, type Session } from "@/components/shell/garden-session";
 import type { AuthUser } from "@/domain/auth-service";
 import { GardenGlyph } from "@/components/art/GardenGlyphs";
 import { StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives";
 import "./auth.css";
-
-interface MeResponse {
-  user: AuthUser | null;
-  authRequired: boolean;
-}
 
 function resolveSafeNext(raw: string | null): string {
   if (!raw) return "/world";
@@ -43,16 +39,13 @@ function LoginFormContent() {
   const [submitting, setSubmitting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sessionState, setSessionState] = useState<MeResponse | null>(null);
+  const [sessionState, setSessionState] = useState<Session | null>(null);
 
   useEffect(() => {
-    document.title = "Welcome to Tidegrove — Sign In";
+    document.title = "Welcome to Asterweave — Sign In";
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store", credentials: "same-origin" })
-      .then((res) => (res.ok ? (res.json() as Promise<MeResponse>) : null))
-      .then((data) => {
-        if (active && data) setSessionState(data);
-      })
+    void pageViewer()
+      .then(({ session }) => { if (active) setSessionState(session); })
       .catch(() => {
         /* ignore offline preflight check */
       });
@@ -94,9 +87,10 @@ function LoginFormContent() {
         return;
       }
 
+      announceAccountChange();
       window.location.assign(nextPath);
     } catch {
-      setError("Could not reach the Tidegrove gate right now. Please try again.");
+      setError("Could not reach the Asterweave gate right now. Please try again.");
       setSubmitting(false);
     }
   }
@@ -105,14 +99,14 @@ function LoginFormContent() {
     setSigningOut(true);
     setError(null);
     try {
-      await fetch("/api/auth/logout", {
+      const response = await gardenFetch("/api/auth/logout", {
         method: "POST",
         credentials: "same-origin",
         headers: { "x-idea-branch-ui": "1" },
       });
-      setSessionState((prev) =>
-        prev ? { ...prev, user: null } : { user: null, authRequired: true },
-      );
+      if (!response.ok) throw new Error();
+      announceAccountChange();
+      window.location.reload();
     } catch {
       setError("Could not sign out right now. Please try again.");
     } finally {
@@ -121,44 +115,35 @@ function LoginFormContent() {
   }
 
   const activeAccount =
-    sessionState?.authRequired && sessionState.user ? sessionState.user : null;
+    sessionState?.signedIn && sessionState.user ? sessionState.user : null;
 
   return (
     <main className="auth-stage">
-      <div className="auth-shell">
+      <div className="auth-shell auth-arrival">
+        <figure className="auth-painting">
+          <picture>
+            <source media="(min-width: 791px) and (max-width: 1150px)" srcSet="/art/asterweave/first-bell-tall.webp" />
+            <img src="/art/asterweave/first-bell.webp" alt="A Wayfarer and Barnaby listen as a star lights up the old ferry bell." />
+          </picture>
+          <figcaption>Eleven winters after the flood, the ferry bell rang back.</figcaption>
+        </figure>
         <section className="auth-card" aria-labelledby="login-heading">
           <div className="auth-hero">
             <div className="auth-crest">
               <img
                 className="auth-crest__img"
-                src="/art/tidegrove-emblem.webp"
-                alt="Tidegrove crest — lantern oak rising from gentle waves"
+                src="/art/asterweave/crest.webp"
+                alt="Asterweave woven star"
                 width={60}
                 height={60}
                 draggable={false}
               />
             </div>
 
-            <span className="auth-eyebrow">
-              <GardenGlyph name="sparkle" size={14} />
-              Tidegrove · Home of Idea Branch
-            </span>
-
-            <h1 id="login-heading" className="auth-title">
-              Welcome to Tidegrove
-            </h1>
-
+            <h1 id="login-heading" className="auth-title">Asterweave</h1>
             <p className="auth-subtitle">
-              Your private, MCP-connected fairy-tale sanctuary where ideas, body vitality,
-              curiosity paths, and daily habits grow together.
+              Explore the islands, build a machine, or follow a question into your garden.
             </p>
-
-            <ul className="auth-pillars" aria-label="Sanctuary realms">
-              <li className="auth-pillar auth-pillar--ideas">Ideas</li>
-              <li className="auth-pillar auth-pillar--body">Tidemark Body</li>
-              <li className="auth-pillar auth-pillar--atlas">Learning Atlas</li>
-              <li className="auth-pillar auth-pillar--habits">Habits</li>
-            </ul>
           </div>
 
           <hr className="auth-divider" />
@@ -171,7 +156,7 @@ function LoginFormContent() {
               </p>
               <div className="auth-session__actions">
                 <Link href={nextPath} className={storyButtonClass({ variant: "primary" })}>
-                  Enter Sanctuary
+                  Continue your journey
                 </Link>
                 <StoryButton
                   variant="paper"
@@ -184,11 +169,11 @@ function LoginFormContent() {
             </div>
           ) : null}
 
-          {sessionState && !sessionState.authRequired ? (
+          {sessionState && !sessionState.authRequired && !activeAccount ? (
             <div className="auth-local-note">
-              <span>Local sanctuary mode is open — enter right away or sign in below.</span>
+              <span>Playing on this device?</span>
               <Link href={nextPath} className="auth-local-note__link">
-                Open Sanctuary
+                Open local garden
               </Link>
             </div>
           ) : null}
@@ -251,21 +236,21 @@ function LoginFormContent() {
 
             <div className="auth-submit">
               <StoryButton type="submit" variant="primary" block disabled={submitting}>
-                {submitting ? "Opening your sanctuary…" : "Enter Tidegrove"}
+                {submitting ? "Opening your sanctuary…" : "Enter Asterweave"}
               </StoryButton>
             </div>
           </form>
 
           <div className="auth-switch">
-            <span>New to Tidegrove?</span>
+            <span>New to Asterweave?</span>
             <Link href={registerHref} className="auth-switch__link">
-              Plant your own sanctuary
+              Create your Wayfarer
             </Link>
           </div>
         </section>
 
         <p className="auth-trust">
-          Private by default · HttpOnly session cookies · Scoped MCP visitor passes
+          {sessionState?.authRequired ? "Your garden stays private from other players." : "Use a personal account to keep your garden separate on a shared device."}
         </p>
       </div>
     </main>
@@ -281,15 +266,15 @@ function LoginFallback() {
             <div className="auth-crest">
               <img
                 className="auth-crest__img"
-                src="/art/tidegrove-emblem.webp"
-                alt="Tidegrove crest — lantern oak rising from gentle waves"
+                src="/art/asterweave/crest.webp"
+                alt="Asterweave woven star"
                 width={60}
                 height={60}
                 draggable={false}
               />
             </div>
             <h1 id="login-loading-heading" className="auth-title">
-              Welcome to Tidegrove
+              Welcome to Asterweave
             </h1>
             <p className="auth-subtitle">Opening the sanctuary gate…</p>
           </div>

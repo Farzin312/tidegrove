@@ -1,0 +1,556 @@
+/* Knowledge Duels — scoped to .duel-hall. Flat letterpress parchment; tokens only; zero gradients. */
+
+.duel-hall {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  width: min(1080px, calc(100% - 2 * var(--gutter)));
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 0 var(--space-6);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: var(--leading-body, 1.5);
+  overflow-wrap: anywhere;
+}
+
+.duel-hall * { box-sizing: border-box; }
+
+.duel-hall .dh-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  border-bottom: var(--border-double);
+  padding-bottom: var(--space-2);
+}
+
+.duel-hall .dh-kicker {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+
+.duel-hall .dh-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-snug, 1.25);
+}
+
+.duel-hall .dh-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--color-ink-soft);
+}
+
+.duel-hall .dh-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-style: normal;
+}
+
+.duel-hall .dh-alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-tint-berry);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.duel-hall .dh-loading { padding: var(--space-6) 0; text-align: center; }
+
+/* ── Paper surfaces ─────────────────────────────────────────────────── */
+
+.duel-hall .dh-folio {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-5);
+  border: var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface) var(--paper-texture);
+  box-shadow: var(--shadow-plate);
+}
+
+.duel-hall .dh-empty { justify-items: start; }
+
+/* ── Controls ───────────────────────────────────────────────────────── */
+
+.duel-hall .dh-link,
+.duel-hall .dh-btn,
+.duel-hall .dh-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.duel-hall .dh-link {
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass-line);
+  text-underline-offset: 0.3em;
+}
+.duel-hall .dh-link:hover:not(:disabled) { text-decoration-color: currentColor; color: var(--color-accent-leaf); }
+
+.duel-hall .dh-btn,
+.duel-hall .dh-primary {
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface) var(--paper-texture);
+  box-shadow: var(--shadow-plate);
+}
+
+.duel-hall .dh-primary {
+  border-color: var(--color-moss);
+  background: var(--color-moss);
+  color: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-moss), inset 0 0 0 3px var(--color-hud-border-gold);
+}
+
+.duel-hall .dh-btn:hover:not(:disabled),
+.duel-hall .dh-primary:hover:not(:disabled) { outline: 1px solid var(--color-brass); outline-offset: 2px; }
+
+.duel-hall button:disabled { opacity: 0.6; cursor: default; }
+
+.duel-hall .dh-danger { color: var(--color-danger); }
+.duel-hall .dh-btn.dh-danger { border-color: var(--color-danger); }
+
+.duel-hall button:focus-visible,
+.duel-hall input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.duel-hall .dh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.duel-hall .dh-actions--end { justify-content: flex-end; }
+
+/* ── Lobby ──────────────────────────────────────────────────────────── */
+
+.duel-hall .dh-lobby { display: grid; gap: var(--space-5); }
+
+.duel-hall .dh-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.duel-hall .dh-form .dh-primary,
+.duel-hall .dh-form .dh-btn { justify-self: start; }
+
+.duel-hall .dh-options {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.duel-hall .dh-options legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+
+.duel-hall .dh-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  border-bottom: var(--border-soft);
+}
+
+.duel-hall .dh-option { position: relative; display: inline-flex; cursor: pointer; }
+
+.duel-hall .dh-option input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.duel-hall .dh-option span {
+  display: inline-flex;
+  min-width: var(--target-min);
+  justify-content: center;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-ink-soft);
+  box-shadow: inset 0 -3px transparent;
+}
+
+.duel-hall .dh-option input:checked + span { color: var(--color-ink); box-shadow: inset 0 -3px var(--color-moss); }
+.duel-hall .dh-option:hover span { color: var(--color-ink); }
+.duel-hall .dh-option input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.duel-hall .dh-field { display: grid; gap: var(--space-1); }
+.duel-hall .dh-field > span {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink-soft);
+}
+
+.duel-hall .dh-input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target-min);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-sunk);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.duel-hall .dh-code-input {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.duel-hall .dh-section { display: grid; gap: var(--space-3); }
+
+.duel-hall .dh-ledger {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--border-double);
+}
+
+.duel-hall .dh-ledger > li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-soft);
+}
+
+.duel-hall .dh-numeral {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-brass);
+  text-align: right;
+}
+
+.duel-hall .dh-record {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--border-double);
+}
+
+.duel-hall .dh-record > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--target-min);
+  border-bottom: var(--border-soft);
+  font-size: var(--text-sm);
+}
+
+.duel-hall .dh-verdict { font-family: var(--font-display); font-weight: 600; }
+.duel-hall .dh-verdict--win { color: var(--color-moss); }
+.duel-hall .dh-verdict--loss { color: var(--color-danger); }
+.duel-hall .dh-verdict--draw,
+.duel-hall .dh-verdict--none { color: var(--color-ink-soft); }
+
+/* ── Invite plate ───────────────────────────────────────────────────── */
+
+.duel-hall .dh-invite { justify-items: start; max-width: 640px; width: 100%; margin: 0 auto; }
+
+.duel-hall .dh-code {
+  margin: var(--space-2) 0;
+  padding: var(--space-3) var(--space-5);
+  border: var(--border-double);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-sunk);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.1;
+  user-select: all;
+}
+
+/* ── Arena ──────────────────────────────────────────────────────────── */
+
+.duel-hall .dh-arena { display: grid; gap: var(--space-4); }
+
+.duel-hall .dh-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: min(46vh, 440px);
+  min-height: 180px;
+  overflow: hidden;
+  border: var(--border-strong);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-hud-surface);
+}
+
+
+.duel-hall .dh-stage-plate {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-hud-border-gold);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-hud-surface);
+  color: var(--color-hud-gold);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.duel-hall .dh-scoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-double);
+}
+
+.duel-hall .dh-side { display: grid; gap: 2px; }
+.duel-hall .dh-side--rival { justify-items: end; text-align: right; }
+.duel-hall .dh-side-name { font-family: var(--font-display); font-size: var(--text-md); font-weight: 600; }
+.duel-hall .dh-score { font-size: var(--text-2xl); font-weight: 700; line-height: 1.1; }
+.duel-hall .dh-vs {
+  align-self: center;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--text-lg);
+  color: var(--color-brass);
+}
+
+.duel-hall .dh-verse { min-height: 220px; }
+
+.duel-hall .dh-countdown { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+.duel-hall .dh-count {
+  margin: 0;
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-moss);
+}
+
+.duel-hall .dh-reveal {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-soft);
+  width: 100%;
+}
+.duel-hall .dh-reveal p { margin: 0; }
+
+.duel-hall .dh-reveal-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.duel-hall .dh-good { color: var(--color-moss); font-weight: 600; }
+.duel-hall .dh-bad { color: var(--color-danger); }
+
+.duel-hall .dh-question { display: grid; gap: var(--space-3); }
+
+.duel-hall .dh-question-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.duel-hall .dh-timer { margin: 0; font-size: var(--text-xl); font-weight: 700; color: var(--color-ink); }
+
+.duel-hall .dh-prompt {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug, 1.3);
+}
+
+.duel-hall .dh-choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.duel-hall .dh-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface) var(--paper-texture);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-quick, 120ms) var(--ease-soft, ease);
+}
+
+.duel-hall .dh-choice:hover:not(:disabled) { border-color: var(--color-brass); background-color: var(--color-surface-sunk); }
+
+.duel-hall .dh-choice[aria-pressed="true"] {
+  border-color: var(--color-moss);
+  background-color: var(--color-tint-leaf);
+  box-shadow: inset 0 0 0 1px var(--color-moss);
+  opacity: 1;
+}
+
+.duel-hall .dh-choice-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: var(--border-soft);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-brass);
+}
+
+/* ── Results ────────────────────────────────────────────────────────── */
+
+.duel-hall .dh-results { justify-items: stretch; }
+.duel-hall .dh-headline { font-size: var(--text-2xl); }
+
+.duel-hall .dh-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.duel-hall .dh-verses .dh-reveal-line { justify-content: flex-start; }
+.duel-hall .dh-verse-body { display: grid; gap: var(--space-1); min-width: 0; }
+.duel-hall .dh-verse-prompt { margin: 0; }
+
+.duel-hall .dh-explain summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-brass);
+  cursor: pointer;
+}
+.duel-hall .dh-explain p { margin: 0; font-size: var(--text-sm); color: var(--color-ink-soft); }
+
+/* ── Responsive ─────────────────────────────────────────────────────── */
+
+@container (min-width: 440px) {
+  .duel-hall .dh-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 760px) {
+  .duel-hall .dh-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duel-hall .dh-prompt { font-size: var(--text-2xl); }
+}
+
+@container (max-width: 420px) {
+  .duel-hall .dh-folio { padding: var(--space-4); }
+  .duel-hall .dh-code { font-size: var(--text-2xl); padding: var(--space-2) var(--space-3); }
+  .duel-hall .dh-record > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .duel-hall .dh-record > li > span:nth-child(2) { grid-column: 1; grid-row: 2; padding-bottom: var(--space-2); }
+  .duel-hall .dh-record > li > .dh-mono { grid-row: 1 / span 2; }
+  .duel-hall .dh-stage { aspect-ratio: 4 / 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-hall .dh-choice { transition: none; }
+}
+/* Match the field of play to the solo arena. Each answer seals one simultaneous move. */
+.starfall:has(.dh-arena) { background-color: var(--color-star-ink); background-image: none; }
+.starfall:has(.dh-arena) .sf-head { position: relative; z-index: 2; }
+.duel-hall:has(.dh-arena) { width: 100%; max-width: none; padding: 0; gap: 0; }
+.duel-hall:has(.dh-arena) .dh-top { display: none; }
+.duel-hall:has(.dh-arena) .dh-alert { position: absolute; z-index: 3; width: 100%; }
+.duel-hall .dh-arena {
+  position: relative; min-height: calc(100dvh - 56px); align-items: end; justify-items: center;
+  grid-template-rows: auto 1fr auto; gap: var(--space-2); padding: 2dvh 2vw 0;
+}
+.duel-hall .dh-arena .dh-stage {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+  aspect-ratio: auto; border: 0; border-radius: 0; z-index: 0;
+}
+.duel-hall .dh-stage-plate { top: 2dvh; bottom: auto; }
+.duel-hall .dh-arena > :not(.dh-stage) { position: relative; z-index: 1; }
+.duel-hall .dh-scoreboard { width: 100%; border: none; pointer-events: none; padding: 0; }
+.duel-hall .dh-side { width: min(100%, 268px); padding: 8px 14px; background: var(--color-star-veil); color: var(--color-hud-ink); border-block: 1px solid var(--color-hud-border-gold); }
+.duel-hall .dh-side--rival { justify-self: end; }
+.duel-hall .dh-side .dh-note { color: var(--color-hud-gold); }
+.duel-hall .dh-vs { visibility: hidden; }
+.duel-hall .dh-verse, .duel-hall .dh-results { width: min(100%, 690px); min-height: 0; max-height: 55dvh; overflow: auto; padding: var(--space-4); }
+.duel-hall .dh-results { margin-bottom: var(--space-4); }
+.duel-hall .dh-question { gap: var(--space-2); }
+.duel-hall .dh-choices { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.duel-hall .dh-choice { padding: var(--space-2); justify-content: center; }
+.duel-hall .dh-arena > .dh-actions { background: var(--color-star-veil); padding-inline: var(--space-3); }
+.duel-hall .dh-arena > .dh-actions :is(.dh-link,.dh-note) { color: var(--color-hud-ink); }
+@media (max-width: 760px) {
+  .duel-hall .dh-stage-plate { top: calc(2dvh + 116px); }
+  .duel-hall .dh-choices { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .duel-hall .dh-verse { max-height: 49dvh; }
+  .duel-hall .dh-prompt { font-size: var(--text-lg); }
+  .duel-hall .dh-side { min-width: 0; padding: 6px 10px; }
+}

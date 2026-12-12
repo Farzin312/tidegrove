@@ -179,11 +179,11 @@ export const CORE_SEEDS: SeedFixtureEntry[] = [
   },
   {
     id: "idea_ai_pollinate_bridge",
-    title: "AI Sprout: Sourdough starter as a metaphor for versioned idea provenance",
+    title: "What does the baker’s bread remember?",
     verbatimText:
-      "Just like a living sourdough starter keeps a lineage of every feeding without throwing away the mother culture, an idea's revision rings keep both original voice and new branches alive.",
+      "The baker keeps a spoonful of dough from every batch to start the next one. What if each loaf carried a memory from the day before?",
     assistantSummary:
-      "Cross-pollinated metaphor bridging the Midnight Baker story and Idea Branch provenance.",
+      "A story idea for the Midnight Baker. Follow one memory as it passes from loaf to loaf.",
     state: "inbox",
     authorship: "ai_provisional",
     stance: "spark",

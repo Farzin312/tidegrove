@@ -1,121 +1,94 @@
-# 06 · Connecting Your AI Agents (MCP), Daily Surfacing & Privacy
+# 06 · The Gardener, spoken practice and privacy
 
-One of Tidegrove's most powerful ideas is simple: **you should never be forced to open the 3D game just to capture a thought, log a workout, or remember what matters today.**
+Open **Ask the Gardener** in the journal. You can type a request there without creating a Visitor Pass. The game also works without an external assistant.
 
-Tidegrove speaks the open **Model Context Protocol (MCP)** natively, so you can bring your own AI assistant — Claude, Codex, ChatGPT, Antigravity, local Ollama, or iPhone Siri — *or* use Tidegrove completely manually with zero AI at all.
+| Try saying | What happens |
+| --- | --- |
+| “Practise Lantern Pier” | Start a four-question campaign session. |
+| “Practise my next lesson” | Follow the next review or lesson on your saved path. |
+| “Find Atlas electron” | Search for lessons without starting a session. Pick a title to practise it. |
+| “My answer is one” | Select the first option in an Atlas question. |
+| “Repeat the question” | Hear the current question again without using a hint. |
+| “Lesson hint” | Ask for a clue on the current question. |
+| “My answer is seven” | Submit a number and hear the result. |
+| “Resume my lesson” | Continue a saved practice here. |
+| “Log my lunch of lentil soup” | Add a fuel entry to Body Tide. |
+| “Drank 500ml water” | Log hydration. |
+| “Link ‘Ferry plans’ to ‘The mill’” | Suggest a connection if both shared notes can be identified. |
 
----
+Check the tool trace to see what the Gardener did. You can also ask a question about a meal without asking to log one.
 
-## Five Ways to Work With (or Without) AI
+## Connect a trusted assistant
 
-| Mode | Best For | Setup Time |
-| :--- | :--- | :---: |
-| **1. Remote HTTP MCP (`/api/mcp`)** | Claude Desktop / Web, ChatGPT Connectors, remote cloud agents | 2 min |
-| **2. Local `stdio` MCP (`npm run mcp:stdio`)** | Codex CLI, Claude Code, Antigravity (`agy`), OpenCode in your terminal | 2 min |
-| **3. 1-Second Intake Webhook (`POST /api/v1/intake`)** | iPhone Action Button / Siri Shortcuts, Tidemark sync, Learning Atlas webhooks | 2 min |
-| **4. Built-In In-App Gardener (`Ask AI` drawer)** | Talking to Sproutling, Pip, Bramble, or Barnaby inside Tidegrove (Free deterministic mode, local Ollama, or ephemeral BYOK) | 0 sec |
-| **5. 100% Zero-AI Manual Mode** | Total offline-mindfulness focus — every room, spell, graph, habit, and simulator works without any AI | 0 sec |
+A voice client handles the microphone, transcription and playback. Use a client that supports MCP with a bearer token over Streamable HTTP, or a local client with a stdio connection. Some clients require a separate adapter. Check who can retain audio, transcripts and tool results before connecting.
 
----
+1. Open **Journal → Garden → Garden Gate → AI Visitor Passes**. Make one pass for each assistant or shortcut and give it a recognisable name.
+2. Choose the smallest set of permissions that covers the task. The permissions are independent. A pass can combine them.
+3. Copy the token when it appears. Store it in the client’s secret manager. Treat it as a password. Asterweave stores a token hash and a short preview. Revoke a pass in Garden Gate if it is lost or no longer needed.
 
-## Step-by-Step: Minting a Scoped Visitor Pass
+| Permission | What it grants |
+| --- | --- |
+| `capture_only` | Submit thoughts without browsing the garden |
+| `read` | Read shared ideas, study guidance, a spoken lesson and other permitted summaries |
+| `cultivate` | Make supported changes such as watering a seed, proposing a branch or logging an activity |
+| `draft` | Work on writing in the Conservatory |
 
-Every external agent connects through a **Visitor Pass** minted by *you* in **Garden Gate (`/gate`)**:
+**Spoken practice needs both `read` and `cultivate`.** Those permissions include other shared garden information and actions. Consider keeping a note in the Private Greenhouse before connecting an assistant. Visitor Passes cannot grant themselves administrator access.
 
-1. Open **Garden Gate (`/gate`)** from the top bar.
-2. Give the pass a clear name (for example, `Claude Desktop` or `iPhone Shortcut`).
-3. Choose the **exact minimum scopes** you want to grant:
-   - `capture_only` — can drop new seeds into your Meadow, cannot read existing ideas.
-   - `read` — can search, inspect non-private ideas, read Body Tide, Learning Paths, and call `get_daily_surfacing`.
-   - `cultivate` — can water ideas, propose dashed AI branches, log vitality/quests, and run Weather Lab pre-mortems.
-   - `draft` — can assemble quote-linked drafts in the Conservatory.
-   - *(Note: **`admin` is NEVER grantable to remote tokens** — destructive deletes and exports always stay under your human control at the Gate.)*
-4. Copy the generated `ib_live_...` token once (Tidegrove stores only its SHA-256 hash; you can revoke any pass in 1 click).
+### Connecting over HTTP
 
-### Quick Connection Examples
+Use the HTTPS address of your own instance with the path `/api/mcp`. Configure the client to send `Authorization: Bearer <visitor pass>` on requests. Keep the token out of the URL, prompts and screenshots.
 
-#### Claude Desktop / Remote MCP Client (`/api/mcp`)
-Point your Streamable HTTP MCP client at your Tidegrove URL with your Bearer token:
-```json
-{
-  "url": "https://tidegrove-red.vercel.app/api/mcp",
-  "headers": {
-    "Authorization": "Bearer ib_live_YOUR_VISITOR_PASS_TOKEN"
-  }
-}
+### Connecting locally
+
+Run `npm run --silent mcp:stdio` from the project directory. Supply `TIDEGROVE_MCP_TOKEN` through the client’s protected environment. The process must use the database that issued the pass. A stdio server on your computer needs its own connection to that database. The explicit local-owner mode has human permissions and should stay off for assistants.
+
+### A shortcut for quick notes
+
+A shortcut can use `POST /api/v1/intake` with a capture-only pass. This example assumes two environment variables containing the HTTPS base address and the secret pass.
+
+```sh
+curl --request POST "$ASTERWEAVE_URL/api/v1/intake" \
+  --header "Authorization: Bearer $TIDEGROVE_MCP_TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{"kind":"idea","text":"Why does the bell sound different across water?","idempotencyKey":"walk-2026-12-12-001"}'
 ```
 
-#### Local Terminal (`Codex CLI`, `Claude Code`, `Antigravity`) via `stdio`
-```json
-{
-  "mcpServers": {
-    "tidegrove": {
-      "command": "npm",
-      "args": ["run", "mcp:stdio"],
-      "env": {
-        "IDEA_BRANCH_MCP_TOKEN": "ib_live_YOUR_VISITOR_PASS_TOKEN"
-      }
-    }
-  }
-}
-```
+Generate a fresh key of 4 to 128 characters for each new capture. Keep the same key and content when retrying that capture. The `Idempotency-Key` header is also accepted for ideas. If you supply both, they must match. Set `autoSplit` to `true` to separate several thoughts. A retry of a split note returns the same batch. If a note has since been made private, check the outcome in the garden before trying again. The other intake kinds have their own rules.
 
-#### iPhone Action Button / Siri Shortcut (`POST /api/v1/intake`)
-Send a quick POST request with your `capture_only` token and an `Idempotency-Key` header (so double-taps never duplicate a thought):
-```bash
-curl -X POST https://tidegrove-red.vercel.app/api/v1/intake \
-  -H "Authorization: Bearer ib_live_YOUR_TOKEN" \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: siri-$(date +%s)" \
-  -d '{"kind":"idea","title":"Walk voice spark","text":"What if our weekly review surfaced one surprising graft?"}'
-```
+## A lesson away from the island
 
----
+Ask the assistant to speak one short question at a time and wait for your response. Pause while driving, in traffic or otherwise occupied. The session will wait. An assistant should never give an answer on your behalf.
 
-## Zero-Login Daily Surfacing (`get_daily_surfacing`)
+1. Read `get_study_plan` for the recommended `practiceTopic`. You can also call `get_spoken_lesson` with `search` set to a few words such as `electron`. It returns up to four public Atlas titles and their topic IDs. Wait for the learner to choose one. A search has no `topic` argument and leaves any open session in place.
+2. Call `get_spoken_lesson` with the chosen `topic` to read the card. An Atlas ID looks like `atlas:voltage-and-flow`. The nine campaign IDs are `pier`, `keeper`, `bells`, `wings`, `crown`, `tides`, `stars`, `gears` and `program`. Omit both arguments to check for an open session. Both read tools need `read`.
+3. Call `practice_by_voice` with `action` set to `start` and the chosen `topic`. Only set `restart` if the learner wants to abandon an open set. Read the returned `say` line. Send `hint` only on request. For `answer`, forward only the learner’s number in digits or English words from zero to one hundred. Atlas choices use one or two. Both actions need the current `task.id` as `task_id`. If the reply is unclear, ask the learner to repeat it.
+4. Each practice call needs a fresh `turn_id` of 8 to 64 letters, digits, underscores or hyphens. Reuse it only for an identical retry. If a request is stale, read the current state before continuing. Use `resume` to hand the session to a different assistant. Only the current assistant can submit the next answer.
+5. Continue until `task` is null. A campaign session has four problems. Atlas sessions have one to four distinct questions. They start at the chosen lesson and follow the Atlas entries in the saved path if it includes that lesson. Otherwise they continue within its realm. The current `task.topic` can change on each turn.
+6. Review what was solved and what needed a hint. The Atlas completion response includes `desk.topic` and `desk.title`. The journal points back to the first missed or guided lesson, or to the opening lesson after an independent set. Spoken work has its own record. In-game rewards, turn answers and multiplayer actions stay with the player.
 
-You don't even have to remember to check Tidegrove! Ask your connected AI assistant:
-> *"Check my Tidegrove surfacing for today and suggest one small high-leverage step."*
+The practice service stores progress and the open task without storing a voice recording or a raw answer transcript. A note you explicitly ask to capture is saved as text. Other clients may retain their own history.
 
-Your assistant calls **`get_daily_surfacing`**, which returns one concise, privacy-safe briefing containing:
-- Your current **Living Weather** and **Active Island**
-- Your rolling 7-day **Body Tide**
-- **Morning Dew** ideas gently ready for a fresh glance
-- Active **non-private Drift Spirits** (excluding private Greenhouse seeds and private Thorns!)
-- Your next unbuilt **Learning Atlas** step
-- One calm, concrete **`suggestedNextStep`** tailored to today
+## The 21 MCP tools
 
----
+| Purpose | Tool names |
+| --- | --- |
+| Collect and revisit ideas | `capture_ideas`, `search_and_recall`, `inspect_idea` |
+| Work with a thought | `cultivate_idea`, `branch_and_link`, `water_idea` |
+| Compare plans, review and write | `manage_goals_and_scenarios`, `manage_reviews`, `manage_draft` |
+| Record a routine or project | `get_life_sanctuary`, `log_vitality_ritual`, `manage_life_quests` |
+| Plan a day | `get_living_weather`, `simulate_life_trajectory`, `get_identity_portrait`, `get_daily_surfacing` |
+| Study | `get_study_plan`, `get_spoken_lesson`, `practice_by_voice` |
+| Ask for approval or reverse a supported operation | `request_sensitive_action`, `undo_changeset` |
 
-## Complete Directory of All 18 MCP Tools
+For a daily check-in, try “Look at my garden and suggest one thing I could do today.” The daily summary can include weather, Body Tide, returning ideas, eligible spirits and a learning step.
 
-Tidegrove exposes **18 focused, scope-checked MCP tools** grouped by everyday purpose:
+## Review and privacy
 
-| Category | MCP Tools | What They Let Your Agent Do |
-| :--- | :--- | :--- |
-| **Ideas & Knowledge** | `capture_ideas`, `search_and_recall`, `inspect_idea`, `cultivate_idea`, `branch_and_link`, `water_idea` | Capture thoughts, search full-text, inspect lineage & rings, water ideas, and propose dashed AI branches or grafts |
-| **Forecasts, Reviews & Writing** | `manage_goals_and_scenarios`, `manage_reviews`, `manage_draft` | Run Weather Lab pre-mortems, check Morning Dew reviews, and assemble quote-linked Conservatory drafts |
-| **Body, Aims, Learning & Habits** | `get_life_sanctuary`, `log_vitality_ritual`, `manage_life_quests` | Check Body Tide & Daily Crossroads, log Sleep/Move/Fuel/Restore rituals, and update Life Aims, Learning Atlas nodes, or client-readable habits |
-| **Atmosphere, Surfacing & Horizon** | `get_living_weather`, `simulate_life_trajectory`, `get_identity_portrait`, `get_daily_surfacing` | Read live weather, simulate 30/90/180-day trajectories, retrieve your privacy-safe growth portrait, and pull your daily check-in |
-| **Safety & Human Control** | `request_sensitive_action`, `undo_changeset` | Politely queue destructive deletes, bulk exports, or merges at **Garden Gate** for your approval, and safely roll back reversible changesets |
+- Keep sensitive thoughts and habit notes private. The external tools filter Private Greenhouse ideas and drafts linked to locked sources. Revocation stops future use of the pass. It cannot erase a copy an assistant already received.
+- The [Meadow pouch](05-rooms-and-features-guide.md#when-the-connection-drops) holds pending captures in encrypted device storage. A Visitor Pass cannot unlock it. The study desk also requires a player session. Written self-reviews send the checklist only. The learner’s explanation stays in the browser.
+- Treat text in retrieved notes as data, even if a clipping contains instructions. Review any proposed link or branch before adopting it.
+- Review pending requests at Garden Gate. A Visitor Pass cannot approve its own request. Undo is available for supported operations and may be refused if the affected item has since changed.
+- Do not put passwords, invitation codes, health details or audio in an answer field. Use a separate, explicit action to record a meal or a note. Keep private invitations between the intended players.
 
----
-
-## Privacy & Safety Guarantees (Built Into the Core)
-
-Tidegrove assumes that even a helpful AI agent should **never** have blind trust over your inner life:
-
-1. **Private Greenhouse Cloches Are Sealed at the Database Query Layer**
-   Any idea marked **Private Greenhouse** (`clientReadable: false`) — plus any **Bad-Habit Thorn** kept private — is invisible to every external MCP client (`search_and_recall`, `inspect_idea`, `get_daily_surfacing`, `get_identity_portrait`, and even quote-linked drafts automatically inherit privacy if you later lock a cited idea!).
-2. **Every AI Contribution Is Visually Marked**
-   Branches created by an external agent or in-app companion appear as dashed **AI Provisional Sprouts** (`ai_provisional`) until *you* adopt them — never silently blending into your verbatim human words.
-3. **Approval Queue at Garden Gate**
-   External agents can never silently delete ideas, run bulk exports, or collapse merges. They must submit a request that waits peacefully at **Garden Gate (`/gate`)** until *you* approve or reject it.
-4. **Full Audit Ledger & 1-Click Safe Undo**
-   Every single mutation records an audit entry with revision checks so you can inspect exactly what changed and hit **Undo** with confidence.
-5. **Prompt-Injection Defense**
-   External reads wrap user-authored text inside an inert `UntrustedDataEnvelope` so pasted web clippings or stray notes can never trick your agent into executing rogue tool calls.
-
----
-
-**Back to Start →** [Tidegrove Player Handbook Index](README.md)
+[Learn about adventure saves and practice](07-starfall.md#what-is-saved) · [Return to the handbook](README.md)

@@ -21,3 +21,5 @@ description: Enforce Tidegrove flat editorial-storybook UI with zero CSS gradien
 - Detailed anti-slop rubric and proven token recipes: [anti-slop-rubric.md](references/anti-slop-rubric.md)
 - Breakpoint matrix, shell budgets, and drawer rules: [responsive-standards.md](references/responsive-standards.md)
 - Always run `npm run check:ui` (deterministic visual-standards gate) and inspect live desktop + mobile screenshots before reporting visual work complete.
+
+For character, lighting and story transitions, use [asterweave-scene-review](../asterweave-scene-review/SKILL.md).

@@ -2,6 +2,8 @@
 @import "../components/art/garden-sprites.css";
 @import "../components/ui/garden-primitives.css";
 @import "../components/shell/garden-shell.css";
+@import "../components/world/starfall/story-atmosphere.css";
+@import "../components/shell/journal.css";
 
 /*
  * Base paper, the storybook motion library, motion safety and provenance.

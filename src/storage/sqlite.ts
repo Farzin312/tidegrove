@@ -6,11 +6,9 @@ let cachedDb: DatabaseSync | null = null;
 let cachedDbPath: string | null = null;
 
 export function resolveDbPath(): string {
+  if (process.env.VERCEL === "1") throw new Error("Hosted saves require PostgreSQL. Check DATABASE_URL and disable the local SQLite override.");
   if (process.env.IDEA_BRANCH_DB_PATH) {
     return process.env.IDEA_BRANCH_DB_PATH;
-  }
-  if (process.env.VERCEL === "1") {
-    return "/tmp/idea-branch.db";
   }
   return path.join(process.cwd(), "data", "idea-branch.db");
 }

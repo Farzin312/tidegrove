@@ -5,33 +5,40 @@
  * Quick Sow Seed scroll and the Quick Plant Inspector. Every write hits a real
  * route; the workspace turns the results into 3D spells, chimes and toasts.
  */
+import { createSeedReceipt } from "@/components/garden/seed-receipt";
+import { gardenFetch } from "@/components/shell/garden-session";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import type { IdeaSummaryView } from "@/contracts/types";
 import { VITALITY_META, type LifeAttributes, type LifeSanctuaryState, type VitalityCategory } from "@/contracts/vitality";
 import { CompanionAvatar, GardenGlyph, PlantSprite, STAGE_LABELS } from "@/components/art/GardenSprites";
-import { GrowthJourneyStrip, JournalDrawer, SpeciesBadge, StoryButton, WoodStakeLabel, storyButtonClass } from "@/components/ui/GardenPrimitives";
+import { GrowthJourneyStrip, JournalDrawer, SpeciesBadge, StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives";
 
 /* ───────────── Shared helpers ───────────── */
 
 export async function sanctuaryApi<T>(url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await gardenFetch(url, {
     method: body === undefined ? "GET" : "POST",
     cache: "no-store",
-    headers: body === undefined ? undefined : { "content-type": "application/json", "x-idea-branch-ui": "1" },
+    headers: { "x-idea-branch-ui": "1", ...(body === undefined ? {} : { "content-type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = (await res.json().catch(() => ({}))) as T & { message?: string; error?: string };
-  if (!res.ok) throw new Error(data?.message ?? data?.error ?? `The garden could not answer (${res.status}).`);
+  if (!res.ok) throw Object.assign(new Error(data?.message ?? data?.error ?? `The garden could not answer (${res.status}).`), { status: res.status });
   return data;
 }
 
 export const isPrivateIdea = (idea: IdeaSummaryView) => !idea.privacy.clientReadable;
 
+export function plantTitle(idea: IdeaSummaryView) {
+  if (isPrivateIdea(idea)) return "Private idea";
+  return idea.authorship === "ai_provisional" ? idea.title.replace(/^AI Sprout:\s*/i, "") : idea.title;
+}
+
 export function provenanceLabel(idea: IdeaSummaryView) {
   if (isPrivateIdea(idea)) return "Private Greenhouse";
-  if (idea.authorship === "ai_provisional") return "AI Sprout";
+  if (idea.authorship === "ai_provisional") return "AI suggestion";
   return "Your words";
 }
 
@@ -318,6 +325,7 @@ export function SowSeedDrawer({ open, onClose, onPlanted }: { open: boolean; onC
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
   const [cloche, setCloche] = useState(false);
+  const [receipt] = useState(createSeedReceipt);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -329,40 +337,41 @@ export function SowSeedDrawer({ open, onClose, onPlanted }: { open: boolean; onC
     setError(null);
     try {
       const item = { verbatimText: thought, ...(title.trim() ? { title: title.trim() } : {}), state: "garden" as const };
-      const payload = {
+      const payload = receipt.prepare({
         items: [item],
         fidelity: "typed",
-        idempotencyKey: `sow-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         ...(cloche ? { privacy: { clientReadable: false, embeddable: false, resurfaceable: false } } : {}),
-      };
+      });
       const { ideas } = await sanctuaryApi<{ ideas: IdeaSummaryView[] }>("/api/ideas", payload);
-      if (ideas[0]) onPlanted(ideas[0]);
+      if (!ideas?.[0]) throw new Error("Planting is unconfirmed. Try again with the same thought.");
+      receipt.confirm(payload.idempotencyKey);
+      onPlanted(ideas[0]);
       setText("");
       setTitle("");
       setCloche(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That seed would not take. Try again.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : "Planting is unconfirmed. Try the same seed again and it will only grow once.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <JournalDrawer open={open} onClose={onClose} eyebrow="Sow Seed spell" title="Plant a thought, exactly as it comes" lead={<img src="/art/spell-sow-seed.webp" width={52} height={52} alt="" />}>
+    <JournalDrawer open={open} onClose={onClose} eyebrow="Your garden" title="What would you like to grow?" lead={<img src="/art/spell-sow-seed.webp" width={52} height={52} alt="" />}>
       <form className="sow" onSubmit={submit}>
         <label className="sow__label" htmlFor="sow-text">Your thought</label>
-        <textarea id="sow-text" className="sanctum__input sow__text" rows={4} maxLength={12000} required placeholder="A half-formed idea, a hunch, a question…" value={text} onChange={(e) => setText(e.target.value)} />
+        <textarea disabled={busy} id="sow-text" className="sanctum__input sow__text" rows={4} maxLength={12000} required placeholder="A question I keep coming back to…" value={text} onChange={(e) => setText(e.target.value)} />
         <label className="sow__label" htmlFor="sow-title">Title (optional)</label>
-        <input id="sow-title" className="sanctum__input" maxLength={240} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input disabled={busy} id="sow-title" className="sanctum__input" maxLength={240} value={title} onChange={(e) => setTitle(e.target.value)} />
         <label className="sow__cloche">
-          <input type="checkbox" checked={cloche} onChange={(e) => setCloche(e.target.checked)} />
+          <input type="checkbox" disabled={busy} checked={cloche} onChange={(e) => setCloche(e.target.checked)} />
           <span>
             <strong>Private Greenhouse</strong> — a glass cloche keeps it hidden from AI clients.
           </span>
         </label>
         {error ? <p className="sanctum__note" role="alert">{error}</p> : null}
         <StoryButton type="submit" block disabled={busy || !text.trim()} aria-busy={busy || undefined}>
-          {busy ? "Sowing…" : "Cast Sow Seed"}
+          {busy ? "Planting…" : "Plant this thought"}
         </StoryButton>
       </form>
     </JournalDrawer>
@@ -393,14 +402,14 @@ export function PlantInspectorDrawer({
       open={open && Boolean(idea)}
       onClose={onClose}
       eyebrow={idea ? `${STAGE_LABELS[idea.growthStage]} · ${provenanceLabel(idea)}` : "Plant"}
-      title={idea?.title ?? "A quiet plot"}
+      className="plant-journal"
+      title={idea ? plantTitle(idea) : "A quiet plot"}
       lead={idea ? <PlantSprite stage={idea.growthStage} isPrivateGreenhouse={isPrivateIdea(idea)} authorship={idea.authorship} hydratedRecently={idea.hydratedRecently} size={72} /> : null}
     >
       {idea ? (
         <div className="inspector">
           <div className="inspector__badges">
             <SpeciesBadge species={idea.seedSpecies} label="full" />
-            <WoodStakeLabel tilt={0}>{provenanceLabel(idea)}</WoodStakeLabel>
           </div>
           <GrowthJourneyStrip stage={idea.growthStage} />
           <blockquote className="inspector__verbatim">{idea.verbatimText}</blockquote>
@@ -412,9 +421,11 @@ export function PlantInspectorDrawer({
             </ul>
           ) : null}
           <div className="inspector__actions">
-            <StoryButton variant="water" disabled={busy} onClick={() => onWater(idea)}>Water Spell</StoryButton>
-            <StoryButton variant="primary" disabled={busy} onClick={() => onBranch(idea)}>Branch via MCP</StoryButton>
-            <StoryButton variant="paper" disabled={busy} onClick={() => onStorm(idea)}>Storm Pre-Mortem</StoryButton>
+            <StoryButton variant="primary" disabled={busy} onClick={() => onWater(idea)}>Water this idea</StoryButton>
+            {isPrivateIdea(idea) ? <p className="sanctum__empty">The cloche keeps this thought private. You can still water it or grow a branch in Canopy.</p> : <>
+              <StoryButton variant="ghost" disabled={busy} onClick={() => onBranch(idea)}>Ask Pip for another view</StoryButton>
+              <StoryButton variant="ghost" disabled={busy} onClick={() => onStorm(idea)}>Check risks with Bramble</StoryButton>
+            </>}
           </div>
           <div className="inspector__links">
             <Link className={storyButtonClass({ variant: "ghost", size: "sm" })} href={`/branches?centerId=${encodeURIComponent(idea.id)}`}>

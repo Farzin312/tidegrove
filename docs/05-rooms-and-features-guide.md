@@ -1,91 +1,74 @@
-# 05 · All 8 Rooms & Core Features Guide
+# 05 · Your garden, projects and daily routines
 
-Every screen in Tidegrove shares the same live database — whether you tend a plant in 3D, draft an essay in the Conservatory, or log via MCP from Claude. Use the top navigation bar anytime to jump directly to the room that matches what you need right now.
+Choose **Journal → Garden** to move between rooms. On the island, **Journal → Play** opens [the adventure](07-starfall.md), Learning Atlas, Together and Duels. **Island** holds your everyday activities.
 
----
+## Find a room
 
-## Quick Directory of All 8 Rooms
+| Room | Address | What to try |
+| --- | --- | --- |
+| 3D World | `/world` | Walk to the pier, choose a lesson or visit the tree. Press **?** for controls. |
+| Meadow | `/` | Plant a thought, dictate a note or split a list into seeds. Look for an idea by tag, species or growth stage. |
+| Canopy | `/branches` | Trace an idea back to its parent, make a counterargument or connect two thoughts. |
+| Sky Lab | `/forecast` | Explore what could help or derail a plan. Choose a small experiment and record what you learn. |
+| Dew | `/resurface` | Return to a promising older thought and decide what it needs next. |
+| Conservatory | `/studio` | Draw on several ideas to make a draft. Check the quotations against their sources. |
+| Stall | `/market` | Spend earned Sunbeams or Dewdrops on garden items. |
+| Garden Gate | `/gate` | Manage assistant passes, review proposed actions, inspect changes and export garden material. |
 
-| Room | URL | What You Do Here |
-| :--- | :---: | :--- |
-| **1. 3D World** | `/world` | Playable Living Archipelago, Wayfarer Studio, Sea Chart, Drift Spirits, 4 Garden Spells, Vitality Shrine, Daily Crossroads, Horizon Simulator, and Field Guide (`?`) |
-| **2. Meadow** | `/` | Fastest place to capture thoughts (typing, voice-to-seed, multi-thought batch split), filter by tag/species/stage, and browse your Idea Deck |
-| **3. Canopy** | `/branches` | Visual Idea Branch graph — see how ideas parent, contradict, evolve, or cross-pollinate into braided hybrid grafts |
-| **4. Sky Lab** | `/forecast` | Weather Lab Pre-Mortems — stress-test ventures, essays, or big decisions with Tailwinds, Storm Clouds, Frost constraints, and 48-hour micro-experiments |
-| **5. Dew** | `/resurface` | Morning Dew reflection queue — gently brings back promising older seeds without red overdue guilt |
-| **6. Conservatory** | `/studio` | Turn living ideas into essays, plans, or memos using quote-linked citations that stay connected to their source seeds |
-| **7. Stall** | `/market` | Seed Stall — spend earned Sunbeams & Dewdrops to upgrade your Watering Can (`Tin → Brass → Moon-Copper`) and unlock garden accents |
-| **8. Garden Gate** | `/gate` | AI Harbor & Security — mint scoped Visitor Passes, approve or reject sensitive AI actions, inspect the audit ledger, run 1-click Undo, and export JSON/Markdown backups |
+## Plant your first thought
 
----
+In **Meadow**, type a question in your own words. **Voice** uses the browser’s speech recognition when available. Check its privacy settings before dictating. Read back the text, then choose **Plant Seed**.
 
-## Deep Dive: Idea Branch Mechanics
+Open **Options** to choose a species or let the garden suggest one from your words and tags. Use **Split multi-thought** for a list separated by blank lines, bullets or numbers. Switch on **Private Greenhouse Cloche** before planting a sensitive entry. This keeps it out of assistant results and the daily resurfacing queue.
 
-Idea Branch is the beating heart of Tidegrove. Unlike flat note apps where thoughts pile up and rot, every idea is a living plant with **strict honesty about who wrote what and how your thinking changed**:
+| Species | Typical use |
+| --- | --- |
+| Acorn Spark | A quick observation |
+| Sunburst Venture | A project or product |
+| Moonpetal Story | A character, scene or story |
+| Sage Inquiry | A question or belief to examine |
+| Crystal Cloche | A thought kept private from assistants |
+| Wild Graft | A thought grown from two others |
 
-### 1. Growth Stages
-Every thought starts as a **Seed** and grows across genuine multi-day attention:
-- **Seed** → freshly captured raw spark
-- **Sprout** → revisited with your first follow-up note or question
-- **Sapling** → branched, linked, or tested with counterarguments
-- **Tree** → deeply cultivated with real structure or experiments
-- **Bloom** → shipped, synthesized into a Conservatory draft, or matured into lasting insight
-- **Dormant Bulb** → peacefully archived underground (never deleted harshly, always recoverable)
+## When the connection drops
 
-### 2. Six Botanical Species
-Tidegrove automatically gives ideas distinct visual silhouettes based on their nature:
-- **Acorn Spark** — everyday insights & seeds
-- **Sunburst Venture** — ambitious products, startups, or life projects
-- **Moonpetal Story** — creative writing, essays, and reflections
-- **Sage Inquiry** — deep questions, research, and mental models
-- **Crystal Cloche** — sealed **Private Greenhouse** notes (`clientReadable: false`)
-- **Wild Graft** — braided hybrid born from merging two different branches
+Open **Meadow** while connected over HTTPS or on localhost so this page can unlock your pouch. If planting loses its connection, check for **Saved on this device**. A pending thought is encrypted in this browser. The account key comes from the server and stays out of browser storage.
 
-### 3. Honest Provenance & Thinking History
-- **Your Words Stay Sacred (`human`):** Your original verbatim thought is preserved cleanly — AI never silently rewrites it.
-- **AI Provisional Sprouts (`ai_provisional`):** Branches proposed by Pip, Bramble, or external MCP agents appear with a clear **dashed outline** until *you* explicitly adopt or dismiss them.
-- **Golden Stance-Shift Rings (`changed_mind`):** When your opinion evolves, record a stance shift — Tidegrove adds a permanent golden growth ring to the tree instead of erasing what you used to think.
-- **Honest Counterarguments (`contradicts`):** Fork a steelman objection directly off any idea to keep your thinking sharp.
-- **Cross-Pollination Grafting:** Link two distant ideas (for example, a cooking insight and a team-management thought) to grow a braided hybrid branch.
-- **Private Greenhouse Cloche:** Tick **Private Greenhouse** on any seed to seal it behind frosted glass. External MCP agents literally cannot see it, search it, or export it — and even drafts that quote a private seed automatically inherit private protection!
+- Reconnect in the same browser and garden. Meadow retries on opening and when the connection returns. **Retry planting** also works. The same receipt travels with the thought so a lost reply can be retried safely.
+- If a thought needs editing, finish anything you are typing, then choose **Move to editor**. Check the privacy setting and plant it again.
+- If offline saving is unavailable, keep the tab open and the text in the box until you can retry. Clearing site data can erase unsynced entries. A server backup cannot recover a thought that never reached it.
+- Older unlabelled offline entries stay untouched because the game cannot establish who wrote them. They are never assigned to the next person who signs in. Local-open play shares one owner, including the pouch. Use separate signed-in accounts for separate gardens.
 
----
+The pouch covers Meadow capture. Confirm a save before leaving a trial, a study desk, a draft or another garden room.
 
-## Deep Dive: Life Aims, Learning Atlas Paths & Daily Habits
+## How an idea grows
 
-Open **Paths & Aims** in `/world` (top-right toolbar) to manage your structured real-life growth alongside your freeform ideas:
+A saved thought can grow when you ask a question, revisit it, link it, make a branch or test a scenario. A branch or scenario counts as two points of activity. A link or revisit counts as one. The garden checks for the highest applicable stage, with dormant or archived ideas shown as bulbs.
 
-### 1. Life Aims (Quantitative Personal Goals)
-Create measurable goals across any pillar (*Mind*, *Body*, *Mastery*, *Calm*, or *Custom*) — such as *"Run 100 km this season"*, *"Publish 12 essays"*, or *"Complete 30 mobility sessions"*.
-- Set your starting value, target value, unit, and default step size.
-- Log progress in 1 click (or via MCP `manage_life_quests`) and watch the Aim grow from `Seed → Bloom` while updating your Horizon baseline.
+| Stage | What puts an idea there |
+| --- | --- |
+| Seed | A new thought with no activity |
+| Sprout | Moving it into the garden or adding the first point of activity |
+| Sapling | One branch, one scenario or at least three points |
+| Tree | Two branches or at least six points |
+| Bloom | A linked writing draft |
+| Bulb | Setting the idea aside as dormant or archived |
 
-### 2. Learning Atlas Paths (Evidence-Backed Mastery)
-Group topics into structured domains (for example, *Systems Architecture*, *Watercolor & Color Theory*, *Spanish Conversation*) and track genuine capability:
-- **Explored** → read, watched, or took first notes
-- **Practiced** → worked through drills or exercises
-- **Built** → *requires real build evidence (`>= 6` chars describing what you shipped or created)*
-- **Mastered** → *requires real evidence of teaching, shipping, or sustained mastery*
-- Connects seamlessly to **[Learning Atlas](https://learning-atlas-kappa.vercel.app)** (`atlasUrl`) and illuminates permanent floating sky-islets above your Starlight Observatory.
+Try writing “What makes a ferry slower on the return trip?” Add a question about the current, branch into a different explanation and use Sky Lab to think of a test. You can keep a change of mind beside the original wording. Review assistant proposals before adopting them. A privacy change limits future access and cannot recall material already shared outside the garden.
 
-### 3. Good Habits & Bad-Habit Thorns
-- **Positive Habits (`tend`):** Log once per calendar day to deepen permanent roots and earn gentle Sunbeams & Dewdrops.
-- **Bad-Habit Thorns (`thorn`):** Default to **Private (`clientReadable: false`)** so external AI tools never peek at sensitive personal struggles unless you opt in.
-  - **Noticed** = honest check-in when an urge happened (`0` guilt, `0` currency farming).
-  - **Composted** = you successfully redirected the urge into your chosen replacement habit (blooms a wildrose, counts toward your **Wildrose Crown** real-life unlock!).
+## Connect a lesson to your own work
 
----
+In **Journal → Play → Remembering Tree**, pick a leaf and choose **Explore connections**. Follow a prerequisite or a related skill in a different subject. You can save a private reflection linking two lessons or water an existing idea. Check the displayed privacy of an existing idea before adding a note.
 
-## Deep Dive: Daily Crossroads & Horizon Trajectory Simulator
+**Journal → Play → Learning Atlas** lets you follow a lesson sequence, try experiments and earn leaves through solo trials. **Journal → Island → Paths & Aims** tracks what you practise or build in everyday life. These have separate records.
 
-### Daily Crossroads (`/world` → `Crossroads`)
-Once a day, choose a gentle focus posture (*Deep Focus*, *Bold Branch*, or *Quiet Restore*) with an optional 1-line note. It rewards a calm intention pulse and can optionally plant a fresh Daily Seed on Hearth Isle.
+- **Life aims** have a starting value, a target, a unit and a logging step. Try counting pages written or sessions completed.
+- **Learning paths** record progress from Explored through Practiced to Built and Mastered. To advance to Built or Mastered, describe what you made, shipped or taught in at least six characters. An external assistant cannot advance those levels for you.
+- **Habits** track a routine you want to tend. For a thorn, choose **Noticed** to record an urge or **Composted** when you redirect it. Three distinct days of composting unlock the Wildrose Crown. Keep sensitive routines private.
+- **Body Tide** holds meals and activity. Check the quantity and units when you ask the Gardener to log a meal.
 
-### Horizon Trajectory Simulator (`/world` → `Horizon`)
-Ever wondered *"Where will I actually be in 30, 90, or 180 days if I keep this rhythm — or change just one habit?"*
-- Tune five honest levers: weekly movement sessions, sleep rhythm, idea waterings, Learning Atlas sessions, and thorn redirects.
-- Tidegrove computes a **100% deterministic projection** showing your likely **Living Weather**, **Orchard Blooms**, **Constellations Built**, **Habit Root Tier**, and your **Single Biggest Lever** — always paired with transparent, humble caveats (never fake fortune-telling).
+## Imagine a different week
 
----
+**Journal → Island → Crossroads** offers a daily choice of focus and a place for a short note. In **Horizon**, change your weekly workouts, sleep, waterings, study sessions or redirects. Compare the projections at 30, 90 and 180 days. They show what the game’s rules would do with those inputs. Your real records stay as they were.
 
-**Next Guide →** [06 · Connecting Your AI Agents (MCP), Daily Surfacing & Privacy](06-ai-agents-mcp-and-privacy.md)
+[Assistant access and privacy](06-ai-agents-mcp-and-privacy.md) · [Adventure and study](07-starfall.md) · [Return to the handbook](README.md)

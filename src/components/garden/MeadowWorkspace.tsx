@@ -3,8 +3,10 @@
 /**
  * The Meadow — Idea Branch's living home. Up to six awake ideas grow out of the painted terrace
  * beds, the Seed Pouch sits on the sunny bottom edge, and every plant rests in the calm beds below.
+ * An optional Reflection Nook keeps private notes under the greenhouse cloche, apart from the ideas on show.
  * This workspace owns the garden data, the JSON transport and the watering ritual.
  */
+import { gardenFetch } from "@/components/shell/garden-session";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { WateringResult } from "@/contracts/garden-economy";
@@ -13,6 +15,8 @@ import { GardenGlyph, IllustratedWorldHero, PlantSprite, STAGE_ART_SIZE, WORLD_S
 import { EmptyClearing, StoryButton, WoodStakeLabel } from "@/components/ui/GardenPrimitives";
 import { GARDEN_REFRESH_EVENT, useGardenShell } from "@/components/shell/GardenShell";
 import { PlantJournalDrawer, isPrivate, plantWhisper, provenanceClass, waterVerb } from "./PlantJournalDrawer";
+import { isReflection } from "./reflection";
+import { ReflectionNook } from "./ReflectionNook";
 import { SeedPouchBar } from "./SeedPouchBar";
 import "./meadow.css";
 
@@ -22,7 +26,7 @@ import "./meadow.css";
 async function gardenApi<T>(path: string, method: "GET" | "POST" | "PATCH" = "GET", body?: unknown): Promise<T> {
   const init: RequestInit = { method, cache: "no-store" };
   if (body !== undefined) Object.assign(init, { headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const res = await fetch(path, init).catch(() => null);
+  const res = await gardenFetch(path, init).catch(() => null);
   const data = res ? ((await res.json().catch(() => null)) as (T & { message?: string }) | null) : null;
   if (res?.ok && data !== null) return data;
   const message = !res ? "The garden is out of reach right now." : (data?.message ?? `The garden could not do that (${res.status}).`);
@@ -53,6 +57,8 @@ const FILTERS: Array<{ id: string; label: string; test: (idea: IdeaSummaryView) 
   { id: "ai", label: "AI Sprouts", test: (idea) => idea.authorship === "ai_provisional" },
   { id: "greenhouse", label: "Greenhouse", test: isPrivate },
   { id: "bulbs", label: "Sleeping Bulbs", test: (idea) => idea.state === "dormant" },
+  /* Shown only once a reflection exists, so an ideas-only garden stays uncluttered. */
+  { id: "reflections", label: "Reflections", test: isReflection },
 ];
 const PAGE = 12;
 const clip = (text: string, max = 44) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
@@ -72,6 +78,7 @@ export function MeadowWorkspace() {
   const [celebrateId, setCelebrateId] = useState<string | null>(null);
   const [journalId, setJournalId] = useState<string | null>(null);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [reflecting, setReflecting] = useState(false);
   const [scene, setScene] = useState({ w: 0, h: 0 });
   const sceneRef = useRef<HTMLDivElement>(null);
   const pouchInput = useRef<HTMLTextAreaElement>(null);
@@ -130,6 +137,16 @@ export function MeadowWorkspace() {
       void load();
     },
     [burst, load, reward],
+  );
+
+  /* A reflection is quiet: no petal burst, just a soft acknowledgement. */
+  const onReflectionKept = useCallback(
+    (kept: IdeaSummaryView[]) => {
+      setIdeas((list) => [...kept, ...list.filter((idea) => !kept.some((note) => note.id === idea.id))]);
+      reward("Kept privately in your greenhouse");
+      void load();
+    },
+    [load, reward],
   );
 
   const onJournalChanged = useCallback(
@@ -212,7 +229,9 @@ export function MeadowWorkspace() {
     const cropY = (ART.h * zoom - scene.h) * FOCUS_Y;
     const size = Math.min(1, Math.max(0.6, scene.w / 1100));
     const stake = Math.round(Math.min(104, Math.max(84, scene.w * 0.088)));
-    const awake = [...ideas.filter((idea) => idea.state === "garden"), ...ideas.filter((idea) => idea.state === "inbox")];
+    /* The painting is for ideas; private reflections rest in the beds below. */
+    const ideasOnly = ideas.filter((idea) => !isReflection(idea));
+    const awake = [...ideasOnly.filter((idea) => idea.state === "garden"), ...ideasOnly.filter((idea) => idea.state === "inbox")];
     (scene.w < 560 ? NARROW_BEDS : WIDE_BEDS).forEach(([bedX, bedY], slot) => {
       const idea = awake[placed.length];
       if (!idea) return;
@@ -233,6 +252,8 @@ export function MeadowWorkspace() {
     return ideas.filter((idea) => test(idea) && (!needle || `${idea.title} ${idea.verbatimText} ${idea.tags.join(" ")}`.toLowerCase().includes(needle)));
   }, [ideas, filter, query]);
 
+  const hasReflections = useMemo(() => ideas.some(isReflection), [ideas]);
+  const filters = FILTERS.filter((entry) => entry.id !== "reflections" || hasReflections || filter === entry.id);
   const journalIdea = ideas.find((idea) => idea.id === journalId) ?? null;
   const openJournal = (idea: IdeaSummaryView) => {
     setJournalId(idea.id);
@@ -257,7 +278,7 @@ export function MeadowWorkspace() {
   return (
     <>
       <div className="meadow-scene" ref={sceneRef}>
-        <IllustratedWorldHero scene="meadow" size="grand" className="meadow-hero" title="Your living meadow" titleAs="h1" subtitle="Tap a plant to open its journal. Water it and watch it grow." unlockedUpgrades={wallet?.unlockedUpgrades}>
+        <IllustratedWorldHero scene="meadow" size="grand" className="meadow-hero" title="Your living meadow" titleAs="h1" subtitle="Tap a plant to tend it, grow a branch or water it with a question." unlockedUpgrades={wallet?.unlockedUpgrades}>
           <div className="meadow-stage anim-breathe">
             {meadowPlots.map(({ slot, x, y, idea, height, stake }) => (
               <div key={idea.id} className="meadow-plot" data-watering={wateringId === idea.id || undefined} style={{ left: x, top: y, zIndex: Math.round(y), "--plot-h": `${height}px`, "--stake-w": `${stake}px` } as CSSProperties}>
@@ -275,12 +296,13 @@ export function MeadowWorkspace() {
       </div>
 
       <SeedPouchBar api={gardenApi} onPlanted={onPlanted} inputRef={pouchInput} />
+      <ReflectionNook api={gardenApi} open={reflecting} onOpenChange={setReflecting} onKept={onReflectionKept} />
 
       <section className="beds" aria-label="Planted beds">
         {ideas.length > 0 ? (
           <div className="beds__whisper">
             <div className="beds__filters" role="group" aria-label="Show">
-              {FILTERS.map((entry) => (
+              {filters.map((entry) => (
                 <button key={entry.id} type="button" className="filter-pill" aria-pressed={filter === entry.id} onClick={() => (setFilter(entry.id), setShown(PAGE))}>
                   {entry.label}
                 </button>
@@ -295,7 +317,17 @@ export function MeadowWorkspace() {
         {status === "error" ? (
           <EmptyClearing title="The meadow gate is stuck" body="Your garden could not be reached. Nothing is lost; try the gate again." action={<StoryButton onClick={() => (setStatus("loading"), void load())}>Try again</StoryButton>} />
         ) : null}
-        {status === "ready" && ideas.length === 0 ? <EmptyClearing action={<StoryButton onClick={() => pouchInput.current?.focus()}>Plant your first seed</StoryButton>} /> : null}
+        {status === "ready" && ideas.length === 0 ? (
+          <EmptyClearing
+            body="Drop in one half-formed thought, exactly as it comes. Tend the ones that matter, and connect them as they grow."
+            action={
+              <div className="beds__empty-actions">
+                <StoryButton onClick={() => pouchInput.current?.focus()}>Plant your first seed</StoryButton>
+                {reflecting ? null : <StoryButton variant="ghost" onClick={() => setReflecting(true)}>Or begin with a private reflection</StoryButton>}
+              </div>
+            }
+          />
+        ) : null}
         {status === "ready" && ideas.length > 0 && matches.length === 0 ? (
           <EmptyClearing title="Nothing growing here yet" body="No plant matches that filter or search. The rest of your garden is still safe in its beds." action={<StoryButton variant="paper" onClick={showAll}>Show all plants</StoryButton>} />
         ) : null}

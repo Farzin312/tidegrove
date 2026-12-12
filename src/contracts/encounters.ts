@@ -43,14 +43,14 @@ export function deriveDriftEncounters(input: {
 
   // 1. Static Shade at the Sunlit Spring when 7-day Body Tide is below 60%
   const aura = input.lifeState?.vitalityAura ?? 0.35;
-  if (aura < 0.6) {
+  if (aura < 0.6 && input.lifeState?.recentLogs.length) {
     encounters.push({
       id: "enc_static_shade",
       kind: "static_shade",
       name: "Static Shade",
-      title: "Low-Tide Static at the Spring",
-      whisper: `Your 7-day Body Tide is at ${Math.round(aura * 100)}%. Log one real Tidemark ritual (sleep, walk, hydrate, or fuel) to clear the spring mist.`,
-      realLifeActionLabel: "Clear via Body Ritual",
+      title: "A quiet moment at the spring",
+      whisper: "You can pause here and notice how you feel. If you like, keep a note of a moment of rest.",
+      realLifeActionLabel: "Visit the spring",
       resolveDrawer: "vitality",
       worldPos: [-8.1, 0, -4.4],
       accentHex: "#6DA7C7",
@@ -95,7 +95,7 @@ export function deriveDriftEncounters(input: {
 
   // 4. Fog Wisp hovering gently over a quiet unwatered seed in the meadow
   const quietSeed = input.ideas.find(
-    (i) => i.state === "garden" && !i.hydratedRecently && i.authorship === "human",
+    (i) => i.state === "garden" && i.privacy.clientReadable && i.privacy.resurfaceable && !i.hydratedRecently && i.authorship === "human",
   );
   if (quietSeed) {
     encounters.push({

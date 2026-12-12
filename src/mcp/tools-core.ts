@@ -11,7 +11,7 @@ export function errTool(err: unknown) {
   const payload =
     err instanceof DomainError
       ? { error: err.code, statusCode: err.statusCode, message: err.message, details: err.details ?? null }
-      : { error: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) };
+      : { error: "INTERNAL_ERROR", message: "The garden couldn’t complete this request. Please try again." };
   return { isError: true, content: [{ type: "text" as const, text: JSON.stringify(payload, null, 2) }] };
 }
 

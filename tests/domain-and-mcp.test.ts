@@ -13,6 +13,30 @@ async function setupService(preset: "typical" | "hostile" | "dense" | "empty" = 
 }
 
 describe("Idea Branch core domain & blind-spot safeguards", () => {
+  it("keeps a study branch private even on a readable parent and preserves its summary when watered", async () => {
+    const service = await setupService("typical");
+    const reader = await service.authenticateBearerToken(DEMO_CLIENT_TOKENS.claudeDesktop);
+    const { ideas: [parent] } = await service.captureIdeas({
+      items: [{ verbatimText: "Design a rain gauge", assistantSummary: "Original plan", state: "garden" }],
+    });
+    const { branch, edge } = await service.createBranch({
+      parentIdeaId: parent.id, title: "Measuring rainfall", verbatimText: "Private calibration",
+      relationType: "contradicts", tags: ["starfall", "study-pier"], privateBranch: true,
+    });
+    expect(branch.privacy).toEqual({ clientReadable: false, embeddable: false, resurfaceable: false });
+    expect(edge.status).toBe("accepted");
+    expect((await service.getNeighborhoodGraph(parent.id)).edges).toContainEqual(edge);
+    expect((await service.searchIdeas({ tag: "study-pier" })).ideas[0].id).toBe(branch.id);
+    expect((await service.searchIdeas({ tag: "study-pier" }, reader)).ideas).toHaveLength(0);
+    expect((await service.getIdeaDetail(parent.id, reader)).edges).toHaveLength(0);
+    const graph = await service.getNeighborhoodGraph(parent.id, 2, reader);
+    expect(JSON.stringify(graph)).not.toContain(branch.id);
+    await service.waterIdea(parent.id, { openQuestion: "How much did the gauge miss?" });
+    const { idea } = await service.getIdeaDetail(parent.id);
+    expect(idea.assistantSummary).toBe("Original plan");
+    expect(idea.openQuestions).toContain("How much did the gauge miss?");
+  });
+
   it("captures single & auto-split multi-thought batches with idempotency and content-hash dedup", async () => {
     const svc = await setupService("empty");
     const { plainTokenOnce } = await svc.createClientConnection({

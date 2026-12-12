@@ -11,6 +11,7 @@ import type { IdeaRevisionRecord, IdeaSummaryView, SourceRecord } from "@/contra
 import { GardenGlyph, PlantSprite, STAGE_LABELS, type GardenGlyphName } from "@/components/art/GardenSprites";
 import { GrowthJourneyStrip, JournalDrawer, SpeciesBadge, StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives";
 import { useGardenShell } from "@/components/shell/GardenShell";
+import { createSeedReceipt } from "./seed-receipt";
 import type { GardenApi } from "./SeedPouchBar";
 
 /* ───────────── How a plant presents itself (shared with the meadow beds) ───────────── */
@@ -70,6 +71,7 @@ export function PlantJournalDrawer({ api, open, idea, wateringActive, celebrate,
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
+  const [branchReceipt] = useState(createSeedReceipt);
   const [branchOpen, setBranchOpen] = useState(false);
   const [branchText, setBranchText] = useState("");
   const [relation, setRelation] = useState<"derived_from" | "contradicts">("derived_from");
@@ -139,7 +141,12 @@ export function PlantJournalDrawer({ api, open, idea, wateringActive, celebrate,
     const counter = relation === "contradicts";
     if (!thought) return;
     void run(async () => {
-      await api(`${path}/branch`, "POST", { title: branchTitle(thought), verbatimText: thought, relationType: relation, rationale: counter ? "Counter-branch grown in the plant journal" : "Branch grown in the plant journal" });
+      const payload = branchReceipt.prepare({
+        parentIdeaId: idea.id, title: branchTitle(thought), verbatimText: thought, relationType: relation,
+        rationale: counter ? "Counter-branch grown in the plant journal" : "Branch grown in the plant journal",
+      });
+      await api(`${path}/branch`, "POST", payload);
+      branchReceipt.confirm(payload.idempotencyKey);
       setBranchText("");
       setBranchOpen(false);
       return { toast: counter ? "A counter-branch is growing" : "A new branch is growing" };
@@ -211,11 +218,11 @@ export function PlantJournalDrawer({ api, open, idea, wateringActive, celebrate,
           <JournalAction glyph="canopy" label="Grow a Branch" whisper="Follow where it leads, or argue with it" aria-expanded={branchOpen} onClick={() => setBranchOpen((on) => !on)} />
           {branchOpen ? (
             <form className="journal__branch" onSubmit={growBranch}>
-              <textarea aria-label="The branch thought" className="soft-field" dir="auto" value={branchText} maxLength={12000} placeholder={relation === "contradicts" ? "What pushes back against this idea?" : "Where does this idea lead next?"} onChange={(event) => setBranchText(event.target.value)} />
+              <textarea disabled={busy} aria-label="The branch thought" className="soft-field" dir="auto" value={branchText} maxLength={12000} placeholder={relation === "contradicts" ? "What pushes back against this idea?" : "Where does this idea lead next?"} onChange={(event) => setBranchText(event.target.value)} />
               <div className="journal__branch-row">
                 <div role="group" aria-label="Branch direction">
-                  <button type="button" className="filter-pill" aria-pressed={relation === "derived_from"} onClick={() => setRelation("derived_from")}>Builds on it</button>
-                  <button type="button" className="filter-pill" aria-pressed={relation === "contradicts"} onClick={() => setRelation("contradicts")}>Pushes back</button>
+                  <button type="button" className="filter-pill" disabled={busy} aria-pressed={relation === "derived_from"} onClick={() => setRelation("derived_from")}>Builds on it</button>
+                  <button type="button" className="filter-pill" disabled={busy} aria-pressed={relation === "contradicts"} onClick={() => setRelation("contradicts")}>Pushes back</button>
                 </div>
                 <StoryButton type="submit" size="sm" disabled={busy || !branchText.trim()}>Grow branch</StoryButton>
               </div>
@@ -253,7 +260,7 @@ export function PlantJournalDrawer({ api, open, idea, wateringActive, celebrate,
           <Link className={pathClass} href={`/branches?centerId=${query}`}><GardenGlyph name="canopy" size={18} />Canopy</Link>
           <Link className={pathClass} href={`/forecast?ideaId=${query}`}><GardenGlyph name="cloud" size={18} />Sky Lab</Link>
           <Link className={pathClass} href={`/studio?seedId=${query}`}><GardenGlyph name="quill" size={18} />Conservatory</Link>
-          <StoryButton variant="ghost" size="sm" icon={<GardenGlyph name="sparkle" size={18} />} onClick={askSproutling}>Ask Sproutling</StoryButton>
+          {!sheltered && <StoryButton variant="ghost" size="sm" icon={<GardenGlyph name="sparkle" size={18} />} onClick={askSproutling}>Ask Sproutling</StoryButton>}
         </div>
       </div>
     </JournalDrawer>

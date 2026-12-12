@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * The single owned app shell: whisper-quiet header, mobile wooden dock,
- * floating Sproutling, reward toasts and the AI Gardener drawer.
+ * The shared account, preferences, rewards and Gardener for the island and the garden rooms.
  * Pages render inside it and own their own <main> + <h1>.
  */
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { GardenerTurnResponse, GardenWallet } from "@/contracts/garden-economy";
-import { GardenGlyph, type GardenGlyphName } from "@/components/art/GardenGlyphs";
-import { SproutlingAvatar } from "@/components/art/GardenSprites";
+import { GardenGlyph } from "@/components/art/GardenGlyphs";
+import { announceAccountChange, gardenFetch, observeViewer, pageViewer, type Session } from "./garden-session";
+import { WayfarerJournal } from "./WayfarerJournal";
 import { RewardToast, StoryButton, type GardenReward } from "@/components/ui/GardenPrimitives";
 import { GardenerDrawer, type GardenerRequest } from "./GardenerDrawer";
 import { GARDEN_REFRESH_EVENT, readPref, ringGardenChime, writePref, type GardenChime } from "./garden-signals";
@@ -28,6 +28,8 @@ export interface RewardToastInput extends GardenReward {
 }
 
 export interface GardenShellValue {
+  account: { displayName: string; islandName: string } | null;
+  signOut?: () => Promise<void>;
   quietMode: boolean;
   toggleQuietMode: () => void;
   soundEnabled: boolean;
@@ -48,6 +50,7 @@ export interface GardenShellValue {
 const noop = () => {};
 /** Outside the shell (isolated previews, tests) the hook is inert rather than fatal. */
 const INERT: GardenShellValue = {
+  account: null,
   quietMode: false,
   toggleQuietMode: noop,
   soundEnabled: false,
@@ -67,42 +70,62 @@ export function useGardenShell(): GardenShellValue {
   return useContext(GardenShellContext);
 }
 
-/* ───────────── Rooms ───────────── */
-
-const ROOMS: Array<{ href: string; label: string; short: string; glyph: GardenGlyphName }> = [
-  { href: "/world", label: "3D World", short: "3D", glyph: "sparkle" },
-  { href: "/", label: "Meadow", short: "Meadow", glyph: "meadow" },
-  { href: "/branches", label: "Canopy", short: "Canopy", glyph: "canopy" },
-  { href: "/forecast", label: "Sky Lab", short: "Sky Lab", glyph: "cloud" },
-  { href: "/resurface", label: "Dew", short: "Dew", glyph: "droplet" },
-  { href: "/studio", label: "Conservatory", short: "Studio", glyph: "quill" },
-  { href: "/market", label: "Stall", short: "Stall", glyph: "stall" },
-];
-
-const isRoomActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
-
-const compact = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
-
 const isWallet = (value: unknown): value is GardenWallet =>
   typeof value === "object" && value !== null && typeof (value as GardenWallet).sunbeams === "number" && typeof (value as GardenWallet).dewdrops === "number";
 
 type Toast = { id: number; text: string; reward?: GardenReward; levelUp: boolean };
 
+function isPublicPage(pathname: string) {
+  return /^\/(login|register|story)(\/|$)/.test(pathname);
+}
+
+/** A delayed viewer lookup must not redirect a different page or revive a locked account. */
+export function watchGardenSession(pathname: string, onReady: (session: Session) => void, onChange: () => void) {
+  let live = true;
+  const stop = observeViewer(() => {
+    live = false;
+    onChange();
+  });
+  const check = () => {
+    void pageViewer().then(({ session }) => {
+      if (!live || window.location.pathname !== pathname) return;
+      if (session.authRequired && (!session.signedIn || !session.user)) {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("_rsc");
+        const next = pathname + (params.size ? `?${params}` : "");
+        window.location.replace(`/login?next=${encodeURIComponent(next)}`);
+        return;
+      }
+      onReady(session);
+    }).catch(() => {
+      // A connection failure is not evidence of a signed-out account.
+      if (live) window.addEventListener("online", check, { once: true });
+    });
+  };
+  if (live && !isPublicPage(pathname)) check();
+  return () => {
+    live = false;
+    stop();
+    window.removeEventListener("online", check);
+  };
+}
+
 /* ───────────── Shell ───────────── */
 
 export function GardenShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
-  const router = useRouter();
-  const isAuthPage = pathname === "/login" || pathname === "/register";
+  const publicPage = isPublicPage(pathname);
+  const [journal, setJournal] = useState(false);
   const [quietMode, setQuietMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [wallet, setWallet] = useState<GardenWallet | null>(null);
   const [account, setAccount] = useState<{ displayName: string; email: string; islandName: string } | null>(null);
-  const [authRequired, setAuthRequired] = useState(false);
+  const [changed, setChanged] = useState(false);
   const [gardenerOpen, setGardenerOpen] = useState(false);
   const [request, setRequest] = useState<(GardenerRequest & { nonce: number }) | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const counter = useRef(0);
+  const walletRequest = useRef(0);
 
   useEffect(() => {
     setQuietMode(readPref("idea-branch:quiet", false));
@@ -130,43 +153,55 @@ export function GardenShell({ children }: { children: ReactNode }) {
   );
 
   const refreshWallet = useCallback(async (next?: GardenWallet | null) => {
+    const requestId = ++walletRequest.current;
     if (isWallet(next)) {
       setWallet(next);
       return;
     }
     try {
-      const res = await fetch("/api/market?walletOnly=1", { cache: "no-store" });
+      const res = await gardenFetch("/api/market?walletOnly=1", { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       const found = data?.wallet ?? data;
-      if (isWallet(found)) setWallet(found);
+      if (requestId === walletRequest.current && isWallet(found)) setWallet(found);
     } catch {
       /* offline: keep showing the last known wallet */
     }
   }, []);
 
+  const clearAccount = useCallback(() => {
+    walletRequest.current++;
+    setJournal(false); setGardenerOpen(false); setRequest(null);
+    setAccount(null); setWallet(null); setToast(null);
+  }, []);
   useEffect(() => {
-    if (isAuthPage) return;
+    if (changed) return;
+    if (publicPage) clearAccount();
     const onRefresh = () => void refreshWallet();
-    onRefresh();
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data) return;
-        setAuthRequired(Boolean(data.authRequired));
-        if (data.user) setAccount(data.user);
-      })
-      .catch(() => {});
-    window.addEventListener(GARDEN_REFRESH_EVENT, onRefresh);
-    return () => window.removeEventListener(GARDEN_REFRESH_EVENT, onRefresh);
-  }, [refreshWallet, isAuthPage]);
+    const stop = watchGardenSession(pathname, (session) => {
+      setAccount(session.signedIn ? session.user : null);
+      onRefresh();
+      window.addEventListener(GARDEN_REFRESH_EVENT, onRefresh);
+    }, () => {
+      clearAccount();
+      setChanged(true);
+    });
+    return () => {
+      stop();
+      window.removeEventListener(GARDEN_REFRESH_EVENT, onRefresh);
+    };
+  }, [refreshWallet, pathname, publicPage, clearAccount, changed]);
 
   const signOut = useCallback(async () => {
-    await fetch("/api/auth/logout", { method: "POST", headers: { "x-idea-branch-ui": "1" } }).catch(() => {});
-    setAccount(null);
-    router.push("/login");
-    router.refresh();
-  }, [router]);
+    const result = await gardenFetch("/api/auth/logout", { method: "POST", headers: { "x-idea-branch-ui": "1" } }).catch(() => null);
+    if (!result?.ok) {
+      setToast({ id: ++counter.current, levelUp: false, text: "Could not sign out. Check your connection and try again." });
+      return;
+    }
+    clearAccount();
+    announceAccountChange();
+    window.location.replace("/login");
+  }, [clearAccount]);
 
   const openGardener = useCallback((input?: string | GardenerRequest) => {
     /* Tolerates being used directly as an onClick handler: a click event is not a request. */
@@ -196,14 +231,20 @@ export function GardenShell({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<GardenShellValue>(
-    () => ({ quietMode, toggleQuietMode, soundEnabled, toggleSound, playGardenChime, wallet, refreshWallet, openGardener, closeGardener, gardenerOpen, showRewardToast }),
-    [quietMode, toggleQuietMode, soundEnabled, toggleSound, playGardenChime, wallet, refreshWallet, openGardener, closeGardener, gardenerOpen, showRewardToast],
+    () => ({ account, signOut: account ? signOut : undefined, quietMode, toggleQuietMode, soundEnabled, toggleSound, playGardenChime, wallet, refreshWallet, openGardener, closeGardener, gardenerOpen, showRewardToast }),
+    [account, signOut, quietMode, toggleQuietMode, soundEnabled, toggleSound, playGardenChime, wallet, refreshWallet, openGardener, closeGardener, gardenerOpen, showRewardToast],
   );
 
-  const current = (href: string) => (isRoomActive(pathname, href) ? ("page" as const) : undefined);
   const quietTitle = quietMode ? "Quiet mode is on — wake the garden" : "Quiet mode — calm the motion and chimes";
 
-  if (isAuthPage) {
+  if (changed) return <main className="shell-change" role="alert">
+    <img src="/art/asterweave/crest.webp" alt="" width={68} height={68} />
+    <h1>The account changed</h1>
+    <p>This tab has paused. Your saved game is still with your account.</p>
+    <StoryButton variant="primary" onClick={() => window.location.replace("/login")}>Choose account</StoryButton>
+  </main>;
+
+  if (publicPage) {
     return <GardenShellContext.Provider value={value}>{children}</GardenShellContext.Provider>;
   }
 
@@ -214,71 +255,27 @@ export function GardenShell({ children }: { children: ReactNode }) {
           Skip to the garden
         </a>
 
-        <header className="shell-header">
-          <Link href="/world" className="shell-brand">
-            <img src="/art/tidegrove-emblem.webp" width={34} height={34} alt="" />
-            <span className="shell-brand__name">Tidegrove</span>
-          </Link>
-
-          <nav className="shell-nav" aria-label="Garden rooms">
-            {ROOMS.map((room) => (
-              <Link key={room.href} href={room.href} className="shell-nav__link" aria-current={current(room.href)}>
-                {room.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="shell-tools">
-            <Link href="/market" className="wallet-badge" title="Your wallet — open the Seed Stall">
-              <span className="wallet-badge__coin">
-                <GardenGlyph name="sun" tone="sun" size={18} />
-                {wallet ? compact(wallet.sunbeams) : "–"}
-                <span className="visually-hidden"> Sunbeams,</span>
-              </span>
-              <span className="wallet-badge__coin">
-                <GardenGlyph name="droplet" tone="dew" size={18} />
-                {wallet ? compact(wallet.dewdrops) : "–"}
-                <span className="visually-hidden"> Dewdrops. Open the Seed Stall</span>
-              </span>
+        {pathname !== "/world" && <>
+          <header className="shell-header">
+            <Link href="/world" className="shell-brand">
+              <img src="/art/asterweave/crest.webp" width={34} height={34} alt="" />
+              <span className="shell-brand__name">Asterweave</span>
             </Link>
-            <Link href="/gate" className="shell-tool" title="Garden Gate — AI clients, approvals and undo" aria-current={current("/gate")}>
-              <GardenGlyph name="gate" />
-              <span className="shell-tool__label">Gate</span>
-            </Link>
-            <button type="button" className="shell-tool shell-tool--ask" aria-label="Ask Sproutling, your AI gardener" title="Ask AI Companions (MCP)" onClick={() => openGardener()}>
-              <SproutlingAvatar size={22} />
-              <span className="shell-tool__label">Ask AI</span>
-            </button>
-            <button type="button" className="shell-tool shell-tool--quiet" aria-pressed={quietMode} title={quietTitle} onClick={toggleQuietMode}>
-              <GardenGlyph name="moon" />
-              <span className="shell-tool__label">Quiet</span>
-            </button>
-            {account && authRequired ? (
-              <button type="button" className="shell-tool" title={`Signed in as ${account.displayName} (${account.email}) — click to sign out`} onClick={() => void signOut()}>
-                <GardenGlyph name="shield" size={16} />
-                <span className="shell-tool__label">{account.displayName.split(" ")[0]} · Out</span>
+            <div className="shell-tools">
+              <button type="button" className="shell-tool" onClick={() => openGardener()} aria-label="Ask the Gardener">
+                <img src="/art/ai-gardener-sproutling.webp" width={32} height={32} alt="" /><span>Gardener</span>
               </button>
-            ) : !account ? (
-              <Link href="/login" className="shell-tool" title="Sign in or create your personal Tidegrove account">
-                <GardenGlyph name="shield" size={16} />
-                <span className="shell-tool__label">Sign in</span>
-              </Link>
-            ) : null}
-          </div>
-        </header>
+              <button type="button" className="shell-tool" aria-haspopup="dialog" aria-expanded={journal} onClick={() => setJournal(true)}>
+                <img src="/art/hud-guide.webp" width={28} height={28} alt="" />Journal
+              </button>
+            </div>
+          </header>
+          {journal && <WayfarerJournal shell={value} onClose={() => setJournal(false)} />}
+        </>}
 
         <div id="garden-content" className="garden-shell__content" tabIndex={-1}>
           {children}
         </div>
-
-        <nav className="shell-dock" aria-label="Garden rooms">
-          {ROOMS.map((room) => (
-            <Link key={room.href} href={room.href} className="shell-dock__link" aria-current={current(room.href)}>
-              <GardenGlyph name={room.glyph} size={22} />
-              {room.short}
-            </Link>
-          ))}
-        </nav>
 
         {toast ? <RewardToast key={toast.id} text={toast.text} reward={toast.reward} levelUp={toast.levelUp} onDone={() => setToast(null)} /> : null}
 

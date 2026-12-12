@@ -1,0 +1,77 @@
+{
+  "folders": [
+    {
+      "name": "Asterweave",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "typescript.tsdk": "node_modules/typescript/lib",
+    "files.exclude": {
+      "**/.next": true,
+      "**/node_modules": true,
+      "**/.waypost-ui": true,
+      "**/*.tsbuildinfo": true
+    },
+    "search.exclude": {
+      "**/docs/story.html": true,
+      "**/.waypost-ui": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Play Asterweave",
+        "type": "shell",
+        "command": "npm run dev",
+        "problemMatcher": [],
+        "isBackground": true
+      },
+      {
+        "label": "Test the game",
+        "type": "shell",
+        "command": "npm run test",
+        "problemMatcher": [],
+        "group": "test"
+      },
+      {
+        "label": "Verify architecture, lessons and UI",
+        "type": "shell",
+        "command": "npm run verify",
+        "problemMatcher": []
+      },
+      {
+        "label": "Update the illustrated story",
+        "type": "shell",
+        "command": "npm run story:write",
+        "problemMatcher": []
+      },
+      {
+        "label": "Review story and scenes",
+        "type": "shell",
+        "command": "npm run check:scenes",
+        "problemMatcher": []
+      },
+      {
+        "label": "Review lessons and answers",
+        "type": "shell",
+        "command": "npm run check:lessons",
+        "problemMatcher": []
+      },
+      {
+        "label": "Inspect local UI",
+        "type": "shell",
+        "command": "npm run ui:probe",
+        "problemMatcher": []
+      },
+      {
+        "label": "Build Asterweave",
+        "type": "shell",
+        "command": "npm run build",
+        "problemMatcher": [],
+        "group": "build"
+      }
+    ]
+  }
+}

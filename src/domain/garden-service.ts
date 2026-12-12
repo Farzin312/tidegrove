@@ -2,7 +2,7 @@ import { evaluateRealLifeUnlocks, type RealLifeUnlockKey, type RealLifeUnlockSta
 import { buildArchipelago } from "@/contracts/archipelago";
 import { deriveDriftEncounters } from "@/contracts/encounters";
 import type { FixturePreset, GardenExportBundle, ReviewPreferences } from "@/contracts/types";
-import { isAuthRequired } from "@/storage/auth";
+import { isAuthRequired, seedPouchKey } from "@/storage/auth";
 import { getDb, type DbClient } from "@/storage/db";
 import { seedFixture, type SeedFixtureResult } from "@/storage/fixtures";
 import { LOCAL_OWNER_USER_ID } from "@/storage/schema";
@@ -17,6 +17,9 @@ import { GateAndBackupOps } from "./gate-ops";
 import { LifeInsightOperations, type IdentityPortrait } from "./insight-ops";
 import { VitalityOperations } from "./vitality-ops";
 import { QuestOperations } from "./quest-ops";
+import { starfall, studyBrief } from "./starfall";
+import { practiceTurn, spokenLesson, spokenSummary, type SpokenSummary } from "./spoken-study";
+import { findVoiceLessons } from "./voice-atlas";
 
 export { DomainError, HUMAN_ACTOR, LOCAL_OWNER_USER_ID, type ActorContext, type IdentityPortrait };
 
@@ -33,6 +36,60 @@ export interface BootstrapOptions {
  * user: every read and write it performs is scoped to `userId`.
  */
 export class GardenService {
+  async adventure(actor: ActorContext, command?: unknown) {
+    if (actor.type !== "human") throw new DomainError("PLAYER_ONLY", 403, "Only a player can enter a trial.");
+    const outfit = command && typeof command === "object" && "action" in command && (command.action === "start" || command.action === "descend" || command.action === "explore")
+      ? (await this.getSanctuarySettings()).wayfarer : undefined;
+    return starfall(this.db, this.userId, command, Date.now(), outfit?.familiar, outfit?.tool);
+  }
+
+  async unlockSeedPouch(actor: ActorContext) {
+    if (actor.type !== "human") throw new DomainError("PLAYER_ONLY", 403, "Only the gardener can open the offline pouch.");
+    return { key: await this.db.transaction(tx => seedPouchKey(tx, this.userId)) };
+  }
+
+  async desk(actor: ActorContext, request: unknown) {
+    const { studyDesk } = await import("./study-desk");
+    return studyDesk(this.db, this.userId, actor, request);
+  }
+
+  async books(actor: ActorContext, request: unknown) {
+    if (this.userId === LOCAL_OWNER_USER_ID) {
+      throw new DomainError("AUTH_REQUIRED", 401, "Sign in with your own account to keep a private story shelf.");
+    }
+    const { storybook } = await import("./storybook");
+    return storybook(this.db, this.userId, actor, request);
+  }
+
+  async studyPlan(actor: ActorContext, includeScene = false) {
+    this.assertScope(actor, "read");
+    return studyBrief(this.db, this.userId, includeScene && actor.type === "human");
+  }
+
+  findVoiceLessons(actor: ActorContext, query: string) {
+    this.assertScope(actor, "read");
+    return findVoiceLessons(query);
+  }
+
+  /** Read-only voice lesson card. Never writes. */
+  async spokenLesson(actor: ActorContext, topic?: string) {
+    this.assertScope(actor, "read");
+    return spokenLesson(this.db, this.userId, spokenOwner(actor), topic);
+  }
+
+  /** One voice practice turn (start/resume/answer/hint). Needs read AND cultivate. */
+  async practiceByVoice(actor: ActorContext, command: unknown) {
+    this.assertScope(actor, "read");
+    this.assertScope(actor, "cultivate");
+    return practiceTurn(this.db, this.userId, spokenOwner(actor), command);
+  }
+
+  /** Private voice-practice totals, separate from the adventure (for the first-party story journal). */
+  async spokenSummary(actor: ActorContext): Promise<SpokenSummary> {
+    this.assertScope(actor, "read");
+    return spokenSummary(this.db, this.userId);
+  }
+
   private readonly core: DomainCore;
   private readonly captureOps: CaptureAndSearchOps;
   private readonly cultivateOps: CultivateAndGraphOps;
@@ -72,23 +129,19 @@ export class GardenService {
 
   /** Seeds this user's starter Sanctuary once. Safe to call on every request. */
   async ensureBootstrapped(
-    defaultPreset: FixturePreset = "typical",
+    defaultPreset: FixturePreset = "empty",
     options: BootstrapOptions = {},
   ): Promise<{ seeded: boolean; preset: string }> {
     const existing = await this.core.getMeta("fixture_preset");
     if (existing) return { seeded: false, preset: existing };
-    try {
-      await seedFixture(this.db, defaultPreset, {
-        userId: this.userId,
-        includeDemoClients: options.includeDemoClients ?? this.demoClientsAllowedByDefault(),
-      });
-      return { seeded: true, preset: defaultPreset };
-    } catch (err) {
-      // A concurrent first request for the same user may have won the race; its seed is fine.
-      const after = await this.core.getMeta("fixture_preset");
-      if (after) return { seeded: false, preset: after };
-      throw err;
-    }
+    const seed = await seedFixture(this.db, defaultPreset, {
+      userId: this.userId,
+      initialize: true,
+      includeDemoClients: options.includeDemoClients ?? this.demoClientsAllowedByDefault(),
+    });
+    return seed.alreadyInitialized
+      ? { seeded: false, preset: await this.getActiveFixture() }
+      : { seeded: true, preset: defaultPreset };
   }
 
   async loadFixture(preset: FixturePreset, options: BootstrapOptions = {}): Promise<SeedFixtureResult> {
@@ -99,7 +152,7 @@ export class GardenService {
   }
 
   async getActiveFixture(): Promise<string> {
-    return (await this.core.getMeta("fixture_preset")) ?? "typical";
+    return (await this.core.getMeta("fixture_preset")) ?? "empty";
   }
 
   // ---------------------------------------------------------------------------
@@ -126,8 +179,21 @@ export class GardenService {
   // Capture, search & cultivation
   // ---------------------------------------------------------------------------
 
+  // An idea, its history, links and reward must commit together. On PostgreSQL
+  // serialize writes for this owner before checking a receipt or today's watering.
+  // SQLite already holds the write lock for the duration of the transaction.
+  private writeIdeas<T>(write: (core: DomainCore, capture: CaptureAndSearchOps) => Promise<T>): Promise<T> {
+    return this.db.transaction(async tx => {
+      if (tx.dialect === "postgres") {
+        await tx.queryOne("SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE", [this.userId]);
+      }
+      const core = new DomainCore(tx, this.userId);
+      return write(core, new CaptureAndSearchOps(core));
+    });
+  }
+
   captureIdeas(rawInput: unknown, actor: ActorContext = HUMAN_ACTOR) {
-    return this.captureOps.captureIdeas(rawInput, actor);
+    return this.writeIdeas((_, capture) => capture.captureIdeas(rawInput, actor));
   }
 
   waterIdea(
@@ -135,7 +201,7 @@ export class GardenService {
     input: { openQuestion?: string; tendingNote?: string } = {},
     actor: ActorContext = HUMAN_ACTOR,
   ) {
-    return this.captureOps.waterIdea(id, input, actor);
+    return this.writeIdeas((_, capture) => capture.waterIdea(id, input, actor));
   }
 
   searchIdeas(rawInput: unknown = {}, actor: ActorContext = HUMAN_ACTOR) {
@@ -167,7 +233,7 @@ export class GardenService {
   }
 
   createBranch(rawInput: unknown, actor: ActorContext = HUMAN_ACTOR) {
-    return this.cultivateOps.createBranch(rawInput, actor);
+    return this.writeIdeas((core, capture) => new CultivateAndGraphOps(core, capture).createBranch(rawInput, actor));
   }
 
   linkIdeas(rawInput: unknown, actor: ActorContext = HUMAN_ACTOR) {
@@ -522,9 +588,12 @@ export class GardenService {
   }
 }
 
+function spokenOwner(actor: ActorContext): string {
+  return actor.type === "human" ? "human" : `client:${actor.connectionId ?? actor.label}`;
+}
+
 /**
- * Returns a bootstrapped GardenService for one user. Local owner in local-open mode gets the demo
- * visitor passes (dev/tests); every other user gets a private starter Sanctuary without them.
+ * Every player starts in a clearing. Demo gardens require an explicit local fixture load.
  */
 export async function getGardenService(
   userId: string = LOCAL_OWNER_USER_ID,
@@ -532,7 +601,7 @@ export async function getGardenService(
 ): Promise<GardenService> {
   const db = dbOverride ?? (await getDb());
   const service = new GardenService(db, userId);
-  await service.ensureBootstrapped("typical");
+  await service.ensureBootstrapped("empty");
   return service;
 }
 

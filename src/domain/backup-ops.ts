@@ -8,7 +8,10 @@ import type {
   IdeaStance,
   SourceRecord,
 } from "@/contracts/types";
+import type { DbClient, SqlParam } from "@/storage/db";
 import { DomainCore, DomainError, HUMAN_ACTOR, nowIso, parseJson } from "./base";
+import { parseBackupBundle } from "./backup-bundle";
+import { getBackupIds, hasBlockSource } from "./backup-ids";
 import type { DraftOperations } from "./draft-ops";
 import type { ForecastAndReviewOps } from "./forecast-review-ops";
 
@@ -30,21 +33,53 @@ const INSERT_DRAFT_SQL = `INSERT INTO drafts (id, user_id, title, purpose, audie
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 const INSERT_DRAFT_REVISION_SQL = `INSERT INTO draft_revisions (id, user_id, draft_id, revision, title, blocks_json, actor_label, reason, created_at)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+const INSERT_FTS_SQL = `INSERT INTO ideas_fts (idea_id, user_id, title, verbatim_text, assistant_summary, tags_text)
+  VALUES (?, ?, ?, ?, ?, ?)`;
 
-/** Tables replaced by a garden restore, children first (static SQL only — never interpolated). */
+async function insertBackupRows(tx: DbClient, sql: string, rows: SqlParam[][]) {
+  const valuesStart = sql.indexOf("VALUES (") + "VALUES ".length;
+  const prefix = sql.slice(0, valuesStart);
+  const placeholder = sql.slice(valuesStart);
+  // Keep each statement within SQLite's and PostgreSQL's parameter budgets.
+  for (let start = 0; start < rows.length; start += 32) {
+    const batch = rows.slice(start, start + 32);
+    await tx.execute(prefix + batch.map(() => placeholder).join(", "), batch.flat());
+  }
+}
+
+/** Delete children first. A legacy cross-account reference must never cascade. */
 const RESTORE_CLEAR_SQL = [
-  "DELETE FROM draft_revisions WHERE user_id = ?",
-  "DELETE FROM drafts WHERE user_id = ?",
-  "DELETE FROM reviews WHERE user_id = ?",
-  "DELETE FROM scenario_runs WHERE user_id = ?",
-  "DELETE FROM idea_edges WHERE user_id = ?",
-  "DELETE FROM idea_revisions WHERE user_id = ?",
-  "DELETE FROM content_dedup WHERE user_id = ?",
-  "DELETE FROM idempotency_keys WHERE user_id = ?",
-  "DELETE FROM ideas WHERE user_id = ?",
-  "DELETE FROM sources WHERE user_id = ?",
-  "DELETE FROM goals WHERE user_id = ?",
+  { sql: "DELETE FROM draft_revisions WHERE user_id = ?" },
+  { sql: "DELETE FROM reviews WHERE user_id = ?" },
+  { sql: "DELETE FROM scenario_runs WHERE user_id = ?" },
+  { sql: "DELETE FROM idea_edges WHERE user_id = ?" },
+  { sql: "DELETE FROM idea_revisions WHERE user_id = ?" },
+  { sql: "DELETE FROM content_dedup WHERE user_id = ?" },
+  { sql: "DELETE FROM idempotency_keys WHERE user_id = ?" },
+  { sql: "DELETE FROM goals WHERE user_id = ?" },
+  {
+    collection: "drafts",
+    sql: `DELETE FROM drafts WHERE user_id = ?
+          AND NOT EXISTS (SELECT 1 FROM draft_revisions WHERE draft_id = drafts.id)`,
+  },
+  {
+    collection: "ideas",
+    sql: `DELETE FROM ideas WHERE user_id = ?
+          AND NOT EXISTS (SELECT 1 FROM idea_revisions WHERE idea_id = ideas.id)
+          AND NOT EXISTS (SELECT 1 FROM idea_edges WHERE from_idea_id = ideas.id OR to_idea_id = ideas.id)
+          AND NOT EXISTS (SELECT 1 FROM reviews WHERE idea_id = ideas.id)
+          AND NOT EXISTS (SELECT 1 FROM scenario_runs WHERE idea_id = ideas.id)`,
+  },
+  {
+    collection: "sources",
+    sql: `DELETE FROM sources WHERE user_id = ?
+          AND NOT EXISTS (SELECT 1 FROM ideas WHERE source_id = sources.id)`,
+  },
 ] as const;
+
+function restoreFailed(): DomainError {
+  return new DomainError("RESTORE_FAILED", 400, "Backup restore failed and was safely rolled back.");
+}
 
 /** User-scoped garden export (JSON bundle) and transactional restore. */
 export class BackupOperations {
@@ -129,12 +164,21 @@ export class BackupOperations {
     )
       .filter((r) => allowedIds.has(String(r.idea_id)))
       .map((r) => this.forecastReview.rowToScenario(r));
+    const scenarioIds = new Set(scenarios.map(scenario => scenario.id));
+    for (const scenario of scenarios) {
+      if (scenario.parentScenarioId && !scenarioIds.has(scenario.parentScenarioId)) scenario.parentScenarioId = null;
+    }
     const reviews = (
       await this.core.query<Record<string, unknown>>("SELECT * FROM reviews WHERE user_id = ?", [userId])
     )
       .filter((r) => allowedIds.has(String(r.idea_id)))
       .map((r) => this.forecastReview.rowToReview(r));
-    const drafts = (await this.drafts.listDrafts(HUMAN_ACTOR)).filter((d) => includePrivate || d.privacy.clientReadable);
+    const privateIdeas = new Set(allIdeas.filter(idea => !idea.privacy.clientReadable).map(idea => idea.id));
+    const drafts = (await this.drafts.listDrafts(HUMAN_ACTOR)).filter(draft => includePrivate || (
+      draft.privacy.clientReadable &&
+      !draft.linkedIdeaIds.some(id => privateIdeas.has(id)) &&
+      !hasBlockSource(draft.blocks, privateIdeas)
+    ));
     const draftIds = new Set(drafts.map((d) => d.id));
     const draftRevisions = (
       await this.core.query<Record<string, unknown>>("SELECT * FROM draft_revisions WHERE user_id = ?", [userId])
@@ -150,6 +194,11 @@ export class BackupOperations {
         reason: String(r.reason),
         createdAt: String(r.created_at),
       }));
+    if (!includePrivate) {
+      for (const revision of draftRevisions) {
+        if (hasBlockSource(revision.blocks, privateIdeas)) draftIds.delete(revision.draftId);
+      }
+    }
     return {
       schemaVersion: "idea-branch-v1",
       exportedAt: nowIso(),
@@ -160,8 +209,8 @@ export class BackupOperations {
       goals: await this.forecastReview.listGoals(),
       scenarios,
       reviews,
-      drafts,
-      draftRevisions,
+      drafts: drafts.filter(draft => draftIds.has(draft.id)),
+      draftRevisions: draftRevisions.filter(revision => draftIds.has(revision.draftId)),
     };
   }
 
@@ -169,47 +218,22 @@ export class BackupOperations {
    * Replaces this user's idea garden (sources, ideas, revisions, edges, goals, scenarios, reviews,
    * drafts) with the bundle inside ONE transaction. Everything the bundle does not carry — wallet,
    * Seed Stall, visitor passes, operation log, approvals, vitality, quests, learning, habits, life
-   * events and settings — is left untouched. Other users' rows are never read or written.
+   * events and settings — is left untouched.
    */
-  async restoreGardenJson(bundle: GardenExportBundle): Promise<{ restoredIdeas: number; restoredDrafts: number }> {
-    // Validate the entire backup bundle strictly BEFORE mutating a single row!
-    if (
-      !bundle ||
-      typeof bundle !== "object" ||
-      bundle.schemaVersion !== "idea-branch-v1" ||
-      !Array.isArray(bundle.sources) ||
-      !Array.isArray(bundle.ideas) ||
-      !Array.isArray(bundle.revisions) ||
-      !Array.isArray(bundle.edges) ||
-      !Array.isArray(bundle.goals) ||
-      !Array.isArray(bundle.scenarios) ||
-      !Array.isArray(bundle.reviews) ||
-      !Array.isArray(bundle.drafts) ||
-      !Array.isArray(bundle.draftRevisions)
-    ) {
-      throw new DomainError(
-        "INVALID_BUNDLE",
-        400,
-        "Invalid backup bundle: missing required schemaVersion or collection arrays.",
-      );
-    }
+  async restoreGardenJson(raw: unknown): Promise<{ restoredIdeas: number; restoredDrafts: number }> {
+    const bundle = parseBackupBundle(raw);
     const userId = this.core.userId;
 
     try {
       await this.core.db.transaction(async (tx) => {
-        const existingIdeaIds = await tx.query<{ id: string }>("SELECT id FROM ideas WHERE user_id = ?", [userId]);
-        for (const { id } of existingIdeaIds) {
-          await tx.syncIdeaFts(userId, {
-            id,
-            title: "",
-            verbatimText: "",
-            assistantSummary: null,
-            tags: [],
-            embeddable: false,
-          });
+        if (tx.dialect === "postgres") {
+          await tx.queryOne("SELECT id FROM users WHERE id = ? FOR NO KEY UPDATE", [userId]);
         }
-        for (const sql of RESTORE_CLEAR_SQL) {
-          await tx.execute(sql, [userId]);
+        const ids = await getBackupIds(tx, userId, bundle);
+        if (tx.dialect === "sqlite") await tx.execute("DELETE FROM ideas_fts WHERE user_id = ?", [userId]);
+        for (const statement of RESTORE_CLEAR_SQL) {
+          const { changes } = await tx.execute(statement.sql, [userId]);
+          if ("collection" in statement && changes !== ids.originalCount(statement.collection)) throw restoreFailed();
         }
         await tx.execute(
           `INSERT INTO app_meta (user_id, key, value) VALUES (?, 'fixture_preset', 'restored')
@@ -217,88 +241,66 @@ export class BackupOperations {
           [userId],
         );
 
-        for (const s of bundle.sources) {
-          await tx.execute(
-            INSERT_SOURCE_SQL,
-            [s.id, userId, s.fidelity, s.rawText, s.attestedConnectionId, s.claimedClientLabel, s.claimedModelName, s.capturedAt, s.batchId],
-          );
+        await insertBackupRows(tx, INSERT_SOURCE_SQL, bundle.sources.map(source => [
+          ids.sources.get(source.id)!, userId, source.fidelity, source.rawText,
+          ids.connection(source.attestedConnectionId), source.claimedClientLabel,
+          source.claimedModelName, source.capturedAt, ids.batch(source.batchId),
+        ]));
+        await insertBackupRows(tx, INSERT_IDEA_SQL, bundle.ideas.map(idea => [
+          ids.ideas.get(idea.id)!, userId, ids.sources.get(idea.sourceId)!, ids.batch(idea.batchId),
+          idea.sourceSpan ? JSON.stringify(idea.sourceSpan) : null, idea.title, idea.verbatimText,
+          idea.assistantSummary, idea.state, idea.authorship, idea.stance, idea.ringCount, idea.grafted ? 1 : 0,
+          JSON.stringify(idea.tags), JSON.stringify(idea.openQuestions), idea.privacy.clientReadable ? 1 : 0,
+          idea.privacy.embeddable ? 1 : 0, idea.privacy.resurfaceable ? 1 : 0, idea.sourceFidelity,
+          ids.connection(idea.attestedConnectionId), idea.claimedClientLabel, idea.revision, idea.revisitCount,
+          idea.lastUserEngagedAt, idea.createdAt, idea.updatedAt,
+        ]));
+        if (tx.dialect === "sqlite") {
+          await insertBackupRows(tx, INSERT_FTS_SQL, bundle.ideas
+            .filter(idea => idea.privacy.embeddable && idea.state !== "archived")
+            .map(idea => [
+              ids.ideas.get(idea.id)!, userId, idea.title, idea.verbatimText, idea.assistantSummary ?? "", idea.tags.join(" "),
+            ]));
         }
-        for (const i of bundle.ideas) {
-          await tx.execute(
-            INSERT_IDEA_SQL,
-            [
-              i.id, userId, i.sourceId, i.batchId, i.sourceSpan ? JSON.stringify(i.sourceSpan) : null, i.title,
-              i.verbatimText, i.assistantSummary, i.state, i.authorship, i.stance, i.ringCount, i.grafted ? 1 : 0,
-              JSON.stringify(i.tags), JSON.stringify(i.openQuestions), i.privacy.clientReadable ? 1 : 0,
-              i.privacy.embeddable ? 1 : 0, i.privacy.resurfaceable ? 1 : 0, i.sourceFidelity, i.attestedConnectionId,
-              i.claimedClientLabel, i.revision, i.revisitCount, i.lastUserEngagedAt, i.createdAt, i.updatedAt,
-            ],
-          );
-          await tx.syncIdeaFts(userId, {
-            id: i.id,
-            title: i.title,
-            verbatimText: i.verbatimText,
-            assistantSummary: i.assistantSummary,
-            tags: i.tags,
-            embeddable: i.privacy.embeddable && i.state !== "archived",
-          });
-        }
-        for (const rev of bundle.revisions) {
-          await tx.execute(
-            INSERT_REVISION_SQL,
-            [rev.id, userId, rev.ideaId, rev.revision, rev.title, rev.verbatimText, rev.assistantSummary, rev.stance, rev.state, JSON.stringify(rev.tags), rev.actorType, rev.attestedConnectionId, rev.claimedActorLabel, rev.reason, rev.createdAt],
-          );
-        }
-        for (const e of bundle.edges) {
-          await tx.execute(
-            INSERT_EDGE_SQL,
-            [e.id, userId, e.fromIdeaId, e.toIdeaId, e.relationType, e.rationale, e.status, e.origin, e.attestedConnectionId, e.createdAt],
-          );
-        }
-        for (const g of bundle.goals) {
-          await tx.execute(
-            INSERT_GOAL_SQL,
-            [g.id, userId, g.title, g.description, g.priority, g.hardConstraint, g.active ? 1 : 0, g.createdAt, g.updatedAt],
-          );
-        }
-        for (const sc of bundle.scenarios) {
-          await tx.execute(
-            INSERT_SCENARIO_SQL,
-            [
-              sc.id, userId, sc.ideaId, sc.parentScenarioId, sc.profileId, sc.title, JSON.stringify(sc.assumptions),
-              JSON.stringify(sc.tailwinds), JSON.stringify(sc.stormClouds), JSON.stringify(sc.frostConstraints),
-              JSON.stringify(sc.experiments), JSON.stringify(sc.ratings), sc.raterLabel, sc.attestedConnectionId,
-              sc.checkBackDueAt, sc.outcomeCheckBack ? JSON.stringify(sc.outcomeCheckBack) : null, sc.createdAt,
-            ],
-          );
-        }
-        for (const r of bundle.reviews) {
-          await tx.execute(
-            INSERT_REVIEW_SQL,
-            [r.id, userId, r.ideaId, r.scheduleType, r.dueAt, r.timezone, r.reason, r.status, r.feedbackNote, r.snoozedUntil, r.createdAt, r.updatedAt],
-          );
-        }
-        for (const d of bundle.drafts) {
-          await tx.execute(
-            INSERT_DRAFT_SQL,
-            [
-              d.id, userId, d.title, d.purpose, d.audience, d.tone, d.form, d.structure, d.aiContribution,
-              JSON.stringify(d.blocks), JSON.stringify(d.linkedIdeaIds), d.privacy.clientReadable ? 1 : 0,
-              d.privacy.embeddable ? 1 : 0, d.privacy.resurfaceable ? 1 : 0, d.revision, d.createdAt, d.updatedAt,
-            ],
-          );
-        }
-        for (const dr of bundle.draftRevisions) {
-          await tx.execute(
-            INSERT_DRAFT_REVISION_SQL,
-            [dr.id, userId, dr.draftId, dr.revision, dr.title, JSON.stringify(dr.blocks), dr.actorLabel, dr.reason, dr.createdAt],
-          );
-        }
+        await insertBackupRows(tx, INSERT_REVISION_SQL, bundle.revisions.map(revision => [
+          ids.revisions.get(revision.id)!, userId, ids.ideas.get(revision.ideaId)!, revision.revision,
+          revision.title, revision.verbatimText, revision.assistantSummary, revision.stance, revision.state,
+          JSON.stringify(revision.tags), revision.actorType, ids.connection(revision.attestedConnectionId),
+          revision.claimedActorLabel, revision.reason, revision.createdAt,
+        ]));
+        await insertBackupRows(tx, INSERT_EDGE_SQL, bundle.edges.map(edge => [
+          ids.edges.get(edge.id)!, userId, ids.ideas.get(edge.fromIdeaId)!, ids.ideas.get(edge.toIdeaId)!,
+          edge.relationType, edge.rationale, edge.status, edge.origin, ids.connection(edge.attestedConnectionId), edge.createdAt,
+        ]));
+        await insertBackupRows(tx, INSERT_GOAL_SQL, bundle.goals.map(goal => [
+          ids.goals.get(goal.id)!, userId, goal.title, goal.description, goal.priority, goal.hardConstraint,
+          goal.active ? 1 : 0, goal.createdAt, goal.updatedAt,
+        ]));
+        await insertBackupRows(tx, INSERT_SCENARIO_SQL, bundle.scenarios.map(scenario => [
+          ids.scenarios.get(scenario.id)!, userId, ids.ideas.get(scenario.ideaId)!,
+          ids.scenarioParent(scenario.parentScenarioId), scenario.profileId, scenario.title,
+          JSON.stringify(scenario.assumptions), JSON.stringify(scenario.tailwinds), JSON.stringify(scenario.stormClouds),
+          JSON.stringify(scenario.frostConstraints), JSON.stringify(scenario.experiments), JSON.stringify(scenario.ratings),
+          scenario.raterLabel, ids.connection(scenario.attestedConnectionId), scenario.checkBackDueAt,
+          scenario.outcomeCheckBack ? JSON.stringify(scenario.outcomeCheckBack) : null, scenario.createdAt,
+        ]));
+        await insertBackupRows(tx, INSERT_REVIEW_SQL, bundle.reviews.map(review => [
+          ids.reviews.get(review.id)!, userId, ids.ideas.get(review.ideaId)!, review.scheduleType, review.dueAt,
+          review.timezone, review.reason, review.status, review.feedbackNote, review.snoozedUntil, review.createdAt, review.updatedAt,
+        ]));
+        await insertBackupRows(tx, INSERT_DRAFT_SQL, bundle.drafts.map(draft => [
+          ids.drafts.get(draft.id)!, userId, draft.title, draft.purpose, draft.audience, draft.tone, draft.form,
+          draft.structure, draft.aiContribution, JSON.stringify(ids.blocks(draft.blocks)),
+          JSON.stringify(ids.ideaLinks(draft.linkedIdeaIds)), draft.privacy.clientReadable && !ids.privateDrafts.has(draft.id) ? 1 : 0,
+          draft.privacy.embeddable ? 1 : 0, draft.privacy.resurfaceable ? 1 : 0, draft.revision, draft.createdAt, draft.updatedAt,
+        ]));
+        await insertBackupRows(tx, INSERT_DRAFT_REVISION_SQL, bundle.draftRevisions.map(revision => [
+          ids.draftRevisions.get(revision.id)!, userId, ids.drafts.get(revision.draftId)!, revision.revision,
+          revision.title, JSON.stringify(ids.blocks(revision.blocks)), revision.actorLabel, revision.reason, revision.createdAt,
+        ]));
       });
     } catch (err) {
-      throw err instanceof DomainError
-        ? err
-        : new DomainError("RESTORE_FAILED", 400, "Backup restore failed and was safely rolled back.");
+      throw err instanceof DomainError ? err : restoreFailed();
     }
     return { restoredIdeas: bundle.ideas.length, restoredDrafts: bundle.drafts.length };
   }

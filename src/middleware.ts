@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE_NAME = "tidegrove_session";
 
 const PUBLIC_EXACT_PATHS = new Set([
+  "/story",
   "/login",
   "/register",
   "/manifest.json",
@@ -10,12 +11,15 @@ const PUBLIC_EXACT_PATHS = new Set([
   "/favicon.ico",
 ]);
 
-const PUBLIC_PREFIXES = ["/login/", "/register/", "/api/", "/_next/", "/art/", "/icon-"];
+const PUBLIC_PREFIXES = ["/story/", "/login/", "/register/", "/api/", "/_next/", "/art/", "/icon-"];
 
 function isAuthRequired(): boolean {
+  // A hosted game must never fall back to the shared local garden.
+  if (process.env.VERCEL === "1") return true;
+  if (process.env.TIDEGROVE_BETA_KEY !== undefined) return true;
   if (process.env.TIDEGROVE_AUTH_MODE === "local_open") return false;
   if (process.env.TIDEGROVE_AUTH_MODE === "required") return true;
-  return Boolean(process.env.DATABASE_URL?.trim()) || process.env.VERCEL === "1";
+  return Boolean(process.env.DATABASE_URL?.trim());
 }
 
 function isPublicPath(pathname: string): boolean {

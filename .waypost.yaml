@@ -1,6 +1,6 @@
 # Waypost v1 repository contract. See https://github.com/Farzin312/waypost
 schema_version: "1"
-name: idea-branch
+name: asterweave
 extends: builtin:app-ui@1.2.0
 policy:
     trust_paths:
@@ -97,6 +97,18 @@ components:
         - mcp
         - ui-primitives
         - ui-features
+    - id: story-reference
+      root: scripts
+      kind: library
+      language: typescript
+      description: Story index and illustrated HTML and Markdown generator for developers and agents
+      paths:
+        - scripts/story-map*.ts
+        - scripts/scene-audit.ts
+      depends_on:
+        - contracts
+        - domain
+        - ui-features
     - id: tests
       root: tests
       kind: library
@@ -110,6 +122,7 @@ components:
         - domain
         - mcp
         - app
+        - story-reference
 checks:
     - id: ts-typecheck
       command: npm run typecheck
@@ -177,6 +190,26 @@ checks:
       description: Static UI contract verification
       requires_bin: waypost-ui
       report: .waypost/ui-static.findings.json
+    - id: scene-continuity
+      command: npm run scenes:check
+      paths:
+        - src/components/world/**
+        - src/components/shell/**
+        - src/app/globals.css
+        - src/contracts/**
+        - public/art/starfall/**
+        - scripts/story-map*.ts
+        - scripts/scene-audit.ts
+        - scripts/world-styles.mjs
+        - docs/story.html
+        - docs/story/**
+        - docs/08-starfall-story.md
+        - docs/09-atlas-stories.md
+        - package.json
+      required: true
+      timeout_seconds: 90
+      requires_bin: npm
+      description: Check scene assets, character continuity, stylesheet coverage and story references
     - id: visual-standards
       command: node scripts/check-visual-standards.mjs
       paths:
@@ -186,6 +219,67 @@ checks:
       timeout_seconds: 60
       description: Flat architectural visual craft & zero-gradient standards gate
 skills:
+    - id: asterweave-scene-review
+      source: repo
+      kind: invariant
+      trigger: auto
+      paths:
+          - src/components/world/starfall/**
+          - src/components/world/battle/**
+          - src/components/world/expedition/stage/**
+          - src/components/world/companion-*
+          - src/components/world/CompanionStage.tsx
+          - src/components/world/sanctuary-*
+          - src/components/world/wayfarer-*
+          - src/components/world/SanctuaryCanvas.tsx
+          - src/components/shell/GardenerDrawer.tsx
+          - public/art/starfall/**
+          - src/contracts/realm-arcs.ts
+          - src/contracts/far-shores.ts
+          - scripts/scene-audit.ts
+    - id: asterweave-lesson-review
+      source: repo
+      kind: invariant
+      trigger: auto
+      paths:
+          - scripts/export-atlas*.mjs
+          - scripts/atlas-*.mjs
+          - scripts/story-map*.ts
+          - src/components/world/starfall/books/**
+          - src/components/world/starfall/PracticeBreak.tsx
+          - src/components/world/starfall/Foundations.tsx
+          - src/components/world/duel/*Review*
+          - src/components/world/expedition/*Review*
+          - src/contracts/study-links.ts
+          - src/contracts/far-shores.ts
+          - src/contracts/review-plan.ts
+          - src/components/world/starfall/NightSchool.tsx
+          - src/components/world/starfall/ReviewPlan.tsx
+          - src/contracts/storybook*.ts
+          - src/domain/storybook*.ts
+          - src/domain/book-drafts*.ts
+          - src/contracts/chapter-guides*.ts
+          - src/contracts/starfall.ts
+          - src/contracts/numeric-entry.ts
+          - src/contracts/study-desk.ts
+          - src/domain/atlas-*
+          - src/domain/desk-*
+          - src/domain/study-desk.ts
+          - src/domain/starfall.ts
+          - src/domain/star-questions.ts
+          - src/domain/learning-turn.ts
+          - src/domain/practice-set.ts
+          - src/domain/grade-turn.ts
+          - src/domain/instrument-*.ts
+          - src/domain/realm-locks*.ts
+          - src/domain/lantern-pier.ts
+          - src/domain/quest-problems.ts
+          - src/domain/workshop.ts
+          - src/domain/voice-*.ts
+          - src/components/world/starfall/desk/**
+          - src/components/world/starfall/TrialPanel.tsx
+          - src/components/world/starfall/FieldNotes.tsx
+          - src/components/world/starfall/PracticeSet.tsx
     - id: tidegrove-visual-craft
       source: repo
       kind: invariant
@@ -206,6 +300,10 @@ skills:
           - src/contracts/archipelago.ts
           - src/contracts/encounters.ts
 agents:
+    - id: scene-continuity
+      kind: invariant
+      purpose: context-isolation
+      read_only: true
     - id: visual-critic
       kind: invariant
       purpose: context-isolation

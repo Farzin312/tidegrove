@@ -45,6 +45,8 @@ export interface SeedFixtureOptions {
    * auth is not required (local dev & tests); cloud/registered users never get them implicitly.
    */
   includeDemoClients?: boolean;
+  /** First access reserves the garden once. Only an explicit fixture reset may clear data. */
+  initialize?: boolean;
 }
 
 export interface SeedFixtureResult {
@@ -52,6 +54,7 @@ export interface SeedFixtureResult {
   ideasSeeded: number;
   userId: string;
   demoClientsSeeded: boolean;
+  alreadyInitialized?: true;
 }
 
 export function shouldSeedDemoClientsByDefault(userId: string): boolean {
@@ -59,7 +62,7 @@ export function shouldSeedDemoClientsByDefault(userId: string): boolean {
 }
 
 /**
- * Wipes and reseeds ONE user's Sanctuary. Never touches any other user's rows.
+ * Prepares one player's Sanctuary, replacing their rows only for an explicit reset.
  *
  * Accepts either an options object or (for brevity) the userId string as the third argument.
  */
@@ -77,29 +80,34 @@ export async function seedFixture(
   return db.transaction(async (tx) => {
     const id = (base: string) => fixtureId(userId, base);
 
-    await tx.clearUserData(userId);
-    await ensureUserDefaults(tx, userId);
-    await tx.execute(
+    if (!options.initialize) await tx.clearUserData(userId);
+    // A read before this transaction can race the other tabs opening a new account.
+    // Claim the first visit under the same transaction as the starter items.
+    const claim = await tx.execute(
       `INSERT INTO app_meta (user_id, key, value) VALUES (?, 'fixture_preset', ?)
-       ON CONFLICT (user_id, key) DO UPDATE SET value = excluded.value`,
+       ON CONFLICT (user_id, key) DO NOTHING`,
       [userId, preset],
     );
+    if (claim.changes === 0) {
+      return { alreadyInitialized: true, preset, userId, ideasSeeded: 0, demoClientsSeeded: false };
+    }
+    await ensureUserDefaults(tx, userId);
 
     // Warm cozy garden wallet & Seed Stall catalog
     await tx.execute(
       `INSERT INTO garden_wallet (user_id, sunbeams, dewdrops, watering_can_tier, unlocked_upgrades_json, total_waterings)
        VALUES (?, ?, ?, 'tin', ?, ?)
-       ON CONFLICT (user_id) DO UPDATE SET
+       ON CONFLICT (user_id) DO ${options.initialize && preset === "empty" ? "NOTHING" : `UPDATE SET
          sunbeams = excluded.sunbeams,
          dewdrops = excluded.dewdrops,
          watering_can_tier = excluded.watering_can_tier,
          unlocked_upgrades_json = excluded.unlocked_upgrades_json,
-         total_waterings = excluded.total_waterings`,
+         total_waterings = excluded.total_waterings`}`,
       [
         userId,
         preset === "empty" ? 30 : 85,
         preset === "empty" ? 20 : 60,
-        JSON.stringify(["firefly_chorus"]),
+        JSON.stringify(preset === "empty" ? [] : ["firefly_chorus"]),
         preset === "empty" ? 0 : 4,
       ],
     );

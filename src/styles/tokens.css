@@ -18,6 +18,13 @@
   --color-haze: rgba(248, 241, 225, 0.65); /* archival sheet highlight */
   --paper-texture: url("/art/tex-parchment-paper.webp");
   --paper-texture-deep: url("/art/tex-parchment-deep.webp");
+  --paper-folio: url("/art/starfall/archive/folio.webp");
+  --color-wax: #742f27;
+  --color-star-ink: #101a2d;
+  --color-star-veil: rgba(13, 22, 40, .93);
+  --color-star-rival: #ee8f83;
+  --color-star-urgent: #ffada1;
+  --color-star-impact: #ffc6b2;
 
   /* Ink — authentic iron-gall walnut & engraved sepia */
   --color-ink: #251b11; /* deep iron-gall espresso walnut ink */
@@ -161,6 +168,6 @@
 @media (max-width: 819.98px) {
   :root {
     --header-h: 54px;
-    --dock-h: 66px;
+
   }
 }

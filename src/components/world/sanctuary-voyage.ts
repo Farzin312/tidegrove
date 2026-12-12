@@ -1,12 +1,9 @@
 /**
- * Tidegrove Sanctuary — living ocean with shimmering lagoon surf, distant horizon sky-islands,
- * moored Wooden Sky-Skiff, Cloud-Glider wings, and voyage wind streaks.
+ * Tidegrove Sanctuary — moored Wooden Sky-Skiff, Cloud-Glider wings, and voyage wind streaks.
  */
 import * as THREE from "three";
-import { CORE_ARCHIPELAGO_ISLANDS, type TravelVessel } from "@/contracts/archipelago";
+import type { TravelVessel } from "@/contracts/archipelago";
 import {
-  OCEAN_Y,
-  TUFT,
   ball,
   canvasTexture,
   glowMat,
@@ -17,9 +14,7 @@ import {
   rnd,
   softDotTexture,
   soften,
-  swell,
   toon,
-  waterClock,
   type Vec3Tuple,
 } from "./sanctuary-kit";
 
@@ -27,140 +22,6 @@ const TAU = Math.PI * 2;
 const smooth = THREE.MathUtils.smoothstep;
 const { clamp, lerp } = THREE.MathUtils;
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-
-/** Living ocean: slow swell in the vertices, interference shimmer, sun glints, and sunlit lagoon surf. */
-const OCEAN_VERTEX = `uniform float uTime; varying vec3 vSea; varying float vSwell;
-#include <fog_pars_vertex>
-void main() {
-  vec3 p = position;
-  float swell = sin(p.x * 0.34 + uTime * 0.9) * 0.5 + sin(p.z * 0.27 - uTime * 0.7 + p.x * 0.11) * 0.35 + sin((p.x + p.z) * 0.71 + uTime * 1.3) * 0.15;
-  p.y += swell * 0.17 * (1.0 - smoothstep(60.0, 190.0, length(p.xz)));
-  vSwell = swell; vSea = p;
-  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
-#include <fog_vertex>
-}`;
-
-const OCEAN_FRAGMENT = `
-uniform float uTime; uniform vec3 uTint; uniform vec3 uDeep; uniform vec3 uFoam; uniform vec3 uSun; varying vec3 vSea; varying float vSwell;
-#include <fog_pars_fragment>
-void main() {
-  vec2 p = vSea.xz; float r = length(p), a = atan(p.y, p.x);
-  float s1 = sin(p.x * 0.55 + sin(p.y * 0.31 + uTime * 0.4) * 2.1 + uTime * 0.5), s2 = sin(p.y * 0.83 - uTime * 0.62 + sin(p.x * 0.47 - uTime * 0.3) * 1.7);
-  float shimmer = 0.5 + 0.25 * (s1 + s2), glint = smoothstep(0.8, 1.0, shimmer + 0.14 * sin(p.x * 3.1 + p.y * 2.3 + uTime * 2.2));
-  float lagoon = 1.0 - smoothstep(11.0, 27.0, r);
-  float shore = 11.25 + 0.35 * sin(a * 3.0 + 0.6) + 0.2 * sin(a * 5.0 + 2.0), lap = r - shore - 0.3 * sin(uTime * 1.1 + a * 9.0);
-  float surf = (1.0 - smoothstep(0.1, 1.5, lap)) * (0.55 + 0.45 * sin(lap * 5.0 - uTime * 1.8 + a * 4.0));
-  vec3 col = mix(uDeep, uTint, clamp(0.28 + shimmer * 0.5 + lagoon * 0.5 + vSwell * 0.1, 0.0, 1.0));
-  col = mix(col, uFoam, clamp(lagoon * 0.22 + surf * 0.5, 0.0, 0.8)) + uSun * glint * (0.16 + 0.24 * lagoon);
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-  #include <fog_fragment>
-}`;
-
-export interface HorizonIsle {
-  g: THREE.Group;
-  rock: THREE.MeshBasicMaterial;
-  green: THREE.MeshBasicMaterial;
-  spark: THREE.Sprite;
-  cliff: THREE.Color;
-  meadow: THREE.Color;
-  a: number;
-  r: number;
-  y: number;
-  s: number;
-  w: number;
-}
-
-export function createOceanAndHorizon(root: THREE.Object3D, sunColor: THREE.Color): {
-  oceanMat: THREE.ShaderMaterial;
-  seaMist: THREE.Group;
-  isles: HorizonIsle[];
-} {
-  const HOME = CORE_ARCHIPELAGO_ISLANDS[0].biomePalette;
-  const OCEAN_RINGS = 46;
-  const OCEAN_SPOKES = 96;
-  const op: number[] = [];
-  const oi: number[] = [];
-  for (let i = 0; i <= OCEAN_RINGS; i += 1) {
-    for (let j = 0; j < OCEAN_SPOKES; j += 1) {
-      const a = (j / OCEAN_SPOKES) * TAU;
-      const r = 290 * (i / OCEAN_RINGS) ** 2.3;
-      op.push(Math.cos(a) * r, 0, Math.sin(a) * r);
-      if (i < OCEAN_RINGS) {
-        const q = i * OCEAN_SPOKES + j;
-        const q1 = i * OCEAN_SPOKES + ((j + 1) % OCEAN_SPOKES);
-        oi.push(q, q1, q + OCEAN_SPOKES, q1, q1 + OCEAN_SPOKES, q + OCEAN_SPOKES);
-      }
-    }
-  }
-  const oceanGeo = new THREE.BufferGeometry();
-  oceanGeo.setAttribute("position", new THREE.Float32BufferAttribute(op, 3));
-  oceanGeo.setIndex(oi);
-  const oceanMat = new THREE.ShaderMaterial({
-    fog: true,
-    vertexShader: OCEAN_VERTEX,
-    fragmentShader: OCEAN_FRAGMENT,
-    uniforms: {
-      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      uTime: waterClock,
-      uTint: { value: new THREE.Color(HOME.waterTint) },
-      uDeep: { value: new THREE.Color("#1F6E96") },
-      uFoam: { value: new THREE.Color("#FFFFFF") },
-      uSun: { value: sunColor },
-    },
-  });
-  mesh(root, oceanGeo, oceanMat, [0, OCEAN_Y, 0], false).frustumCulled = false;
-
-  const seaMist = pivot(root);
-  for (let i = 0; i < 12; i += 1) {
-    const a = (i / 12) * TAU + rnd(i + 40) * 0.4;
-    const r = 12.7 + rnd(i + 41) * 3.4;
-    glowSprite(seaMist, "#FFF6E4", 1, [Math.cos(a) * r, OCEAN_Y + 0.5 + rnd(i + 42) * 0.5, Math.sin(a) * r], 0.3, false).scale.set(6.5 + rnd(i + 43) * 3, 1.8, 1);
-  }
-
-  const isleGeo = swell(
-    new THREE.LatheGeometry(
-      new THREE.SplineCurve(([[0, -1.55], [0.1, -1.46], [0.27, -1.08], [0.5, -0.62], [0.8, -0.24], [1, -0.02], [0.93, 0.07], [0.55, 0.12], [0, 0.14]] as Array<[number, number]>).map(([r, y]) => new THREE.Vector2(r, y))).getPoints(24),
-      28,
-    ),
-    0.07,
-    3.1,
-    2,
-  );
-  const spireGeo = new THREE.LatheGeometry(
-    new THREE.SplineCurve(([[0.17, 0], [0.13, 0.5], [0.09, 1.3], [0.05, 2], [0.075, 2.2], [0.03, 2.42], [0, 2.5]] as Array<[number, number]>).map(([r, y]) => new THREE.Vector2(r, y))).getPoints(20),
-    12,
-  );
-  const isles: HorizonIsle[] = [
-    { a: 3.92, r: 104, y: 9, s: 9.5, w: 0.0026 },
-    { a: 4.86, r: 132, y: 15, s: 9, w: 0.0019 },
-    { a: 5.62, r: 98, y: 7, s: 10.5, w: 0.0031 },
-  ].map((spec, k) => {
-    const g = pivot(root);
-    const rock = new THREE.MeshBasicMaterial({ fog: false });
-    const green = new THREE.MeshBasicMaterial({ fog: false });
-    g.scale.setScalar(spec.s);
-    mesh(g, isleGeo, rock, [0, 0, 0], false).scale.set(1, 0.52 + (k % 2) * 0.16, 0.8);
-    ball(g, green, [0, 0.1, 0], [0.97, 0.16, 0.78], false);
-    let spark: THREE.Sprite;
-    if (k === 0) {
-      mesh(g, new THREE.TorusGeometry(0.3, 0.09, 8, 20, Math.PI), rock, [-0.36, 0.16, 0], false);
-      for (const [x, s] of [[0.3, 0.3], [0.6, 0.2], [0.02, 0.16]]) mesh(g, TUFT, green, [x, 0.18 + s * 0.85, 0], false).scale.setScalar(s);
-      spark = glowSprite(g, "#EAFBFF", 0.3, [-0.36, -0.2, 0.1], 0.55);
-      spark.scale.set(0.07, 1.1, 1);
-    } else if (k === 1) {
-      for (const [x, s] of [[0, 0.62], [-0.34, 0.4], [0.3, 0.33]]) mesh(g, spireGeo, rock, [x, 0.08, 0], false).scale.setScalar(s);
-      spark = glowSprite(g, "#FFF3C9", 0.5, [0, 1.76, 0], 0.9);
-    } else {
-      for (let j = 0; j < 6; j += 1) mesh(g, TUFT, green, [-0.6 + j * 0.24, 0.3 + rnd(j + 70) * 0.14, (rnd(j + 71) - 0.5) * 0.3], false).scale.setScalar(0.24 + rnd(j + 72) * 0.14);
-      spark = glowSprite(g, "#FFC76B", 0.34, [0.1, 0.3, 0.3], 0.8);
-    }
-    return { g, rock, green, spark, cliff: new THREE.Color(), meadow: new THREE.Color(), ...spec };
-  });
-
-  return { oceanMat, seaMist, isles };
-}
 
 // ───────────────────────── Sky-Skiff, Cloud-Glider and voyage wind ─────────────────────────
 const strakeTexture = () => canvasTexture("fx:strakes", 64, 128, (c) => {
@@ -180,7 +41,7 @@ const sailTexture = () => canvasTexture("fx:sail", 128, 128, (c) => {
   c.stroke();
 });
 
-export interface VoyageFrame { dt: number; time: number; progress: number; vessel: TravelVessel; anchor: THREE.Vector3; heading: number; bank: number; climb: number }
+export interface VoyageFrame { recovered?: import("@/contracts/workshop").Beacon["skiff"]; dt: number; time: number; progress: number; vessel: TravelVessel; anchor: THREE.Vector3; heading: number; bank: number; climb: number }
 export const SKIFF_MOORING: Vec3Tuple = [2.55, 0.14, 14.9];
 
 export function createSkyVessels(parent: THREE.Object3D): { update(f: VoyageFrame): void } {
@@ -198,6 +59,27 @@ export function createSkyVessels(parent: THREE.Object3D): { update(f: VoyageFram
   mesh(skiff, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rim, true), 72, 0.034, 8, true), deepWood);
   mesh(skiff, new THREE.CircleGeometry(0.5, 28).rotateX(-Math.PI / 2), deepWood, [0, -0.2, 0]).scale.set(0.7, 1, 1.85);
   for (const z of [-0.58, 0.64]) mesh(skiff, new THREE.CapsuleGeometry(0.03, 0.62, 3, 8).rotateZ(Math.PI / 2), oak, [0, -0.03, z]).scale.z = 2.4;
+  // Nell’s little tender shares the hull and seats with the island skiff, before the sail is fitted.
+  const tender = skiff.clone();
+  tender.position.set(-2.25, 0.18, 16.3);
+  tender.scale.setScalar(0.9);
+  tender.visible = false;
+  parent.add(tender);
+  const oar = pivot(tender, [0, 0.16, -0.12]);
+  oar.rotation.set(0.22, -0.32, 0);
+  mesh(oar, new THREE.CylinderGeometry(0.026, 0.032, 1.85, 8).rotateX(Math.PI / 2), oak);
+  ball(oar, deepWood, [0, 0, -0.93], [0.105, 0.04, 0.36]);
+  const wheel = pivot(tender, [0.48, 0.1, 0]);
+  mesh(wheel, new THREE.TorusGeometry(0.31, 0.045, 6, 28).rotateY(Math.PI / 2), brass);
+  for (let i = 0; i < 4; i++) {
+    mesh(wheel, new THREE.BoxGeometry(0.1, 0.74, 0.046).rotateX(i * Math.PI / 4), oak);
+  }
+  ball(wheel, brass, [0, 0, 0], 0.095);
+  const signal = pivot(tender, [0, 0.44, 1.13]);
+  mesh(signal, new THREE.CylinderGeometry(0.032, 0.04, 0.69, 8), deepWood);
+  ball(signal, glass, [0, 0.37, 0], [0.125, 0.195, 0.125]);
+  for (const y of [0.2, 0.54]) mesh(signal, new THREE.CylinderGeometry(0.105, 0.155, 0.07, 8), brass, [0, y, 0]);
+  const pulse = glowSprite(signal, "#FFB650", 1.5, [0, 0.37, 0], 0.78);
   mesh(skiff, limb([[0, 0.34, 1.47], [0, 0.72, 1.64], [0, 1, 1.6], [0, 1.08, 1.42], [0, 0.97, 1.3]], (u) => 0.05 - u * 0.026, 20, 8), deepWood);
   mesh(skiff, limb([[0, 0.26, -1.47], [0, 0.5, -1.6], [0, 0.66, -1.56]], (u) => 0.045 - u * 0.02, 10, 8), deepWood);
   ball(skiff, brass, [0, 0.7, -1.55], 0.045);
@@ -246,6 +128,15 @@ export function createSkyVessels(parent: THREE.Object3D): { update(f: VoyageFram
     update(f) {
       const t = f.time, active = f.progress >= 0, u = clamp(f.progress, 0, 1), riding = active && f.vessel !== "cloud_glider", rush = active ? Math.sin(Math.PI * u) ** 0.6 : 0, k = 1 - Math.exp(-2.1 * f.dt);
       const sh = Math.sin(f.heading), ch = Math.cos(f.heading);
+      wheel.visible = !!f.recovered?.wheel;
+      signal.visible = !!f.recovered?.relay;
+      tender.visible = wheel.visible || signal.visible;
+      if (tender.visible) {
+        tender.position.y = 0.2 + Math.sin(t * 1.4) * 0.075;
+        tender.rotation.set(0.035 * Math.sin(t), -0.32, 0.065 * Math.sin(1.2 * t));
+        wheel.rotation.x = t * 0.75;
+        pulse.material.opacity = 0.5 + 0.3 * Math.sin(t * 2.8);
+      }
       if (riding) {
         if (!wasRiding) { launch.copy(skiff.position); launchYaw = skiff.rotation.y; }
         const aboard = smooth(u, 0, 0.13);

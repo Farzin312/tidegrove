@@ -16,7 +16,7 @@ export async function GET(
       const md = await service.exportDraftMarkdown(id, includeProvenance);
       return new Response(md, {
         status: 200,
-        headers: { "content-type": "text/markdown; charset=utf-8" },
+        headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "private, no-store" },
       });
     }
     return jsonOk(await service.getDraftDetail(id, actor));
