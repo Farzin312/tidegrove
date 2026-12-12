@@ -49,12 +49,12 @@ interface Props {
 }
 
 const spells = { bolt: "Bolt", ward: "Ward", nova: "Nova" };
-const actionsFor = (topic: string) => topic === "gears" || topic === "program" ? machines : spells;
+const actionsFor = (topic: string) => topic === "gears" || topic === "program" ? machines[topic] : spells;
 function machineFor(battle: Trial) {
   const interaction = battle.question?.interaction?.kind ?? battle.result?.trace?.kind;
   return interaction === "gears" || interaction === "program" ? interaction : undefined;
 }
-const handFor = (battle: Trial) => machineFor(battle) ? machines : spells;
+const handFor = (battle: Trial) => actionsFor(machineFor(battle) ?? "");
 
 function Turn({ battle, profile, act, busy, offset, refresh, library }: Props) {
   const [answer, setAnswer] = useState("");
@@ -81,8 +81,11 @@ function Turn({ battle, profile, act, busy, offset, refresh, library }: Props) {
     if (spell) {
       const control = form.current?.querySelector<HTMLElement>("input:not([type=range]),textarea,select,.sf-choices button,.sf-sequence button");
       const touch = window.matchMedia("(pointer: coarse)").matches;
-      (touch ? form.current : control ?? form.current)?.focus({ preventScroll: true });
-      if (!touch && control) control.scrollIntoView({ block: "nearest" });
+      // A long prompt opens at the beginning. Do not send focus to a control below the fold.
+      const reading = form.current?.querySelector(".sf-reading");
+      if (reading) reading.scrollTop = 0;
+      const inView = control && reading && control.getBoundingClientRect().bottom <= reading.getBoundingClientRect().bottom;
+      (!touch && inView ? control : form.current)?.focus({ preventScroll: true });
     }
   }, [spell]);
 
@@ -98,7 +101,7 @@ function Turn({ battle, profile, act, busy, offset, refresh, library }: Props) {
     }}>Retry timed turn</button>}
   </div>;
   const names = handFor(battle);
-  const technical = names === machines;
+  const technical = machineFor(battle);
   const chosen = spell && weave(battle.thread, spell);
   return <>
     <div className="sf-intent" role="timer">
@@ -112,7 +115,7 @@ function Turn({ battle, profile, act, busy, offset, refresh, library }: Props) {
           const link = weave(battle.thread, kind);
           return <button key={kind} className="sf-card" type="button" data-spell={kind}
             disabled={busy || locked || left === 0} onClick={() => setSpell(kind)}>
-            {technical ? <Mechanism action={kind} /> : <img src={"/art/starfall/cards/" + kind + ".webp"} alt="" />}
+            {technical ? <Mechanism kind={technical} action={kind} /> : <img src={"/art/starfall/cards/" + kind + ".webp"} alt="" />}
             <strong>{names[kind]}</strong>
             {link && <b className="sf-braid">{link.name} +{link.heal ? link.heal + " HP" : link.extra}</b>}
             <span>{stats[kind] + (link?.extra ?? 0)} damage</span>
@@ -121,28 +124,30 @@ function Turn({ battle, profile, act, busy, offset, refresh, library }: Props) {
         })}
       </div>
     </div>}
-    <form className="sf-turn sf-play" ref={form} tabIndex={-1} hidden={!spell} onSubmit={event => {
+    <form className="sf-turn sf-play" aria-labelledby="sf-question" ref={form} tabIndex={-1} hidden={!spell} onSubmit={event => {
       event.preventDefault();
       if (spell && answer.trim() && !busy && left !== 0) void act({ action: "cast", answer, spell });
     }}>
-      <div className="sf-byline">
-        {spell && (technical ? <Mechanism action={spell} /> : <img className="sf-emblem" src={"/art/starfall/cards/" + spell + ".webp"} alt="" />)}
-        <div>
-          <div className="sf-kicker">{question.level ? paceLabels[question.level] : "Story task"} · {chosen?.name ?? (spell && names[spell])} · {spell && stats[spell] + (chosen?.extra ?? 0)} damage {spell === "ward" ? " · Block" : ""}{chosen?.heal ? " · Restore up to " + chosen.heal + " HP" : ""}</div>
-          {question.recall && <p>Recall · {question.recall}</p>}
-          <h2 id="sf-question">{question.prompt}</h2>
+      <div className="sf-reading">
+        <div className="sf-byline">
+          {spell && (technical ? <Mechanism kind={technical} action={spell} /> : <img className="sf-emblem" src={"/art/starfall/cards/" + spell + ".webp"} alt="" />)}
+          <div>
+            <div className="sf-kicker">{question.level ? paceLabels[question.level] : "Story task"} · {chosen?.name ?? (spell && names[spell])} · {spell && stats[spell] + (chosen?.extra ?? 0)} {spell === "ward" ? "dmg · Block" : "damage"}{chosen?.heal ? " · Restore up to " + chosen.heal + " HP" : ""}</div>
+            {question.recall && <p>Recall · {question.recall}</p>}
+            <h2 id="sf-question">{question.prompt}</h2>
+          </div>
         </div>
+        <BrassTiles run={battle.passage} compact />
+        <Puzzle question={question} answer={answer} onChange={setAnswer} />
+        <Familiar pet={battle.familiar} mood={question.hint ? "think" : "listen"}
+          advice={question.hint ?? (stats.rank ? stats.ability.name + " " + stats.rank + "/3 · " + stats.ability.perk + ". " : "") + (battle.intent >= 4 ? "A heavy strike is coming. A correct " + names.ward + " blocks it." : stats.ability.coaching)}
+          onHint={!busy && question.hint === undefined ? () => void act({ action: "hint" }) : undefined} />
+        <PracticeBreak battle={battle} profile={profile} library={library} act={act} busy={busy} />
       </div>
-      <BrassTiles run={battle.passage} compact />
-      <Puzzle question={question} answer={answer} onChange={setAnswer} />
       <div className="sf-cast-row">
-        <button type="button" className="sf-link" disabled={busy} onClick={() => setSpell(null)}>{technical ? "Change drive" : "Change spell"}</button>
-        <button className="sf-primary" disabled={busy || !answer.trim() || left === 0}>{technical ? "Engage" : "Cast"} {spell && names[spell]}</button>
+        <button type="button" className="sf-link" disabled={busy} onClick={() => setSpell(null)}>{technical === "program" ? "Change signal" : technical ? "Change drive" : "Change spell"}</button>
+        <button className="sf-primary" disabled={busy || !answer.trim() || left === 0}>{technical === "program" ? "Send" : technical ? "Engage" : "Cast"} {spell && names[spell]}</button>
       </div>
-      <Familiar pet={battle.familiar} mood={question.hint ? "think" : "listen"}
-        advice={question.hint ?? (stats.rank ? stats.ability.name + " " + stats.rank + "/3 · " + stats.ability.perk + ". " : "") + (battle.intent >= 4 ? "A heavy strike is coming. A correct " + names.ward + " blocks it." : stats.ability.coaching)}
-        onHint={!busy && question.hint === undefined ? () => void act({ action: "hint" }) : undefined} />
-      <PracticeBreak battle={battle} profile={profile} library={library} act={act} busy={busy} />
     </form>
   </>;
 }
@@ -203,43 +208,7 @@ function Resolution({ battle, profile, act, busy, ideas, links, offset, wayfarer
   const finished = status !== "playing";
   const tale = storyFor(topic, profile);
   const unlocked = CHAPTERS.slice(0, CHAPTERS.findIndex(item => item.id === topic)).every(item => profile.skills[item.id]?.wins);
-  return <section className={practice ? "sf-outcome" : "sf-play sf-outcome"}>
-    <div role="status">
-      {won ? <header className="sf-won-head">
-        <Portrait pet={shore?.npc ?? tale?.npc ?? mission?.arc.npc ?? battle.familiar} size={52} mood="joy" />
-        <div>
-          <span className="sf-kicker">{battle.reward === 100 ? "A star rekindled" : battle.reward ? "Review complete" : "Quest complete"}</span>
-          <h2>{shore?.title ?? tale?.title ?? mission?.arc.title ?? battle.title}</h2>
-        </div>
-        {!!battle.reward && <span className="sf-earned-xp">+{battle.reward} XP</span>}
-      </header> : <h2>{finished ? "Rest at the hearth" : result.correct ? practice || result.trace ? "That works" : "A true cast" : "Try a different approach"}</h2>}
-      {won && !practice && topic === "keeper" && unlocked && <StoryReveal scene="answer" alt="A light answers Barnaby’s bell across the lake." />}
-      {won && tale && (unlocked || "keepsake" in tale) && <p className="sf-story-text">
-        {"keepsake" in tale && <strong>{tale.keepsake} · </strong>}{tale.outcome}
-      </p>}
-      {won && unlocked && (topic === "pier" || topic === "keeper") && <PierReward battle={battle} profile={profile} wayfarer={wayfarer} />}
-      {won && shore && <p className="sf-story-text">{"evidence" in shore ? shore.evidence : shore.question}</p>}
-      {won && mission && <div className="sf-story-text">
-        {!shore && <p>{atlasQuest(topic)?.outcome}</p>}
-        {mission.complete && <p>{mission.arc.outcome}</p>}
-        <small>{mission.done} of {mission.total} lessons complete{!mission.complete && !mission.next ? " · Your chosen path ends here" : ""}</small>
-      </div>}
-      {won && chapter && profile.skills[topic]?.wins === 1 && CHAPTERS.every(item => profile.skills[item.id]?.wins) &&
-        <div className="sf-reunion">
-          <StoryReveal scene="places/homecoming" alt="Barnaby and Nell meet again on Lantern Pier." />
-          <Homecoming profile={profile} library={library} busy={busy} act={act} choose={choose} origin={wayfarer.origin} />
-        </div>}
-      {result.trace && <MachineReadout trace={result.trace} />}
-      <Working result={result} compact={won} />
-      {status === "playing" && result.correct && unlocked && battle.foe === "keeper" && <p className="sf-quote">
-        {battle.guardian?.solved === 1 ? "A page turns by itself. One small thumbprint, in faded blue ink." :
-          battle.guardian?.solved === 2 ? "A second print appears beside it. Barnaby’s paw fits over both." : "The bell is nearly still. Hold the count a little longer."}</p>}
-      {!practice && !won && <small className="sf-turn-summary">{!finished && battle.focus >= 2 && result.correct && <b>{actionsFor(topic).nova} ready · </b>}{result.damage} dealt · {result.effect === "ward" && battle.enemyHp > 0 ? "Attack blocked" : result.taken + " taken"}{status === "lost" && " · Your progress is safe."}</small>}
-    </div>
-    {!finished && <TrialContext lesson={notes} profile={profile} />}
-    {!result.correct && (notes ? <FieldNotes lesson={notes} /> : chapter &&
-      <ChapterNotes topic={subject} label={chapter.skill} level={result.level} />)}
-    <div className="sf-row">
+  const controls = <div className="sf-row">
       {!finished && <PacePicker value={pace} onChange={setPace} busy={busy} />}
       {!finished ? <button className="sf-primary" disabled={busy} onClick={() => act({ action: "next", pace })}>{practice ? "Next problem" : "Next turn"}</button> : <>
         {onward && <button className="sf-primary" disabled={busy} onClick={onward.open}>{onward.text}</button>}
@@ -247,22 +216,62 @@ function Resolution({ battle, profile, act, busy, ideas, links, offset, wayfarer
           {won && shore ? "Choose what happens next" : won && topic === "pier" && !profile.skills.keeper?.wins && !profile.syllabus.length ? "Open the ledger" : "Return to story"}</button>
         {status === "lost" && <button className="sf-btn" disabled={busy} onClick={() => act({ action: "start", topic, timed: false, practice: true, pace: "foundation" })}>Try gentle practice</button>}
       </>}
-    </div>
-    {!finished && !result.correct && <PracticeBreak battle={battle} profile={profile} library={library} act={act} busy={busy} />}
-    {finished && <details className="sf-replay">
-      <summary>{won ? "Play again or revisit the pier" : "Retry this trial"}</summary>
-      <div className="sf-row">
-        <button className="sf-btn" disabled={busy} onClick={() => act({ action: "start", topic, pace, timed: battle.timed, practice: !!practice })}>{practice ? "Practice again" : "Retry trial"}</button>
-        {won && onPier && <button className="sf-link" disabled={busy} onClick={async () => {
-          if (await act({ action: "leave" })) onPier();
-        }}>Visit the lanterns</button>}
+    </div>;
+  return <section className={practice ? "sf-outcome" : "sf-play sf-outcome"}>
+    <div className={!practice && !finished ? "sf-reading" : undefined}>
+      <div role="status">
+        {won ? <header className="sf-won-head">
+          <Portrait pet={shore?.npc ?? tale?.npc ?? mission?.arc.npc ?? battle.familiar} size={52} mood="joy" />
+          <div>
+            <span className="sf-kicker">{battle.reward === 100 ? "A star rekindled" : battle.reward ? "Review complete" : "Quest complete"}</span>
+            <h2>{shore?.title ?? tale?.title ?? mission?.arc.title ?? battle.title}</h2>
+          </div>
+          {!!battle.reward && <span className="sf-earned-xp">+{battle.reward} XP</span>}
+        </header> : <h2>{finished ? "Rest at the hearth" : result.correct ? practice || result.trace ? "That works" : "A true cast" : "Try a different approach"}</h2>}
+        {won && !practice && topic === "keeper" && unlocked && <StoryReveal scene="answer" alt="A light answers Barnaby’s bell across the lake." />}
+        {won && tale && (unlocked || "keepsake" in tale) && <p className="sf-story-text">
+          {"keepsake" in tale && <strong>{tale.keepsake} · </strong>}{tale.outcome}
+        </p>}
+        {won && unlocked && (topic === "pier" || topic === "keeper") && <PierReward battle={battle} profile={profile} wayfarer={wayfarer} />}
+        {won && shore && <p className="sf-story-text">{"evidence" in shore ? shore.evidence : shore.question}</p>}
+        {won && mission && <div className="sf-story-text">
+          {!shore && <p>{atlasQuest(topic)?.outcome}</p>}
+          {mission.complete && <p>{mission.arc.outcome}</p>}
+          <small>{mission.done} of {mission.total} lessons complete{!mission.complete && !mission.next ? " · Your chosen path ends here" : ""}</small>
+        </div>}
+        {won && chapter && profile.skills[topic]?.wins === 1 && CHAPTERS.every(item => profile.skills[item.id]?.wins) &&
+          <div className="sf-reunion">
+            <StoryReveal scene="places/homecoming" alt="Barnaby and Nell meet again on Lantern Pier." />
+            <Homecoming profile={profile} library={library} busy={busy} act={act} choose={choose} origin={wayfarer.origin} />
+          </div>}
+        {result.trace && <MachineReadout trace={result.trace} />}
+        <Working result={result} compact={won} />
+        {status === "playing" && result.correct && unlocked && battle.foe === "keeper" && <p className="sf-quote">
+          {battle.guardian?.solved === 1 ? "A page turns by itself. One small thumbprint, in faded blue ink." :
+            battle.guardian?.solved === 2 ? "A second print appears beside it. Barnaby’s paw fits over both." : "The bell is nearly still. Hold the count a little longer."}</p>}
+        {!practice && !won && <small className="sf-turn-summary">{!finished && battle.focus >= 2 && result.correct && <b>{actionsFor(topic).nova} ready · </b>}{result.damage} dealt · {result.effect === "ward" && battle.enemyHp > 0 ? "Attack blocked" : result.taken + " taken"}{status === "lost" && " · Your progress is safe."}</small>}
       </div>
-      {won && (topic === "gears" || topic === "program") && <p>Equip your {RELICS[topic].name} in Gear to use your winning design.</p>}
-    </details>}
-    {finished && <ExtraPractice topic={topic} pace={pace} busy={busy} act={act} />}
-    {!won && (practice || !result.correct || finished) && <Familiar pet={battle.familiar} mood={result.correct ? "joy" : "care"} skill={profile.skills[result.recalledTopic ?? topic]} now={profile.reviewPreferences?.[turnSkill(battle)] === "rest" ? undefined : Date.now() + offset}
-      advice={!result.correct ? "Let’s try a smaller step. You can open the worked example or practise first." : practice ? "Can you predict the next result before you test it?" : battle.focus >= 2 ? actionsFor(topic).nova + " is charged. You can spend two focus on your next turn." : "That worked. Try to predict the next result before you test it."} />}
-    {finished && <Discoveries reflection={mission?.arc.question} links={links} topic={topic} ideas={ideas} title={battle.title} />}
+      {!finished && <TrialContext lesson={notes} profile={profile} />}
+      {!result.correct && (notes ? <FieldNotes lesson={notes} /> : chapter &&
+        <ChapterNotes topic={subject} label={chapter.skill} level={result.level} />)}
+      {(finished || practice) && controls}
+      {!finished && !result.correct && <PracticeBreak battle={battle} profile={profile} library={library} act={act} busy={busy} />}
+      {finished && <details className="sf-replay">
+        <summary>{won ? "Play again or revisit the pier" : "Retry this trial"}</summary>
+        <div className="sf-row">
+          <button className="sf-btn" disabled={busy} onClick={() => act({ action: "start", topic, pace, timed: battle.timed, practice: !!practice })}>{practice ? "Practice again" : "Retry trial"}</button>
+          {won && onPier && <button className="sf-link" disabled={busy} onClick={async () => {
+            if (await act({ action: "leave" })) onPier();
+          }}>Visit the lanterns</button>}
+        </div>
+        {won && (topic === "gears" || topic === "program") && <p>Equip your {RELICS[topic].name} in Gear to use your winning design.</p>}
+      </details>}
+      {finished && <ExtraPractice topic={topic} pace={pace} busy={busy} act={act} />}
+      {!won && (practice || !result.correct || finished) && <Familiar pet={battle.familiar} mood={result.correct ? "joy" : "care"} skill={profile.skills[result.recalledTopic ?? topic]} now={profile.reviewPreferences?.[turnSkill(battle)] === "rest" ? undefined : Date.now() + offset}
+        advice={!result.correct ? "Let’s try a smaller step. You can open the worked example or practise first." : practice ? "Can you predict the next result before you test it?" : battle.focus >= 2 ? actionsFor(topic).nova + " is charged. You can spend two focus on your next turn." : "That worked. Try to predict the next result before you test it."} />}
+      {finished && <Discoveries reflection={mission?.arc.question} links={links} topic={topic} ideas={ideas} title={battle.title} />}
+    </div>
+    {!finished && !practice && controls}
   </section>;
 }
 
@@ -320,6 +329,18 @@ function Combat(props: Props) {
   const hp = battle.hp + (playing && !playerHit ? result.taken : 0);
   const enemyHp = battle.enemyHp + (playing && !enemyHit ? result.damage : 0);
   const output = result?.trace && (result.trace.kind === "program" ? "Signal received" : "Sluice engaged");
+  const caption = () => {
+    if (!result || effect === "idle") return "";
+    if (effect === "won") return "Victory";
+    if (effect === "lost") return "The stars dim";
+    if (hurt) {
+      if (result.trace && !result.correct) return "Check the output";
+      if (impact && !result.taken) return handFor(battle).ward + " holds";
+      return battle.enemy + " strikes";
+    }
+    if (output) return impact ? output : result.trace?.kind === "program" ? "Running the signal" : "Driving the mill";
+    return result.weave ?? spells[effect];
+  };
   const change = playing && impact && <b key={effect} className="sf-impact" data-hurt={hurt}>
     {hurt ? result.taken ? "−" + result.taken : "Blocked" : result.damage ? "−" + result.damage : "Held"}
   </b>;
@@ -353,9 +374,7 @@ function Combat(props: Props) {
       </div>
     </div>
     {!result ? <Turn key={battle.turn + ":" + battle.deadline} {...props} /> : playing ? <>
-      <div key={effect} className="sf-flourish" role="status">{effect === "won" ? "Victory" : effect === "lost" ? "The stars dim" : hurt ? result.trace && !result.correct ? "Check the output" : impact && !result.taken ? result.trace ? "Buffer holds" : "Ward holds" : battle.enemy + " strikes" : effect === "idle" ? "" : output ? impact ? output : result.trace?.kind === "program" ? "Running the signal" : "Driving the mill" : result.weave ?? handFor(battle)[effect]}
-
-      </div>
+      <div key={effect} className="sf-flourish" role="status">{caption()}</div>
       <button className="sf-link sf-skip" onClick={skip}>Skip animation</button>
     </> : <Resolution {...props} />}
     {!playing && <div className="sf-exit">

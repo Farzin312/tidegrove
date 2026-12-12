@@ -9,7 +9,7 @@
   font-family: var(--font-display); line-height: 1.22; color: var(--color-hud-ink);
 }
 .sf-duel > .battle-stage { z-index: -1; }
-.sf-vitals { position: absolute; inset: max(2.5dvh, env(safe-area-inset-top)) 2.5vw auto; display: flex; justify-content: space-between; align-items: start; pointer-events: none; }
+.sf-vitals { position: absolute; inset: max(2.5dvh, env(safe-area-inset-top)) 2.5vw auto; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 .sf-combatant {
   position: relative; width: clamp(186px, 22vw, 300px); min-width: 0; padding: 8px 14px;
   background: var(--duel-veil); border-block: 1px solid var(--color-hud-border-gold);
@@ -65,7 +65,7 @@
 .sf-turn .sf-byline { margin-bottom: var(--space-3); }
 .sf-play .sf-emblem { width: 56px; height: 70px; flex: none; border: 1px solid var(--color-brass); }
 .sf-duel .sf-play h2 { white-space: pre-wrap; font-size: clamp(1.18rem, 2.15vw, 1.55rem); }
-.sf-turn > input { width: calc(100% - 54px); }
+.sf-turn .sf-reading > input { width: calc(100% - 54px); }
 .sf-play .sf-familiar { border: 0; padding-block: var(--space-2) 0; gap: 8px; }
 .sf-play .sf-familiar .sf-link { padding: 0; }
 .sf-play .sf-portrait { width: 58px; height: 58px; }
@@ -105,8 +105,8 @@
   .sf-duel .sf-turn h2 { font-size: clamp(1.05rem, 4.6vw, 1.2rem); }
   .sf-turn .sf-byline { margin-bottom: var(--space-2); }
   .sf-turn .sf-byline :is(.sf-emblem,.sf-machine) { display: none; }
-  .sf-turn .sf-kicker { letter-spacing: .045em; margin-bottom: var(--space-1); }
-  /* Keep Cast in the flow so it can never cover the question or its controls. */
+  .sf-turn .sf-kicker { letter-spacing: .02em; margin-bottom: var(--space-1); }
+  /* Reserve a separate action row below the reading pane. */
   .sf-cast-row { margin-block: var(--space-1); }
   .sf-cast-row .sf-link { padding-inline: var(--space-1); }
   .sf-duel .sf-turn .sf-familiar { border-top: var(--border-double); }
@@ -180,10 +180,20 @@
   max-height: min(52dvh, calc(100dvh - 252px - env(safe-area-inset-bottom)));
   font-size: var(--text-md);
 }
+/* Keep Cast and Next turn available when the explanation or an instrument is tall. */
+.sf-duel .sf-play:not([hidden]):has(> .sf-reading) {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+}
+.sf-play > .sf-reading {
+  overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--space-2);
+  padding: 5px; margin: -5px -5px 0;
+}
+.sf-duel .sf-turn:has(.sf-lamps) { max-height: min(57dvh, calc(100dvh - 245px - env(safe-area-inset-bottom))); }
+.sf-duel .sf-play .sf-reading + .sf-row { border-top: var(--border-soft); padding-top: var(--space-1); }
 .sf-duel:has(.sf-play:not([hidden])) .sf-exit {
   display: flex; bottom: env(safe-area-inset-bottom); right: 2vw; width: auto; transform: none;
 }
-.sf-duel .sf-outcome .sf-row:has(.sf-pace) { align-items: end; justify-content: space-between; }
+.sf-duel .sf-outcome .sf-row:has(.sf-pace) { align-items: flex-end; justify-content: space-between; }
 .sf-duel .sf-outcome .sf-pace { flex: 1 1 120px; font-size: var(--text-sm); }
 .sf-duel .sf-outcome .sf-pace select { flex: 1 1 110px; max-width: 170px; width: 100%; }
 .sf-duel .sf-outcome .sf-pace + .sf-primary { flex: 1 1 106px; max-width: 240px; }
@@ -256,9 +266,20 @@
 }
 
 .sf-duel .sf-hand[data-machine] .sf-card {
-  transform: none; border-radius: 2px; box-shadow: var(--shadow-plate);
+  transform: none; border-radius: 2px; box-shadow: inset 0 0 0 3px var(--duel-ink), inset 0 0 0 4px var(--color-hud-border-gold);
 }
-.sf-hand[data-machine] .sf-cards { gap: 2px; border-block: var(--border-double); padding-block: var(--space-1); }
+.sf-hand[data-machine] .sf-cards { gap: 7px; padding-block: var(--space-1); }
+.sf-duel .sf-hand[data-machine] .sf-card:enabled:is(:hover,:focus-visible) {
+  background-color: var(--color-hud-surface-active); border-color: var(--color-hud-mint);
+}
+.sf-signal-tests { margin-top: var(--space-2); }
+.sf-signal-tests .sf-trace { border-left: 2px solid var(--color-brass); padding-inline: var(--space-2); }
+@media (min-width: 470px) {
+  .sf-turn .sf-reading :has(> .sf-code) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: center;
+  }
+  .sf-turn .sf-reading :has(> .sf-code) > :is(small, .sf-signal-tests) { grid-column: 1/-1; margin: 0; }
+}
 .sf-duel .sf-workshop-view { position: absolute; inset: 0; overflow: hidden; }
 .sf-workshop-view .sf-plate { width: 100%; height: 100%; aspect-ratio: auto; margin: 0; border: 0; }
 .sf-workshop-view .sf-plate img { object-position: center 58%; }

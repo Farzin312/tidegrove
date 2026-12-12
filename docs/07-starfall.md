@@ -26,7 +26,7 @@ Choose a portrait when you register, or open **Journal → Play → Wayfarer** a
 
 | Chapter | Your task |
 | --- | --- |
-| One bell too many | Count dark hooks, join groups of lights and account for the wind. |
+| One bell too many | Count unlit lamps, join groups of lights and account for the wind. |
 | The seat by the window | Reserve seats, recall an earlier count and set a ticket machine for two boats. |
 | Under the bellflowers | Make bundles for Pip and recover the missing part of an order. |
 | A garden in exile | Divide and mix nectar for the moths. |
@@ -36,11 +36,13 @@ Choose a portrait when you register, or open **Journal → Play → Wayfarer** a
 | The mill that runs backwards | Choose driving and driven gears to reach the requested speed. |
 | A letter made of light | Write a short program and test it across different inputs. |
 
+On the first pier board, tap the lamps you want to count. A numbered tag hangs from each one. Tap again to take a tag off, or use **Clear** to start over. With a keyboard, use the arrow keys and Space. You can mark lit or dark lamps. You decide which ones to include. You can always type the answer, including on the larger boards.
+
 At the ledger you may ring for Nell, sit with Barnaby or leave the moment unanswered. Your reply changes the closing conversation. There is no score for grief.
 
 A guardian can bring an earlier skill back into a new problem. The Bellkeeper’s second seal uses a different passenger question if your chosen path leaves out the lantern lesson. The third correct answer releases the guardian, even if you use Ward every time. Both pier wins earn Nell’s ticket. It absorbs the extra two damage from one miss in each subsequent solo battle.
 
-Each chapter adds a light to the pier. Later skills are available for early practice. Their story scenes open in sequence. Three letters and three far shores carry the story into the Atlas. On a far shore, solving the problem lets you make a choice. You can come back and see another outcome.
+Each chapter adds a light to the pier. Later skills are available for early practice. Their story scenes open in sequence. Three letters and six far shores carry the story into the Atlas. On a far shore, solving the problem lets you make a choice. You can come back and see another outcome.
 
 Open **The story so far** to reread finished chapters. After the ninth light, unfold Nell’s map. Choose the potter’s clay or the baker’s bicycle for your first delivery. The ledger remembers the choice. You can still visit both families. A saved study path always takes priority.
 
@@ -53,6 +55,8 @@ Read the incoming strike, choose a spell and solve the problem that powers it. *
 | Bolt | Deal damage and earn one focus | Ward restores up to two health |
 | Ward | Block the strike, deal some damage and earn one focus | Bolt gains three damage |
 | Nova | Spend two focus for a powerful attack | Ward restores up to four health |
+
+At the mill, choose **Drive**, **Buffer** or **Surge**. The same three roles at the tower are **Pulse**, **Filter** and **Beacon**. Watch the gear pairs turn and lift the gate, or follow each instruction through the signal lamps. **Run examples** checks three readings. Sending the signal tests every whole number from 0 through 31. If the program fails, the tower shows the first reading that went wrong. Compare each step with the target, then try another design.
 
 Solo encounters start untimed. The optional clock gives 45 seconds on the main path and 90 seconds on Atlas trials, including spell selection. Return to the world to put a run aside. **Retreat** ends it. Quiet practice uses three solved problems with no clock or health bar. It earns the same story progress, equipment and learning rewards.
 

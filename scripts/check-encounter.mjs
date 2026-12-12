@@ -45,12 +45,30 @@ async function run(renderer) {
         if (issues.length) failures.push({ name, width, issues });
       }
     };
+    // A two-core CI runner would otherwise automatically choose the illustrated renderer.
+    if (renderer === "webgl") await page.addInitScript(() => localStorage.setItem("asterweave.graphics.v1", "light"));
     await page.goto("/world#starfall", { waitUntil: "domcontentloaded" });
     await stage.waitFor();
     await sweep("hand");
     await page.locator('.sf-card[data-spell="ward"]').click();
     await sweep("question");
-    await page.locator(".sf-turn input").first().fill(String(total - occupied));
+    const entry = page.locator(".sf-wheel input");
+    const lamps = page.locator(".sf-lamp");
+    assert.equal(await lamps.count(), total);
+    await lamps.first().focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Space");
+    assert.equal(await entry.inputValue(), "1");
+    await page.locator(".sf-clear").click();
+    assert.equal(await entry.inputValue(), "");
+    assert.equal(await lamps.first().evaluate(el => document.activeElement === el), true);
+    // Try the wrong group, then correct it. No lamp should grade itself.
+    await lamps.first().click();
+    assert.equal(await entry.inputValue(), "1");
+    await lamps.first().click();
+    for (let i = occupied; i < total; i++) await lamps.nth(i).click();
+    assert.equal(await entry.inputValue(), String(total - occupied));
+    await shot("marked");
     // Observe the DOM independently of screenshot latency on a software GPU.
     await page.evaluate(() => {
       const duel = document.querySelector(".sf-duel");
@@ -81,8 +99,63 @@ async function run(renderer) {
     const block = log.findIndex(([fx,,,change]) => fx === "hurt" && change === "Blocked");
     assert(before >= 0 && hit > before && block > hit && log.every(([,hp]) => hp === battle.hp), "Ward contact or guard sequence lost");
     await sweep("review");
+    // A missed turn in reduced motion should still explain the cost and offer an accessible recovery.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator(".sf-outcome > .sf-row .sf-primary").click();
+    await page.locator('.sf-card[data-spell="bolt"]').click();
+    await page.locator(".sf-turn input").first().fill("99");
+    await page.locator(".sf-cast-row .sf-primary").click();
+    await page.locator(".sf-outcome").waitFor();
+    assert.equal(await page.locator(".sf-flourish").count(), 0);
+    assert((await page.evaluate(() => window.exchange.at(-1)[1])) < battle.hp);
+    await sweep("miss");
+    if (renderer === "illustrated") await workshops(page, api, sweep, shot);
     assert.deepEqual(failures, []);
   } finally { await browser.close(); }
+}
+
+// Submit actual designs. Validate the machine against observable output without reading the answer key.
+async function workshops(page, api, sweep, shot) {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  for (const topic of ["gears", "program"]) {
+    const { view } = await api("starfall");
+    const left = await api("starfall", { action: "leave", revision: view.revision });
+    const started = await api("starfall", { action: "start", topic, pace: "foundation", timed: false, revision: left.revision });
+    const plan = started.battle.question.interaction;
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator('.sf-hand[data-machine="' + topic + '"]').waitFor();
+    await sweep(topic + "-hand");
+    await page.locator('.sf-card[data-spell="bolt"]').click();
+    await sweep(topic + "-setup");
+    if (topic === "gears") {
+      await page.locator(".sf-gears select").nth(1).selectOption(String(12 * plan.rpm / plan.target));
+    } else {
+      // Wrap the input just beyond the last public example. The first failure should be at 12.
+      await page.locator(".sf-code").fill("mod 12\nmul 2\nadd " + plan.examples[0].target);
+      await page.getByRole("button", { name: "Run examples" }).click();
+      assert.equal(await page.locator(".sf-trace").filter({ hasText: "Passed" }).count(), 3);
+    }
+    await page.locator(".sf-cast-row .sf-primary").click();
+    const run = page.locator('.sf-workshop-run[data-machine="' + topic + '"]');
+    await run.waitFor();
+    await page.waitForTimeout(750);
+    await shot(topic + "-progress");
+    assert.equal(await run.locator("canvas").count(), 0);
+    assert.equal(await run.getAttribute("data-correct"), String(topic === "gears"));
+    if (topic === "gears") {
+      assert.equal(await run.locator(".sf-mill-turn").count(), 4);
+      assert(await run.locator(".sf-output-pulse path").getAttribute("d"));
+    } else {
+      assert.equal(await run.locator(".sf-output-pulse,.sf-tower-beam").count(), 0);
+      assert.equal(await run.locator(".sf-relay text").first().textContent(), "12");
+    }
+    await page.locator(".sf-outcome").waitFor();
+    await sweep(topic + "-review");
+    const result = await page.locator(".sf-readout b").allTextContents();
+    if (topic === "gears") assert.deepEqual(result, [String(plan.rpm), String(plan.target)]);
+    else assert.deepEqual(result, ["12", "0", "0", String(plan.examples[0].target)]);
+    console.log(topic, result);
+  }
 }
 
 for (const renderer of ["illustrated", "webgl"]) await run(renderer);

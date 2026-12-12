@@ -24,11 +24,19 @@ jobs:
       - run: npm ci
       - name: Install pinned waypost-ui
         run: |
+          # v0.1.0 is published on GitHub. Use its lockfile and immutable release commit.
           UI_TOOLS="$(mktemp -d "$RUNNER_TEMP/waypost-ui.XXXXXX")"
           cd "$UI_TOOLS"
-          npm install --prefix "$UI_TOOLS" --no-audit --no-fund --ignore-scripts waypost-ui@0.1.0
-          "$UI_TOOLS/node_modules/.bin/waypost-ui" --version
-          echo "$UI_TOOLS/node_modules/.bin" >> "$GITHUB_PATH"
+          git init --quiet
+          git fetch --quiet --depth=1 https://github.com/Farzin312/waypost-ui.git 31efa731f50a8139b676ee261303a892811e6cb5
+          git checkout --quiet --detach FETCH_HEAD
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          mkdir -p bin
+          ln -s "$UI_TOOLS/dist/cli.js" bin/waypost-ui
+          bin/waypost-ui --version
+          echo "$UI_TOOLS/bin" >> "$GITHUB_PATH"
+          echo "PLAYWRIGHT_MODULE=$UI_TOOLS/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"
       - name: Verify Waypost policy
         env:
           EVENT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -44,3 +52,17 @@ jobs:
             BASE=refs/waypost/base
           fi
           "$WP/waypost" verify --mode ci --frozen --offline --allow-bootstrap --base "$BASE" --receipt "$RUNNER_TEMP/receipt.v1.json"
+      - name: Play a guarded turn in both renderers
+        timeout-minutes: 10
+        env:
+          TIDEGROVE_AUTH_MODE: required
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          export IDEA_BRANCH_DB_PATH="$RUNNER_TEMP/encounter.db"
+          node "$(dirname "$PLAYWRIGHT_MODULE")/cli.js" install --with-deps chromium
+          npm run build
+          node_modules/.bin/next start -H 127.0.0.1 -p 3365 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          curl -fsS --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:3365/api/auth/me > /dev/null
+          npm run check:encounter -- http://127.0.0.1:3365

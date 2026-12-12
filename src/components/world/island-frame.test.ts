@@ -16,14 +16,16 @@ describe("Island frame timing", () => {
   });
 
   it("leaves normal 24, 30 and 60 Hz displays alone despite occasional stalls", () => {
-    const budget = islandResolution(false);
-    for (let frame = 0; frame < 480; frame++) {
-      const span = frame % 70 === 0 ? 1.8 : 1 / [24, 30, 60][frame % 3];
-      expect(budget.sample(span)).toBe(false);
+    for (const hz of [24, 30, 60]) {
+      const budget = islandResolution(false);
+      for (let frame = 0; frame < 480; frame++) {
+        const span = frame < 3 || frame % 70 === 0 ? 1.8 : 1 / hz;
+        expect(budget.sample(span)).toBe(false);
+      }
+      expect(budget.size(1280, 720, 3)).toBe(2);
     }
-    expect(budget.size(1280, 720, 3)).toBe(2);
     expect(islandResolution(true).size(390, 844, 3)).toBe(1.5);
-    const density = budget.size(3840, 2160, 2);
+    const density = islandResolution(false).size(3840, 2160, 2);
     expect(3840 * 2160 * density ** 2).toBeLessThanOrEqual(4_200_001);
   });
 
@@ -41,5 +43,35 @@ describe("Island frame timing", () => {
     expect(changes(60, 2)).toEqual([]);
     expect(changes(30, 3)).toEqual([]);
     expect(changes(60, 19)).toEqual([1.35, 2]);
+  });
+
+  it("reduces actual drawing work at fractional desktop scaling and near the light pixel cap", () => {
+    for (const lowPower of [false, true]) {
+      const budget = islandResolution(lowPower);
+      const density = () => budget.size(1920, 1080, 1.25);
+      const sizes = [density()];
+      for (let i = 0; i < 90; i++) {
+        if (budget.sample(1 / 15)) sizes.push(density());
+      }
+      expect(sizes).toHaveLength(3);
+      expect(sizes[1]).toBeLessThan(sizes[0]);
+      expect(sizes[2]).toBeLessThan(sizes[1]);
+      expect(sizes[2]).toBeGreaterThanOrEqual(0.7);
+    }
+  });
+
+  it("backs off at an uneven 20 fps and recovers at an uneven 48 fps", () => {
+    const budget = islandResolution(true);
+    const density = () => budget.size(390, 844, 3);
+    for (let i = 0; i < 20 * 6; i++) budget.sample(i % 2 ? 1 / 15 : 1 / 30);
+    expect(density()).toBe(1);
+    for (let i = 0; i < 48 * 20; i++) budget.sample(i % 4 ? 1 / 60 : 1 / 30);
+    expect(density()).toBe(1.5);
+  });
+
+  it("responds within two seconds when every frame stalls at 5 fps", () => {
+    const budget = islandResolution(true);
+    for (let i = 0; i < 10; i++) budget.sample(0.2);
+    expect(budget.size(390, 844, 3)).toBeLessThan(1.5);
   });
 });

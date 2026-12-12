@@ -1,4 +1,4 @@
-import { runProgram, simulateGears, type Blueprint } from "@/contracts/workshop";
+import { runProgram, simulateGears, traceDesign, type Blueprint } from "@/contracts/workshop";
 import type { StarQuestion } from "./star-questions";
 
 export function workshopQuestion(topic: "gears" | "program", turn: number, seed: number): StarQuestion {
@@ -35,15 +35,24 @@ export function workshopQuestion(topic: "gears" | "program", turn: number, seed:
   };
 }
 
-export function buildFailure(blueprint: Blueprint, reference: string, design: string): string | null {
+/** Keep the displayed run and the grader on the very same counterexample. */
+export function evaluateDesign(blueprint: Blueprint, reference: string, design: string) {
   if (blueprint.kind === "gears") {
     const { output } = simulateGears(blueprint, design);
-    return Math.abs(output - blueprint.target) < 1e-8 ? null : `Your gears produced ${Number(output.toFixed(3))} rpm instead of ${blueprint.target}.`;
+    const advice = Math.abs(output - blueprint.target) < 1e-8 ? undefined : `Your gears produced ${Number(output.toFixed(3))} rpm instead of ${blueprint.target}.`;
+    return { advice, trace: traceDesign(blueprint, design) };
   }
   for (let input = 0; input <= 31; input++) {
     const expected = runProgram(reference, input, blueprint.limit).output;
     const actual = runProgram(design, input, blueprint.limit).output;
-    if (expected !== actual) return `At input ${input}, your program returned ${actual} instead of ${expected}.`;
+    if (expected !== actual) return {
+      advice: `At input ${input}, your program returned ${actual} instead of ${expected}.`,
+      trace: traceDesign(blueprint, design, input),
+    };
   }
-  return null;
+  return { advice: undefined, trace: traceDesign(blueprint, design) };
+}
+
+export function buildFailure(blueprint: Blueprint, reference: string, design: string) {
+  return evaluateDesign(blueprint, reference, design).advice ?? null;
 }

@@ -69,10 +69,17 @@
       const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
       if (!top || !button.contains(top)) issue("control obscured", button);
     }
-    const dial = all(".sf-turn .sf-tally")[0], submit = all(".sf-cast-row .sf-primary")[0];
-    if (dial && submit && paper && paper.scrollTop === 0 && innerWidth >= 780 && innerHeight >= 370 &&
-        rect(dial).height < 65 && rect(root.querySelector(".sf-turn .sf-byline")).height < 60 &&
-        rect(submit).bottom > rect(paper).bottom + 2) issue("pier submission out of view", submit);
+    for (const action of all(".sf-reading + .sf-row .sf-primary,.sf-cast-row .sf-primary")) {
+      const box = rect(action);
+      if (paper && (box.bottom > rect(paper).bottom + 2 || box.top < rect(paper).top - 2))
+        issue("primary action out of view", action);
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      if (!hit || !action.contains(hit)) issue("primary action obscured", action);
+    }
+    const wheel = all(".sf-dial[data-lamps] .sf-wheel")[0], reading = all(".sf-turn .sf-reading")[0];
+    if (wheel && reading && !reading.scrollTop && all(".sf-lamp").length <= 9 &&
+        innerWidth >= 320 && (innerHeight >= 568 || innerWidth >= 820 && innerHeight >= 380) &&
+        rect(wheel).bottom > rect(reading).bottom + 2) issue("lamp count clipped", wheel);
   }
   const controls = all("button,a[href],summary,select,textarea").filter(node => !node.closest("nextjs-portal"));
   for (const node of controls) {

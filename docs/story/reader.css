@@ -21,8 +21,11 @@ button{font:inherit;color:var(--color-ink);background:transparent;border:1px sol
 .bar a,.bar button,.find input{min-height:44px}
 .bar a{display:flex;align-items:center}
 @media(max-width:759px){
-.bar{position:static;gap:.25rem .55rem}
-.bar .find{flex:1 1 100%}
+.bar{position:static;display:grid;grid-template-columns:1fr auto auto;gap:.35rem .55rem}
+.bar .find{grid-row:2;grid-column:1/3}
+.bar .find input{padding-inline:.45rem}
+.bar #spoil{grid-row:2;grid-column:3}
+.bar #print{justify-self:end}
 .bar button{padding-inline:.6rem}
 }
 @media(min-width:760px){.contents,#story{scroll-margin-top:5rem}}

@@ -20,9 +20,9 @@ export function beaconFor(designs?: Partial<Record<Blueprint["kind"], string>>):
 export type WorkshopTrace = { kind: "gears" | "program"; values: number[]; steps: string[] };
 
 /** Replay the learner's own design, including alternative valid solutions. */
-export function traceDesign(plan: Blueprint, design: string): WorkshopTrace {
+export function traceDesign(plan: Blueprint, design: string, sample?: number): WorkshopTrace {
   if (plan.kind === "program") {
-    const { trace } = runProgram(design, plan.examples[1].input, plan.limit);
+    const { trace } = runProgram(design, sample ?? plan.examples[1]?.input ?? 0, plan.limit);
     return { kind: plan.kind, values: trace, steps: design.trim().split(/\r?\n/).map(step => step.trim()) };
   }
   const { speeds } = simulateGears(plan, design);

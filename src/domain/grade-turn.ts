@@ -1,20 +1,25 @@
 import { readNumber } from "@/contracts/numeric-entry";
 import { DomainError } from "./base";
 import type { StarQuestion } from "./star-questions";
-import { buildFailure } from "./workshop";
+import type { Blueprint } from "@/contracts/workshop";
+import { evaluateDesign } from "./workshop";
 
 function reject(message: string): never {
   throw new DomainError("INVALID_TURN", 409, message);
 }
 
+export function gradeDesign(plan: Blueprint, reference: string, design: string) {
+  try {
+    return evaluateDesign(plan, reference, design);
+  } catch (reason) {
+    reject(reason instanceof Error ? reason.message : "Check the design.");
+  }
+}
+
 export function assess(solution: StarQuestion, value: string) {
   const { answer, interaction, choices } = solution;
   if (interaction?.kind === "program" || interaction?.kind === "gears") {
-    try {
-      return !buildFailure(interaction, answer, value);
-    } catch (reason) {
-      reject(reason instanceof Error ? reason.message : "Check the design.");
-    }
+    return !gradeDesign(interaction, answer, value).advice;
   }
   if (interaction?.kind === "order" || interaction?.kind === "classify") {
     let entries: unknown;

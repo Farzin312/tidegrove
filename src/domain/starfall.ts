@@ -2,7 +2,7 @@ import { fitFocus, type EquippedFocus } from "@/contracts/focus-sets";
 import { reviewPlan, reviewQueue } from "@/contracts/review-plan";
 import { brassTile, clearPassage, enterRoom, passageQuestion, pickFruit, planPassage } from "./passages";
 import { hasInstrument } from "./instrument-question";
-import { assess, correction } from "./grade-turn";
+import { assess, correction, gradeDesign } from "./grade-turn";
 import { prepareSet, setProblem, checkSet, type SetMemory } from "./practice-set";
 export { assess } from "./grade-turn";
 import { slipNote } from "./instrument-kit";
@@ -16,7 +16,7 @@ import { randomInt } from "node:crypto";
 import { storyFor } from "@/contracts/shore-tales";
 import { realmMission } from "@/contracts/realm-mission";
 import { shoreFor } from "@/contracts/far-shores";
-import { beaconFor, traceDesign } from "@/contracts/workshop";
+import { beaconFor } from "@/contracts/workshop";
 import {
   CHAPTERS, loadout, relicRequirement, starCommand, starsLit, turnSkill, weave,
   type Lesson, type Pace, type SetSize, type StarProfile, type StarView, type Trial,
@@ -26,7 +26,6 @@ import { DomainError } from "./base";
 import { challengeLevel, learningTurn, recordAttempt, type TurnMemory, type Progress } from "./learning-turn";
 import { atlasLessons } from "./atlas-library";
 import type { StarQuestion } from "./star-questions";
-import { buildFailure } from "./workshop";
 
 interface SavedTrial extends Trial, TurnMemory {
   training?: SetMemory;
@@ -178,11 +177,12 @@ function cast(profile: StarProfile, battle: SavedTrial, answer: string, spell: "
   if (late) spell = "bolt";
   if (spell === "nova" && battle.focus < 2) reject("Nova needs two focus.");
   const value = answer.trim();
-  const correct = !late && assess(solution, value);
   const guided = battle.question.hint !== undefined;
   const { interaction } = solution;
   const build = interaction?.kind === "gears" || interaction?.kind === "program";
-  const advice = late || correct ? undefined : build ? buildFailure(interaction, solution.answer, value) ?? undefined
+  const workshopRun = build && !late ? gradeDesign(interaction, solution.answer, value) : undefined;
+  const correct = !late && (workshopRun ? !workshopRun.advice : assess(solution, value));
+  const advice = late || correct ? undefined : workshopRun ? workshopRun.advice
     : slipNote(solution, value) || undefined;
   const review = {
     prompt: solution.prompt, advice, answer: !correct && !build ? correction(solution) : undefined,
@@ -191,7 +191,7 @@ function cast(profile: StarProfile, battle: SavedTrial, answer: string, spell: "
   if (battle.drill) {
     checkSet(battle, solution, correct, guided);
     battle.result = { review, correct, effect: correct ? "bolt" : "hurt", level: solution.level, damage: 0, taken: 0,
-      trace: build ? traceDesign(interaction, value) : undefined, note: solution.explanation };
+      trace: workshopRun?.trace, note: solution.explanation };
     battle.solution = battle.question = null;
     return;
   }
@@ -256,7 +256,7 @@ function cast(profile: StarProfile, battle: SavedTrial, answer: string, spell: "
     level: solution.level,
     recalledTopic: recall ? recall.topic : undefined,
     correct, damage, taken, effect: correct ? spell : "hurt",
-    trace: build && !late ? traceDesign(interaction, value) : undefined,
+    trace: workshopRun?.trace,
     weave: link?.name,
     review: { ...review, event },
     note: [event || lead, advice, review.answer && "Answer: " + review.answer + ".", solution.explanation].filter(Boolean).join(" "),

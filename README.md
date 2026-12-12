@@ -15,7 +15,7 @@ npm run dev -- --hostname 127.0.0.1
 
 Open [Adventure](http://localhost:3000/world#starfall) to start the story or [the island](http://localhost:3000/world) to explore. Stay on the same hostname through registration and sign-in. A browser keeps separate sessions for `localhost` and `127.0.0.1`.
 
-With no environment configuration, visitors share one local garden with sample content. Keep this mode on a trusted computer. For a personal save, [create an account](http://localhost:3000/register) and choose a portrait, companion and reason for travelling. **Skip to account** keeps the starting choices. You can change them in **Journal → Play → Wayfarer**.
+With no environment configuration, visitors share one local garden that starts empty. Keep this mode on a trusted computer. For a personal save, [create an account](http://localhost:3000/register) and choose a portrait, companion and reason for travelling. **Skip to account** keeps the starting choices. You can change them in **Journal → Play → Wayfarer**.
 
 The [player handbook](docs/README.md) includes a [first visit](docs/02-how-to-play-tutorial.md) and a [full guide to Starfall](docs/07-starfall.md).
 
@@ -84,4 +84,4 @@ With Waypost and Waypost UI installed, run `waypost graph --check-boundaries`, `
 
 Open [the VS Code workspace](Asterweave.code-workspace). Work in `dev` or merge focused feature branches into it. Promote a verified revision to `staging`, check the release build, then promote the same revision to `main`. Keep production saves separate from previews. [Read the illustrated story](docs/story.html) offline or use `/story` on the server.
 
-For a live encounter check, run the production build with a new local database, no `DATABASE_URL` or invitation key, and `TIDEGROVE_AUTH_MODE=required`. Set `IDEA_BRANCH_DB_PATH` to a disposable absolute filename. Run `npm run check:encounter -- http://127.0.0.1:3000` with Playwright Chromium available. Set `PLAYWRIGHT_MODULE` to the Playwright entry file if installed separately. The check creates two synthetic accounts, plays a real Ward in each renderer, verifies scores and controls, and writes the frames to a temporary directory. Follow the [scene review](.agents/skills/asterweave-scene-review/SKILL.md) for the visual checks.
+For a live encounter check, run the production build with a new local database, no `DATABASE_URL` or invitation key, and `TIDEGROVE_AUTH_MODE=required`. Set `IDEA_BRANCH_DB_PATH` to a disposable absolute filename. Run `npm run check:encounter -- http://127.0.0.1:3000` with Playwright Chromium available. Set `PLAYWRIGHT_MODULE` to the Playwright entry file if installed separately. The check creates two synthetic accounts, plays a real Ward in each renderer, checks recovery after a miss, tests the gearbox and signal tower, and writes the frames to a temporary directory. Follow the [scene review](.agents/skills/asterweave-scene-review/SKILL.md) for the visual checks.

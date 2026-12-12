@@ -305,7 +305,7 @@ function bookPage(body: string, title?: string) {
 <header class="bar">
 <a class="brand" href="${home}#top">Starfall</a>
 <a href="${home}#contents">Contents</a>
-<div class="find js-only"><label for="q" class="vh">Search the story</label><input id="q" type="search" placeholder="Search the whole book" autocomplete="off" spellcheck="false" aria-describedby="found" aria-controls="results"></div>
+<div class="find js-only"><label for="q" class="vh">Search the story</label><input id="q" type="search" placeholder="Search book" autocomplete="off" spellcheck="false" aria-describedby="found" aria-controls="results"></div>
 <button type="button" id="spoil" class="js-only" aria-pressed="false">Reveal endings</button>
 <button type="button" id="print" class="js-only" title="Print this page including endings">Print</button>
 </header>

@@ -9,7 +9,7 @@ import { GardenService, getGardenServiceForUser, HUMAN_ACTOR } from "@/domain/ga
 import { foundationQuestion } from "@/domain/star-questions";
 import { library, starfall } from "@/domain/starfall";
 import { runProgram } from "@/contracts/workshop";
-import { buildFailure, workshopQuestion } from "@/domain/workshop";
+import { buildFailure, evaluateDesign, workshopQuestion } from "@/domain/workshop";
 import { runGardenerTurn } from "@/mcp/gardener-agent";
 import { invokeMcpToolOverTransport } from "@/mcp/helpers";
 import { openSqliteDb, type DbClient } from "@/storage/db";
@@ -250,11 +250,21 @@ describe("Starfall trials", () => {
     }
   });
 
+  it("replays the first failing signal even when every published example passes", () => {
+    const plan = { kind: "program" as const, limit: 3, examples: [0, 4, 11].map(input => ({ input, target: input + 2 })) };
+    const miss = evaluateDesign(plan, "add 2", "mod 12\nadd 2");
+    expect(miss.advice).toContain("At input 12");
+    expect(miss.trace).toEqual({ kind: "program", values: [12, 0, 2], steps: ["mod 12", "add 2"] });
+    expect(evaluateDesign(plan, "add 2", "add 1").trace.values).toEqual([0, 1]);
+    expect(evaluateDesign(plan, "add 2", "add 1\nadd 1").trace.values).toEqual([4, 5, 6]);
+  });
+
   it("records mistakes and makes the familiar coach through MCP without leaking the active answer", async () => {
     const service = await getGardenServiceForUser(player, db);
     await start("program");
     await act({ action: "cast", answer: "add 0", spell: "bolt" });
-    expect(view.battle?.result?.note).toContain("At input");
+    expect(view.battle?.result?.note).toContain("At input 0");
+    expect(view.battle?.result?.trace?.values).toEqual([0, 0]);
     expect(view.profile.skills.program.recent).toEqual(["miss"]);
     await act({ action: "next" });
     const response = await runGardenerTurn(service, { message: "My study plan", companionId: "pip" });

@@ -1,7 +1,10 @@
 import type { Cast } from "@/contracts/starfall";
 import type { WorkshopTrace } from "@/contracts/workshop";
 
-export const machines = { bolt: "Drive", ward: "Buffer", nova: "Surge" };
+export const machines = {
+  gears: { bolt: "Drive", ward: "Buffer", nova: "Surge" },
+  program: { bolt: "Pulse", ward: "Filter", nova: "Beacon" },
+};
 
 function Cog({ teeth, x, y, reversed }: { teeth: number; x: number; y: number; reversed?: boolean }) {
   const radius = teeth * 1.6;
@@ -23,7 +26,17 @@ function Cog({ teeth, x, y, reversed }: { teeth: number; x: number; y: number; r
 }
 
 /** Brass instruments for the mill and signal tower, inked at card scale. */
-export function Mechanism({ action }: { action: Cast }) {
+export function Mechanism({ action, kind }: { action: Cast; kind: WorkshopTrace["kind"] }) {
+  if (kind === "program") return <svg aria-hidden="true" className="sf-machine" viewBox="0 0 120 104">
+    <g stroke="currentColor" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M13 85H107M18 90H102M45 85L56 45H64L75 85M49 73L68 60M71 73L52 60" strokeWidth="2" />
+      <path d="M51 45V28L60 19L69 28V45ZM47 45H73M47 28H73" fill="var(--color-brass)" strokeWidth="2" />
+      <circle cx="60" cy="36" r="5" fill="currentColor" />
+      {action === "bolt" && <path d="M7 45H18L23 27L30 62L36 45H42M78 45H84L89 27L96 62L102 45H113" strokeWidth="3" />}
+      {action === "ward" && <path d="M25 19Q60 29 95 19V47Q95 72 60 91Q25 72 25 47ZM34 35H40M34 45H40M34 55H40M80 45H86" strokeWidth="3" />}
+      {action === "nova" && [10,19,27].map(r => <path key={r} d={`M${44-r} ${36-r}q${-r} ${r} 0 ${2*r}M${76+r} ${36-r}q${r} ${r} 0 ${2*r}`} strokeWidth="2.6" />)}
+    </g>
+  </svg>;
   return <svg aria-hidden="true" className="sf-machine" viewBox="0 0 120 104">
     <g fill="none" stroke="currentColor" strokeWidth=".7">
       <circle cx="60" cy="52" r="49" strokeDasharray="1 3" />

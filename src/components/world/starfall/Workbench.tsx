@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { runProgram, simulateGears, TEETH, type Blueprint } from "@/contracts/workshop";
 
 interface Props {
@@ -24,6 +24,10 @@ function Gear({ teeth, center, speed, follower, reverse }: { teeth: number; cent
 export function Workbench({ plan, onChange }: Props) {
   const [source, setSource] = useState("");
   const [tested, setTested] = useState(false);
+  const readout = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (tested) readout.current?.scrollIntoView({ block: "nearest" });
+  }, [tested]);
   const [wheels, setWheels] = useState(() => Array(plan.kind === "gears" ? plan.shafts * 2 : 0).fill(12) as number[]);
   if (plan.kind === "gears") {
     const { speeds, output } = simulateGears(plan, wheels.join(","));
@@ -68,7 +72,7 @@ export function Workbench({ plan, onChange }: Props) {
     }
   }
   return <div>
-    <small>Up to {plan.limit} lines. add, sub, mul, mod (remainder), max (minimum output). One number after each command.</small>
+    <small>Up to {plan.limit} lines. Use add, sub, mul, mod (remainder) or max (minimum output) followed by a number.</small>
     <textarea rows={3} className="sf-input sf-code" aria-label="Signal program" value={source} maxLength={256} autoCapitalize="none"
       placeholder={"add 1\nmul 3"} spellCheck={false} onChange={event => {
         setSource(event.target.value);
@@ -84,6 +88,9 @@ export function Workbench({ plan, onChange }: Props) {
         onChange("");
       }
     }}>Run examples</button>
-    <div role="status">{feedback ?? "Run the examples first. The tower checks inputs 0 through 31."}</div>
+    <div ref={readout} role="status" className="sf-signal-tests">
+      {feedback}
+      <small>The tower checks every input from 0 to 31.</small>
+    </div>
   </div>;
 }
