@@ -16,8 +16,9 @@ try {
   page.setDefaultTimeout(12000);
   const failures = [];
   page.on("pageerror", error => failures.push(error.name));
+  let site = origin;
   const api = async (route, data) => {
-    const response = await page.request.fetch("/api/" + route, {
+    const response = await page.request.fetch(site + "/api/" + route, {
       headers: { "x-idea-branch-ui": "1" }, method: data ? "POST" : "GET", data, maxRedirects: 0,
     });
     assert(response.ok(), route + " returned " + response.status());
@@ -25,7 +26,19 @@ try {
   };
   const auth = await api("auth/me");
   assert(auth.authRequired && !auth.signedIn, "Use an isolated server with sign-in enabled");
-  await api("auth/register", { email: randomUUID() + "@example.test", password: randomUUID(), displayName: "Tari" });
+  const email = randomUUID() + "@example.test";
+  const password = randomUUID();
+  await api("auth/register", { email, password, displayName: "Tari" });
+  await page.context().clearCookies();
+  await page.goto("/world#starfall/books");
+  await page.locator('input[type="email"]').fill(email);
+  await page.locator('input[type="password"]').fill(password);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL("**/world#starfall/books");
+  await page.locator(".book-landing").waitFor();
+  // Next can normalize the loopback host to localhost on a middleware redirect.
+  site = new URL(page.url()).origin;
+  assert([origin, origin.replace("127.0.0.1", "localhost")].includes(site));
   const marker = "PrivateOrchard";
   const print = await browser.newPage();
   await print.setContent('<p>Chapter 1. PrivateOrchard. There are three rows of four pots.</p><p style="break-before:page">&nbsp;</p><p style="break-before:page">Chapter 2. Pause</p><p style="break-before:page">Chapter 3. RainVault. Put one third in the shade.</p>');
@@ -34,12 +47,12 @@ try {
   const file = { buffer, name: "garden.pdf", mimeType: "application/pdf" };
   page.on("request", req => {
     if (req.postData()?.includes(marker) || req.url().includes(marker) ||
-      req.url().startsWith("http") && new URL(req.url()).origin !== origin) failures.push("Unexpected transmission");
+      req.url().startsWith("http") && new URL(req.url()).origin !== site) failures.push("Unexpected transmission");
   });
   const button = name => page.getByRole("button", { name, exact: typeof name === "string" });
   const snap = label => page.screenshot({ path: join(output, label + ".png") });
   const open = async () => {
-    await page.goto("/world#starfall/books", { waitUntil: "domcontentloaded" });
+    await page.goto(site + "/world#starfall/books", { waitUntil: "domcontentloaded" });
     await button(/Teacher’s desk/).click();
     await page.getByLabel(/Open a PDF/).setInputFiles(file);
     const selector = page.getByLabel("Current section");
@@ -120,7 +133,7 @@ try {
     assert(!(await page.getByText(scene.lesson, { exact: true }).isVisible()));
     await page.getByText("Remind me how", { exact: true }).click();
     assert(await page.getByText(scene.lesson, { exact: true }).isVisible());
-    await page.goto("/world#starfall");
+    await page.goto(site + "/world#starfall");
     const walk = page.locator(".sf-walk").first();
     await button("More: Lamps lit").click();
     assert((await walk.innerText()).includes("5 lit + 4 dark = 9 lamps"));

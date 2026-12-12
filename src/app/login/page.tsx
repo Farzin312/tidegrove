@@ -10,26 +10,11 @@ import { GardenGlyph } from "@/components/art/GardenGlyphs";
 import { StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives";
 import "./auth.css";
 
-function resolveSafeNext(raw: string | null): string {
-  if (!raw) return "/world";
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
-    return "/world";
-  }
-  if (
-    trimmed === "/login" ||
-    trimmed.startsWith("/login?") ||
-    trimmed === "/register" ||
-    trimmed.startsWith("/register?")
-  ) {
-    return "/world";
-  }
-  return trimmed;
-}
+import { useReturnPath } from "../return-path";
 
 function LoginFormContent() {
   const searchParams = useSearchParams();
-  const nextPath = resolveSafeNext(searchParams.get("next"));
+  const nextPath = useReturnPath(searchParams.get("next"));
   const registerHref =
     nextPath !== "/world" ? `/register?next=${encodeURIComponent(nextPath)}` : "/register";
 

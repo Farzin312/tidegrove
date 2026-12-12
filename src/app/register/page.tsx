@@ -12,22 +12,7 @@ import { StoryButton, storyButtonClass } from "@/components/ui/GardenPrimitives"
 import { WayfarerCreator } from "./WayfarerCreator";
 import "../login/auth.css";
 
-function resolveSafeNext(raw: string | null): string {
-  if (!raw) return "/world";
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
-    return "/world";
-  }
-  if (
-    trimmed === "/login" ||
-    trimmed.startsWith("/login?") ||
-    trimmed === "/register" ||
-    trimmed.startsWith("/register?")
-  ) {
-    return "/world";
-  }
-  return trimmed;
-}
+import { useReturnPath } from "../return-path";
 
 function detectTimezone(): string | undefined {
   try {
@@ -45,7 +30,7 @@ type RegistrationIssue = {
 
 function RegisterFormContent() {
   const searchParams = useSearchParams();
-  const nextPath = resolveSafeNext(searchParams.get("next"));
+  const nextPath = useReturnPath(searchParams.get("next"));
   const loginHref =
     nextPath !== "/world" ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
 
