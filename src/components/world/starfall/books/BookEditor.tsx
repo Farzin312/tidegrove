@@ -14,7 +14,8 @@ function Writing({ label, text, limit, write }: { label: string; text: string; l
   </label>;
 }
 
-export function BookEditor({ initial, library, busy, save, back }: {
+export function BookEditor({ initial, library, busy, save, back, reference, keep }: {
+  reference?: string; keep?: (book: Book) => void;
   initial: Book; library: Lesson[]; busy: boolean; save: (book: Book) => void; back: (draft: Book) => void;
 }) {
   const [draft, edit] = useState(initial);
@@ -33,7 +34,7 @@ export function BookEditor({ initial, library, busy, save, back }: {
     sign(false); warn(""); edit({ ...draft, ...patch });
   };
   const patch = (values: Partial<Scene>) => change({ scenes: scenes.map((s, i) => i === page ? { ...s, ...values } : s) });
-  const check = (test: boolean) => {
+  const check = (test: boolean, local = false) => {
     const result = bookSchema.safeParse(draft);
     if (!result.success) {
       const issue = result.error.issues[0];
@@ -52,6 +53,7 @@ export function BookEditor({ initial, library, busy, save, back }: {
       return;
     }
     if (test) play(result.data);
+    else if (local && keep) keep(result.data);
     else save(result.data);
   };
   const path = scene?.topic ? prepareGoal(scene.topic, library, {}) : [];
@@ -78,6 +80,7 @@ export function BookEditor({ initial, library, busy, save, back }: {
             !scene ? "Who needs a hand? Give them a reason to care about the answer." : !page ? "Start small. Show how it works with a different example." :
               page === scenes.length - 1 ? "Let the player apply what they learned to a new situation." : "Use what the player just figured out. Add one new idea."}</p>
         </div>
+        {reference && <details><summary>Check the source</summary><p className="book-reference" tabIndex={0}>{reference}</p></details>}
       </aside>
       <div className="book-fields">
         {!scene && !last && <>
@@ -130,7 +133,11 @@ export function BookEditor({ initial, library, busy, save, back }: {
           <p>{draft.ending}</p>
           <button className="sf-btn" onClick={() => check(true)}>Playtest my story</button>
           <label className="sf-check"><input type="checkbox" checked={reviewed} onChange={e => sign(e.target.checked)} />
-            I checked the answers and explanations and removed personal information.</label>
+            I checked the facts, answers and explanations, and removed personal information.</label>
+          {keep && <>
+            <p>Keep in this course to work locally. Saving to the shelf also stores a playable copy in your account. Either choice updates this section.</p>
+            <button className="sf-btn" disabled={busy || !reviewed} onClick={() => check(false, true)}>Keep in course only</button>
+          </>}
           <button className="sf-primary" disabled={busy || !reviewed} onClick={() => check(false)}>Save to my shelf</button>
         </>}
         {!last && <div className="sf-row">

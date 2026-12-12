@@ -17,8 +17,9 @@
     "story": "tsx scripts/story-map.ts",
     "story:write": "tsx scripts/story-map.ts --write",
     "story:check": "tsx scripts/story-map.ts --check",
-    "check:lessons": "npm run story:check && vitest run src/components/world/starfall/night-school src/components/world/starfall/far-shore-evidence tests/review-plan tests/night-school tests/story-reader tests/focus-sets tests/game-http tests/expedition-route tests/duel-route tests/story-map tests/book- tests/storybook tests/ferry-ledger src/components/world/starfall/desk/desk-flow src/components/world/duel/duel-review src/components/world/expedition/expedition-review tests/lesson- tests/chapter-guides tests/practice-set tests/atlas- tests/instruments tests/desk-grading tests/study-desk tests/learning- tests/starfall tests/spoken- tests/realm- tests/passages tests/ferry-works tests/duel.test tests/expedition.test",
+    "check:lessons": "npm run story:check && vitest run src/components/world/starfall/night-school src/components/world/starfall/far-shore-evidence tests/review-plan tests/night-school tests/story-reader tests/focus-sets tests/game-http tests/expedition-route tests/duel-route tests/story-map tests/book- tests/classroom-mcp src/components/world/starfall/books/ src/components/world/starfall/teaching.test.ts tests/storybook tests/ferry-ledger src/components/world/starfall/desk/desk-flow src/components/world/duel/duel-review src/components/world/expedition/expedition-review tests/lesson- tests/chapter-guides tests/practice-set tests/atlas- tests/instruments tests/desk-grading tests/study-desk tests/learning- tests/starfall tests/spoken- tests/realm- tests/passages tests/ferry-works tests/duel.test tests/expedition.test",
     "test:watch": "vitest",
+    "mcp:classroom": "tsx src/mcp/classroom.ts",
     "mcp:stdio": "tsx src/mcp/stdio.ts",
     "invite": "tsx src/domain/invite-cli.ts",
     "check:ui": "node scripts/check-visual-standards.mjs",
@@ -26,6 +27,7 @@
     "ui:probe": "waypost-ui probe --url http://127.0.0.1:3000",
     "verify": "waypost sync --check && waypost graph --check-boundaries && waypost skills --check && waypost verify --all",
     "prebuild": "npm run story:check",
+    "check:classroom": "node scripts/check-classroom.mjs",
     "check:encounter": "node scripts/check-encounter.mjs"
   },
   "dependencies": {
@@ -35,6 +37,7 @@
     "@xyflow/react": "^12.10.2",
     "lucide-react": "^0.577.0",
     "next": "^15.5.12",
+    "pdfjs-dist": "^6.5.438",
     "pg": "^8.23.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -52,7 +52,7 @@ jobs:
             BASE=refs/waypost/base
           fi
           "$WP/waypost" verify --mode ci --frozen --offline --allow-bootstrap --base "$BASE" --receipt "$RUNNER_TEMP/receipt.v1.json"
-      - name: Play a guarded turn in both renderers
+      - name: Test classroom privacy and play a guarded turn in both renderers
         timeout-minutes: 10
         env:
           TIDEGROVE_AUTH_MODE: required
@@ -65,4 +65,5 @@ jobs:
           SERVER=$!
           trap 'kill "$SERVER" || true' EXIT
           curl -fsS --retry 12 --retry-delay 1 --retry-connrefused http://127.0.0.1:3365/api/auth/me > /dev/null
+          npm run check:classroom -- http://127.0.0.1:3365
           npm run check:encounter -- http://127.0.0.1:3365

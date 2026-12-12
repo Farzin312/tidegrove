@@ -175,7 +175,7 @@ export function storyPages(map: StoryMap): Record<string, string> {
       return [target];
     }).sort((a, b) => Number(a.type === "lesson") - Number(b.type === "lesson")).slice(0, 8);
     return targets.length ? `<p class="related"><span>Related</span> ${targets.map(target =>
-      `<a href="${href(target)}">${esc(target.title)}</a> <small>${esc(typeNames[target.type] ?? "Story")}</small>`).join(" · ")}</p>` : "";
+      `<a href="${href(target)}"><small>${esc(typeNames[target.type] ?? "Story")}</small>${esc(target.title)}</a>`).join("")}</p>` : "";
   };
 
   const entryHtml = (entry: Entry, type: string, kicker: string, opts: { teach?: string; extra?: string; art?: string } = {}) => {

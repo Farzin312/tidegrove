@@ -4,7 +4,7 @@ import { AnswerEntry, Workspace, type EntryProps } from "./InstrumentParts";
 
 type Mode<Name extends SignalLamps["mode"]> = Extract<SignalLamps, { mode: Name }>;
 
-function LampArt({ lit }: { lit: boolean }) {
+export function LampArt({ lit }: { lit: boolean }) {
   return <svg className="si-lamp" viewBox="0 0 44 58" data-lit={lit} aria-hidden="true">
     {lit && <path className="si-rays" d="M22 1V5M5 8l3 3M39 8l-3 3M1 28H5M39 28h4M4 46l4 -3M40 46l-4 -3" />}
     <path className="si-brass" d="M17 9Q17 4 22 4T27 9M12 15L16 9H28L32 15Z" />

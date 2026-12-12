@@ -6,7 +6,7 @@ const START = 34;
 const SPAN = 252;
 const count = (amount: number, unit: string) => `${amount} ${unit}${amount === 1 ? "" : "s"}`;
 
-function Skiff({ x }: { x: number }) {
+export function Skiff({ x }: { x: number }) {
   return <g className="si-glide" style={{ transform: `translate(${x}px, 78px)` }}>
     <g className="si-bob">
       <path className="si-hull" d="M-22 -4H22C19 7 13 10 0 10S-19 7 -22 -4Z" />

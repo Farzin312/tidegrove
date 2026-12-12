@@ -33,7 +33,7 @@ On the island, press **J** for the journal, **M** for the map or **?** for contr
 | --- | --- |
 | [Adventure](http://localhost:3000/world#starfall) | Cross nine chapters from lantern arithmetic to a programmable signal tower. Equip relics, earn designs and build a bond with your familiar. |
 | [Learning Atlas](http://localhost:3000/world#starfall/atlas) | Follow 31 illustrated stories covering 339 lessons and 4,823 trial questions. Choose an order, practise a topic or return for a scheduled review. |
-| [Story studio](http://localhost:3000/world#starfall/books) | [Write a side story](docs/10-story-studio.md) or keep a class copy. Use your own AI or [optional hosted drafts](docs/11-hosted-drafting.md). Sign in for a private shelf. |
+| [Story studio](http://localhost:3000/world#starfall/books) | [Write a side story](docs/10-story-studio.md) or keep a class copy. Import a textbook, [connect your AI via MCP](docs/12-classroom-mcp.md) or use [optional hosted drafts](docs/11-hosted-drafting.md). Sign in for a private shelf. |
 | [Study desk](http://localhost:3000/world#starfall/desk/why-electrons-dont-collapse/experiment) | Try 339 experiments and 2,651 exercises. Use a graph, test a formula, solve a linked problem or compare your explanation with a model. |
 | [Dungeons](http://localhost:3000/world#starfall/dungeons) | Try both ferry routes, three story passages and 31 realm vaults. Carry the result of one lock into the next. |
 | [Remembering Tree](http://localhost:3000/world#starfall/tree) | Revisit 348 skills, save a connection to a garden idea and trace each of 36 pears back to its source. |

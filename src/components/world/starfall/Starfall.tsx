@@ -34,6 +34,8 @@ import { RememberingTree } from "./RememberingTree";
 import { deskFromHash, DeskLink, useDesk } from "./desk/DeskLink";
 import { ExtraPractice } from "./PracticeSet";
 import { ChapterNotes, FieldNotes } from "./FieldNotes";
+import type { WalkOptions } from "./LessonWalk";
+import { rememberLesson } from "./teaching";
 import { Discoveries } from "./Discoveries";
 import { Codex } from "./Codex";
 import { initialBrowser } from "./atlas-index";
@@ -80,6 +82,10 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
     openGardener({ prompt, autoSend: true, focusedIdeaId: null });
   };
   const dialog = useRef<HTMLDialogElement>(null);
+  const canLeaveStudio = useCallback(() => !dialog.current?.querySelector('.book-studio[data-unsaved="true"]') ||
+    window.confirm("Leave Story studio? Unfinished edits and course changes you haven’t downloaded will be lost."), []);
+  const leaveAdventure = () => { if (canLeaveStudio()) onClose(); };
+  const begin = useRef<HTMLButtonElement>(null);
   const [view, setView] = useState<StarView>();
   const [spoken, setSpoken] = useState<SpokenSummary>();
   const [library, setLibrary] = useState<Lesson[]>([]);
@@ -190,13 +196,17 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
     const sync = (event: HashChangeEvent) => {
       const hash = new URL(event.newURL).hash;
       if (!/^#starfall(?:\/|$)/.test(hash)) return;
+      if (pageFromHash(hash) !== "Books" && !canLeaveStudio()) {
+        window.history.replaceState(window.history.state, "", "#starfall/books");
+        return;
+      }
       syncDesk(hash);
       setBranch(undefined);
       setPage(pageFromHash(hash));
     };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
-  }, [syncDesk]);
+  }, [syncDesk, canLeaveStudio]);
   useEffect(() => { if (!desk.id) setStretch(""); }, [desk.id]);
   const exercise = library.find(item => item.id === desk.id);
   const battle = page === "Story" && !desk.id ? view?.battle : null;
@@ -231,6 +241,7 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
     setPage("Tree");
   }
   function navigate(next: Page) {
+    if (next !== "Books" && !canLeaveStudio()) return;
     desk.dismiss();
     if (view?.battle && view.battle.status !== "playing" && !view.battle.drill?.resume && next !== "Story") {
       void act({ action: "leave" }).then(ok => { if (ok) setPage(next); });
@@ -273,6 +284,16 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
   const title = (id: string) => (profile && (shoreFor(id, profile.skills)?.title ?? storyFor(id, profile)?.title)) ?? library.find(item => item.id === id)?.title ?? id;
   const locked = busy || !!view?.battle;
   const practice = locked ? undefined : (topic: string) => void act({ action: "start", topic, timed: false, practice: true, setSize: 3, pace: "foundation" });
+  // A first visit opens with the lesson. Every quest and practice button stays in place beneath it.
+  const lessonWalk: WalkOptions = {
+    fresh: !skill?.attempts, start: "explore", speaker,
+    onReady: () => begin.current?.focus(),
+    practice: practice && (() => practice(topic)),
+  };
+  const accept = (quiet: boolean) => {
+    rememberLesson(topic);
+    void act(quiet ? { action: "start", topic, pace, timed: false, practice: true } : { action: "start", topic, pace, timed });
+  };
   const active = desk.id || (battle?.drill ? "Practice" : battle ? "Trial" : page);
   useEffect(() => {
     const hash = desk.id ? "#starfall/desk/" + desk.id.slice(6) + (desk.lab ? "/experiment" : "") : "#starfall" + (page === "Story" ? "" : "/" + page.toLowerCase());
@@ -282,9 +303,9 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
   useEffect(() => { dialog.current?.scrollTo(0, 0); }, [active, topic, battle?.turn, battle?.status, hasResult]);
 
   return (
-    <dialog ref={dialog} className="starfall" aria-label="Starfall adventure" onCancel={event => { event.preventDefault(); if (desk.id) desk.close(); else onClose(); }}>
+    <dialog ref={dialog} className="starfall" aria-label="Starfall adventure" onCancel={event => { event.preventDefault(); if (desk.id) desk.close(); else leaveAdventure(); }}>
       <div className="sf-mast" data-combat={!!battle && !battle.practice}>
-      {(!battle || battle.practice) && <AdventureMenu page={desk.id ? "Atlas" : page} onChange={navigate} onClose={onClose} busy={busy} profile={profile} saved={view?.battle} />}
+      {(!battle || battle.practice) && <AdventureMenu page={desk.id ? "Atlas" : page} onChange={navigate} onClose={leaveAdventure} busy={busy} profile={profile} saved={view?.battle} />}
       <PierMusic battle={battle} studying={!!desk.id || page === "Atlas" || page === "Tree"} topic={desk.id || topic} page={desk.id ? "atlas" : page.toLowerCase()} complete={complete} pairedMood={page === "Duels" ? duelMood : teamMood} />
       </div>
       {!battle && view?.battle && <div className="sf-parked">
@@ -347,8 +368,8 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
                   {!!skill?.wins && story && !preview && <details><summary>{"keepsake" in story ? story.keepsake : "What happened next"}</summary><p>{story.outcome}</p>{topic === "keeper" && <p>{pierEnding(profile, wayfarer.origin)}</p>}</details>}
                   <Foundations key={"prep-" + topic} topic={topic} library={library} view={view} busy={busy}
                     save={topics => act({ action: "plan", topics })} />
-                  {chapter ? <ChapterNotes key={topic + pace} topic={topic} label={chapter.skill} level={pace === "adaptive" ? skill?.lastLevel : pace} />
-                    : lesson && <FieldNotes key={lesson.id} lesson={lesson} />}
+                  {chapter ? <ChapterNotes key={topic} topic={topic} label={chapter.skill} level={pace === "adaptive" ? skill?.lastLevel : pace} {...lessonWalk} />
+                    : lesson && <FieldNotes key={lesson.id} lesson={lesson} {...lessonWalk} />}
                   {lesson && <div className="sf-row">
                     <DeskLink access={desk.access} topic={lesson.id} />
                     <button type="button" className="sf-link" disabled={busy}
@@ -360,10 +381,10 @@ export function Starfall({ wayfarer, canUseAstrolabe, carry, questGiver, treeFoc
                     ? "Choose a spell, then set the lantern count to power it. Quiet practice earns the same light."
                     : "Break three seals. Count the seats, recall the lamps, then set the ticket machine."}</small>}
                   <div className="sf-row">
-                    <button className="sf-primary" disabled={busy || (!chapter && !lesson?.count)} onClick={() => act({ action: "start", topic, pace, timed })}>
+                    <button ref={begin} className="sf-primary" disabled={busy || (!chapter && !lesson?.count)} onClick={() => accept(false)}>
                       {skill?.wins ? plan?.scheduled ? "Review · Up to 25 XP" : "Replay quest" : preview ? "Enter battle" : "Accept quest"}
                     </button>
-                    <button className="sf-btn" disabled={busy} onClick={() => act({ action: "start", topic, pace, timed: false, practice: true })}>Practice without combat</button>
+                    <button className="sf-btn" disabled={busy} onClick={() => accept(true)}>Practice without combat</button>
                   </div>
                   <ExtraPractice key={"set-" + topic + pace} topic={topic} pace={pace} busy={busy} act={act} />
                   <ReviewPlan topic={topic} view={view} busy={busy} act={act} pace={pace} setPace={setPace} timed={timed} setTimed={setTimed} />

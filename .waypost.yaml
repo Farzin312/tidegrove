@@ -245,6 +245,14 @@ skills:
           - scripts/export-atlas*.mjs
           - scripts/atlas-*.mjs
           - scripts/story-map*.ts
+          - scripts/check-classroom.mjs
+          - src/mcp/classroom*.ts
+          - src/contracts/lesson-walk.ts
+          - src/contracts/story-brief.ts
+          - src/components/world/starfall/Lesson*.tsx
+          - src/components/world/starfall/Explore.tsx
+          - src/components/world/starfall/explorations.ts
+          - src/components/world/starfall/teaching.*
           - src/components/world/starfall/books/**
           - src/components/world/starfall/PracticeBreak.tsx
           - src/components/world/starfall/Foundations.tsx

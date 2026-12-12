@@ -6,11 +6,13 @@ import { prepareGoal, steppingStone } from "@/contracts/study-links";
 import { FieldNotes, ChapterNotes } from "../FieldNotes";
 import { StoryPlate, StorySignature } from "../StoryPlate";
 
-export function ReadBook({ book, library, initial, answer, close, busy, preview }: {
+export function ReadBook({ book, library, initial, answer, close, busy, preview, repeat = false }: {
+  repeat?: boolean;
   book: Book; library: Lesson[]; initial: number; busy: boolean; preview?: boolean;
   answer: (choice: number) => Promise<boolean>; close: () => void;
 }) {
   const [index, setIndex] = useState(initial);
+  const [recall, fromMemory] = useState(false);
   const [choice, select] = useState<number>();
   const [hint, showHint] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -48,7 +50,16 @@ export function ReadBook({ book, library, initial, answer, close, busy, preview 
           <button className="sf-primary" onClick={close}>{preview ? "Finish playtest" : "Keep on my shelf"}</button>
         </> : <>
           <p className="sf-quote">“{scene.story}”</p>
-          <p>{scene.lesson}</p>
+          {repeat && <label className="sf-check">
+            <input type="checkbox" checked={recall} onChange={e => fromMemory(e.target.checked)} />
+            Try this story from memory
+          </label>}
+          {recall && !checked ? <details><summary>Remind me how</summary><p>{scene.lesson}</p></details> : <p>{scene.lesson}</p>}
+          {index > 0 && <details><summary>How we got here</summary>
+            <p>{book.scenes[index - 1].story}</p>
+            <p>{book.scenes[index - 1].explanation}</p>
+          </details>}
+          {scene.topic && <ReadingHelp topic={scene.topic} library={library} />}
           <h3>{scene.question}</h3>
           <div className="sf-sequence" role="group" data-missed={checked && !correct} aria-label="Choose one answer">
             {scene.choices.map((text, i) => <button className="sf-btn" disabled={busy || checked} key={i}
@@ -71,7 +82,6 @@ export function ReadBook({ book, library, initial, answer, close, busy, preview 
               select(undefined); showHint(false); setChecked(false);
             }}>{correct ? index === book.scenes.length - 1 ? "Read the ending" : "Next scene" : "Try again"}</button>
           </div>}
-          {scene.topic && <ReadingHelp topic={scene.topic} library={library} />}
         </>}
       </div>
     </div>
@@ -86,7 +96,7 @@ function ReadingHelp({ topic, library }: { topic: string; library: Lesson[] }) {
   const earlier = topic.startsWith("atlas:") && route.length > 1 ? route[0] : before?.id;
   return <details>
     <summary>Explore this skill</summary>
-    {[earlier, topic].map(id => {
+    {Array.from(new Set([earlier, topic])).map(id => {
       const lesson = library.find(item => item.id === id);
       const chapter = CHAPTERS.find(item => item.id === id);
       if (!lesson && !chapter) return null;

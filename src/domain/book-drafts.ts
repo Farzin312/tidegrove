@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { CHAPTERS } from "@/contracts/starfall";
-import { bookPrompt, bookSchema, type Book } from "@/contracts/storybook";
+import { declinedBrief, insufficientSource, storyBriefSchema, storyPrompt, type StoryBrief } from "@/contracts/story-brief";
+import { bookSchema, type Book } from "@/contracts/storybook";
 import {
   availableDraftCredits, discardDraft, lastDraft,
   commitDraftCredit,
@@ -13,11 +14,16 @@ import { atlasLessons } from "./atlas-library";
 import { LOCAL_OWNER_USER_ID } from "./auth-service";
 import { DomainError } from "./base";
 
-const draftRequest = z.object({
-  requestId: z.string().uuid().optional(),
-  goal: z.string().min(1).max(140)
-    .refine((goal) => goal.trim().length > 0 && !/[\p{Cc}\p{Cf}<>]|(?:https?:|www\.|@)/iu.test(goal))
-    .transform((goal) => goal.trim()),
+const draftRequest = storyBriefSchema.extend({ requestId: z.string().uuid().optional() });
+
+// Operator attestations are bound to a specific provider and model release.
+const approval = z.object({
+  provider: z.string(),
+  model: z.string(),
+  context: z.number().int().min(32768),
+  output: z.number().int().min(4000),
+  json: z.literal(true),
+  reviewed: z.literal(true),
 }).strict();
 
 const validTopics = new Set([
@@ -45,6 +51,8 @@ function draftConfig(userId: string): DraftConfig | null {
   try {
     const base = new URL(STARFALL_DRAFTS_BASE_URL);
     if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) return null;
+    const approved = approval.parse(JSON.parse(process.env.STARFALL_DRAFTS_APPROVAL ?? "null"));
+    if (approved.provider !== base.href.replace(/\/+$/, "") || approved.model !== model) return null;
     const allowances: unknown = JSON.parse(STARFALL_DRAFTS_CREDITS);
     if (!allowances || typeof allowances !== "object" || Array.isArray(allowances) || !Object.hasOwn(allowances, userId)) return null;
     const allowance = (allowances as Record<string, unknown>)[userId];
@@ -55,7 +63,7 @@ function draftConfig(userId: string): DraftConfig | null {
   }
 }
 
-async function generateBook(config: DraftConfig, goal: string): Promise<Book> {
+async function generateBook(config: DraftConfig, brief: StoryBrief): Promise<Book> {
   try {
     const signal = AbortSignal.timeout(20_000);
     const response = await fetch(config.endpoint, {
@@ -68,7 +76,7 @@ async function generateBook(config: DraftConfig, goal: string): Promise<Book> {
         temperature: 0.3,
         max_tokens: 4000,
         response_format: { type: "json_object" },
-        messages: [{ role: "user", content: bookPrompt(goal) }],
+        messages: [{ role: "user", content: storyPrompt(brief) }],
       }),
     });
     if (!response.ok) {
@@ -78,11 +86,14 @@ async function generateBook(config: DraftConfig, goal: string): Promise<Book> {
     const payload = await response.json() as { choices?: Array<{ message?: { content?: unknown } }> };
     const content = payload?.choices?.[0]?.message?.content;
     if (typeof content !== "string") throw new Error("Missing draft content.");
-    const book = bookSchema.parse(JSON.parse(content));
+    const raw: unknown = JSON.parse(content);
+    if (declinedBrief(raw)) throw new DomainError("INSUFFICIENT_SOURCE", 422, insufficientSource);
+    const book = bookSchema.parse(raw);
     if (!book.scenes.every(({ topic }) => validTopics.has(topic))) throw new Error("Unknown draft topic.");
     signal.throwIfAborted();
     return book;
-  } catch {
+  } catch (error) {
+    if (error instanceof DomainError) throw error;
     throw new DomainError("DRAFT_FAILED", 502, "The drafting provider could not return a valid storybook.");
   }
 }
@@ -97,7 +108,7 @@ export async function createBookDraft(
 ): Promise<{ book: Book; credits: number }> {
   const request = draftRequest.safeParse(input);
   if (!request.success) {
-    throw new DomainError("INVALID_DRAFT_GOAL", 400, "Enter a learning goal in 1–140 characters. Leave out links, email addresses and markup.");
+    throw new DomainError("INVALID_DRAFT_GOAL", 400, "Check the goal, guide and audience. Limit directions to 600 characters and the excerpt to 6,000.");
   }
   const config = draftConfig(userId);
   if (!config) throw new DomainError("DRAFT_UNAVAILABLE", 503, "Managed drafting is unavailable for this account.");
@@ -112,7 +123,9 @@ export async function createBookDraft(
     throw new DomainError("DRAFT_CREDIT_UNAVAILABLE", 409, "Check your latest draft. A request is in progress or you’ve reached your drafting limit.");
   }
   try {
-    const book = await generateBook(config, request.data.goal);
+    const brief = { ...request.data };
+    delete brief.requestId;
+    const book = await generateBook(config, brief);
     const used = await commitDraftCredit(db, userId, id, book);
     if (used === null) throw new DomainError("DRAFT_EXPIRED", 409, "The draft reservation expired. Try again.");
     return { book, credits: Math.max(0, config.allowance - used) };

@@ -18,6 +18,8 @@ Select **Keep a copy** beside *The garden that opens at midnight*, then **Play**
 | Rain vault | Put a third of the pots in the shade. | Four stay there. Eight still need moving. |
 | Root Cottage | Take two pots per ferry trip. | Four trips get the remaining pots to the feast. |
 
+On a replay, choose **Try this story from memory** to fold the examples. **Remind me how** brings any one back. Use **How we got here** to revisit the last decision.
+
 Afterwards, try a change aloud. If the boat held four pots, how many trips would it take? Ask which part of the original plan still works. A learner who can explain why the eight stays the same is ready to try a new arrangement.
 
 ## Write and test your own
@@ -38,10 +40,22 @@ Open the book’s **Share** menu and select **Create class code**. Give the code
 - Anyone with the code can obtain the full story and answers, including at preview. Use this for practice. Keep exam content, student names, grades, contact details and other private information out of books.
 - Authors receive no reader list, scores or answer history. There is no public listing, chat or automatic moderation. Preview work from people you trust. Follow your school’s privacy and age policies and sign out on shared devices.
 
+## Teach a chapter or build a course
+
+Choose **Teacher’s desk**. You can write from a goal alone, paste a chapter, or open an entire book you have permission to use. Leave out private information. On a shared device, close the studio and sign out when you finish.
+
+1. Open a UTF-8 text or Markdown file (up to 8 MiB) or an unlocked PDF (up to 64 MiB and 1,500 pages). Extraction runs on this device for up to two minutes. Text is limited to four million UTF-16 units and 2,000 sections. PDFs need selectable text. Check any listed missing pages and compare formulas, columns and diagrams against the original. Use OCR separately for scans.
+2. Choose a section. The reader looks for headings, joins short adjacent pages and breaks long passages into excerpts of at most 6,000 UTF-16 units. Check the selection, remove names and shorten it to one teachable idea. Skip an index or title page. You can restore skipped sections later.
+3. Pick a guide and describe what the learner already knows. For a chapter on ratios, ask Pip to save a batch of nectar. Let a learner vary the mix before asking them to scale up the recipe. On the next stretch, **Include the last ending** can bring the same moths back to a new place. Check the wording before sending.
+4. Write the story yourself or use a draft. In the editor, compare the story against **Check the source**. Playtest and check every answer. **Keep in course only** updates this section on the device and advances to the next unfinished section. **Save to my shelf** also saves a separate playable story to your account.
+5. Use **Download course and answers** before you leave. Keep this teacher file private. It contains the reviewed books, answer keys, skipped positions and a fingerprint of the source. It excludes the original file, excerpt edits and prompts. Anything written into a story is part of that story. Reopen the same source, then select **Resume from a saved course**. Load and redact original excerpts again when needed.
+
+Each story has its own code. Share one reviewed story at a time from the 24-book shelf. The course file stays with the teacher. There is no automatic class-wide assignment, grading or conversion of a whole book at once.
+
 ## Use AI if it helps
 
-Choose **Import a story or use AI**. Enter a short learning goal without personal information. Copy the instructions to an AI tool your school permits. Paste its JSON response into **Story JSON** and select **Review in editor**. The same box accepts exported books. Keep API keys out of the editor.
+Choose **Teacher’s desk**. Enter a short learning goal without personal information. Choose **Use my own AI** and copy the brief into a school-approved client, or [connect the two classroom MCP tools](12-classroom-mcp.md). Paste its JSON response into **Story JSON** and select **Review in editor**. The same box accepts exported books. Keep API keys out of the editor.
 
-If your operator provides credits, you can also request a hosted draft. The game sends your goal and the writing instructions to the configured provider. A valid draft uses one credit. If you leave or lose the connection, check **Last hosted draft** before spending another. It holds the most recent generated version, without your later edits. Save a reviewed copy to keep it. **Forget this draft** clears that recovery copy.
+If your operator provides credits, you can also request a hosted draft. Review the exact brief before sending it. The configured provider receives your goal, teaching preferences, writing instructions and selected edited excerpt when supplied. A valid draft uses one credit. If you leave or lose the connection, check **Last hosted draft** before spending another. It holds the most recent generated version, without your later edits. Save a reviewed copy to keep it. **Forget this draft** clears that recovery copy.
 
 The game checks the format. A person still needs to check the facts, answers, language and age suitability. See [operator instructions](11-hosted-drafting.md) or return to the [handbook](README.md).

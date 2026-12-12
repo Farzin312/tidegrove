@@ -16,6 +16,7 @@ Open `/world` and choose the golden key, or open **Journal → Play → Adventur
 | Connect an assistant, practise aloud or review its permissions | [Garden Gate and privacy](06-ai-agents-mcp-and-privacy.md) |
 | Follow the nine chapters or choose my own lessons | [Adventure and the Learning Atlas](07-starfall.md) |
 | Explore an experiment, test a formula or earn a desk seal | [Study desk](07-starfall.md#at-the-study-desk) |
+| Connect a teacher’s AI without granting game access | [Classroom MCP](12-classroom-mcp.md) |
 | Write, keep or join a class story | [Story studio](10-story-studio.md) |
 | Recover an unsynced thought | [Meadow pouch](05-rooms-and-features-guide.md#when-the-connection-drops) |
 | Open a vault, grow a pear or invite a guest to tea | [Dungeons](07-starfall.md#dungeons-and-the-skiff-chest) and [the tree](07-starfall.md#from-a-leaf-to-a-place-at-the-table) |

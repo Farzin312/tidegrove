@@ -159,7 +159,7 @@ export function StudyDesk({ lesson, stretch, lab, setLab, back, close, onRecord,
             </ul>
           </div>}
           <div className="desk-links">
-            <FieldNotes lesson={lesson} />
+            <FieldNotes lesson={lesson} explore={false} />
             {quest && <button className="sf-link" type="button" onClick={quest} aria-label="Go to this quest">
               <span className="desk-long">Go to this quest</span><span className="desk-short">Quest →</span>
             </button>}

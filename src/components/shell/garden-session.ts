@@ -9,6 +9,10 @@ export type Session = {
 const change = "tidegrove:account-changed";
 let binding: Promise<{ viewer: string; session: Session }> | undefined;
 let expired = false;
+let scope: string | undefined;
+
+/** Opaque login marker for per-tab interface preferences. */
+export function viewerScope() { return expired ? undefined : scope; }
 
 function lock() {
   expired = true;
@@ -29,7 +33,7 @@ async function readViewer() {
 }
 
 export function pageViewer() {
-  binding ??= readViewer().catch(error => { binding = undefined; throw error; });
+  binding ??= readViewer().then(result => { scope = result.viewer; return result; }).catch(error => { binding = undefined; throw error; });
   return binding;
 }
 

@@ -63,12 +63,19 @@ ol.chapters,ol.parts,ol.realm-list{list-style:none;margin:0;padding:0}
 .part-head h1{font-size:clamp(1.8rem,5vw,2.5rem);margin:.25rem 0 .5rem}
 .part-head h1::after{content:"";display:block;width:4rem;height:2px;background:var(--color-wax);margin:.6rem auto 0}
 .part-head p:not(.kicker){margin:0;color:var(--color-ink-soft);font-style:italic}
-.entry{display:grid;gap:.4rem 2rem;background:var(--color-surface);border:1px solid var(--color-line);padding:1.2rem;margin:0 auto 1.4rem;max-width:62rem;scroll-margin-top:4.5rem}
+.entry{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.4rem 2rem;background:var(--color-surface);border:1px solid var(--color-line);padding:1.2rem;margin:0 auto 1.4rem;max-width:62rem;scroll-margin-top:4.5rem}
 @media (min-width:820px){.entry{grid-template-columns:minmax(0,1fr) 19rem;padding:1.6rem 1.8rem}.entry>header{grid-column:1}.entry>.art{grid-column:2;grid-row:1/span 2}.entry>.body{grid-column:1}.entry.bare{grid-template-columns:minmax(0,1fr)}}
 .entry h1,.entry h2{font-size:clamp(1.35rem,4vw,1.75rem);margin:.2rem 0 .3rem}
 .cast,.opens,.teach,.related,.aside{font:.85rem/1.5 var(--sans);color:var(--color-ink-soft);margin:.25rem 0}
 .cast span,.opens span,.teach span,.related span,.aside span,.win span{font-weight:600;text-transform:uppercase;letter-spacing:.1em;font-size:.85rem;color:var(--color-wax);margin-right:.35rem}
-.related small{color:var(--color-ink-soft);font-size:.85rem}
+.related{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem 1.2rem}
+.entry>*,.related,.related a{min-width:0;overflow-wrap:anywhere}
+@media(min-width:600px){.related{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.related span{grid-column:1/-1}
+.related a{display:block;min-height:44px;padding:.32rem 0;border-top:1px dotted var(--color-line);text-decoration:none;font:1rem/1.3 var(--serif)}
+.related a:hover,.related a:focus-visible{text-decoration:underline}
+.related small{display:block;font:.85rem/1.4 var(--sans);color:var(--color-ink-soft)}
+.aside a,.opens a{display:inline-flex;align-items:center;max-width:100%;min-height:44px}
 .art{margin:0}.art img{width:100%;aspect-ratio:3/2;object-fit:cover;border:1px solid var(--color-line);background:var(--color-bg)}
 .art.square img{aspect-ratio:1;max-width:11rem;margin:0 auto}
 .triptych{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}.triptych img{aspect-ratio:1}

@@ -19,7 +19,7 @@ it("links game requests and logs without reflecting student work, identifiers or
   const success = await good(send("share"));
   const unknown = await good(send("PRIVATE"));
   const failed = await bad(send("PRIVATE"));
-  const oversized = await bad(send("x".repeat(2500)));
+  const oversized = await bad(send("x".repeat(24576)));
   expect([success.status, unknown.status, failed.status, oversized.status]).toEqual([200, 200, 500, 413]);
   expect(await failed.text()).not.toContain("PRIVATE");
   expect(logs).toHaveLength(4);

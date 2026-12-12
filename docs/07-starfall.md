@@ -18,11 +18,16 @@ Press **J** for the journal or **M** for the map. In Adventure, open the menu be
 | Dungeons | Apply several skills to one problem | `/world#starfall/dungeons` |
 | Together | Invite a partner to solve a mission | `/world#starfall/together` |
 | Duels | Challenge a friend on a shared clock | `/world#starfall/duels` |
+| Story studio | [Turn a lesson into a side story](10-story-studio.md) or play a class copy | `/world#starfall/books` |
 | Gear & badges | Compare relics, check your familiar’s bond and see your designs | `/world#starfall/gear` |
 
 ## The first crossing
 
-Choose a portrait when you register, or open **Journal → Play → Wayfarer** at any time. Your origin changes why you come to the pier and what the reunion means to you. Try **Learn first** for a worked example. Use the objects on the board, type an answer, or ask your familiar for a clue.
+Choose a portrait when you register, or open **Journal → Play → Wayfarer** at any time. Your origin changes why you come to the pier and what the reunion means to you. At the pier, light one more lantern. Watch the lit count rise and the dark count fall. What stayed the same? Try changing the number on the pier instead.
+
+**Learn first** opens on a first visit. Choose **Explore** to change a scene or compare two ideas. **Why** explains what happened. **Example** lets you predict a step and watch it unfold. **Your turn** leaves you the last step, with clues or a full walkthrough. These experiments and predictions give no XP or marks.
+
+Skip ahead whenever you’re ready. A skipped lesson stays folded for this login in the current tab. Attempted skills also stay folded on return. Open it again whenever you want, or choose **See how it works** in an untimed turn without leaving your answer. An optional set of three gentle problems gives you room to practise.
 
 | Chapter | Your task |
 | --- | --- |

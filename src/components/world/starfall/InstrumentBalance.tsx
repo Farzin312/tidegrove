@@ -22,7 +22,7 @@ const Token = ({ stone }: { stone?: boolean }) => <svg className="si-token" view
 </svg>;
 
 /** Pouches at the bottom, then ten-stones, then single stones. Lilies float above. */
-function Hoard({ load }: { load: Pan }) {
+export function Hoard({ load }: { load: Pan }) {
   const stones = Math.max(0, load.stones);
   const items = [
     ...Array.from({ length: load.pouches }, () => ({ kind: "pouch", width: 23, height: 21 })),

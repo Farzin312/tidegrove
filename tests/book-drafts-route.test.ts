@@ -5,6 +5,7 @@ import { VIEWER_CHANGED, VIEWER_HEADER } from "@/contracts/garden-session";
 import { LOCAL_OWNER_USER_ID, registerAccount } from "@/domain/auth-service";
 import { resetDbForTests } from "@/storage/db";
 
+const approved = { provider: "https://provider.test/v1", model: "draft-test-model", context: 32768, output: 4000, json: true, reviewed: true };
 const goal = "Learn how a bridge carries a load";
 const scene: Book["scenes"][number] = {
   guide: "pip",
@@ -66,6 +67,7 @@ beforeEach(async () => {
   vi.stubEnv("TIDEGROVE_BETA_KEY", undefined);
   vi.stubEnv("STARFALL_DRAFTS_ENABLED", "1");
   vi.stubEnv("STARFALL_DRAFTS_BASE_URL", "https://provider.test/v1/");
+  vi.stubEnv("STARFALL_DRAFTS_APPROVAL", JSON.stringify(approved));
   vi.stubEnv("STARFALL_DRAFTS_MODEL", "draft-test-model");
   vi.stubEnv("STARFALL_DRAFTS_API_KEY", "draft-test-key");
   provider.mockReset().mockImplementation(async () => providerReply());
@@ -242,4 +244,41 @@ it("recovers a paid draft after a lost response, without spending a second credi
   expect((await post({ goal, requestId })).status).toBe(409);
   expect(provider).toHaveBeenCalledTimes(1);
   expect((await GET(request("GET", owner.sessionToken, undefined, { [VIEWER_HEADER]: "old" }))).status).toBe(412);
+});
+
+it("requires an exact operator-reviewed provider and model with sufficient context and JSON output", async () => {
+  for (const change of [{ context: 32767 }, { reviewed: false }, { json: false }, { output: 3999 },
+    { provider: "https://other.test/v1" }, { model: "other-model" }]) {
+    vi.stubEnv("STARFALL_DRAFTS_APPROVAL", JSON.stringify({ ...approved, ...change }));
+    expect(await balance()).toEqual({ credits: 0 });
+    expect((await post()).status).toBe(503);
+  }
+  vi.stubEnv("STARFALL_DRAFTS_APPROVAL", undefined);
+  expect((await post()).status).toBe(503);
+  expect(provider).not.toHaveBeenCalled();
+});
+
+it("sends only the selected brief, and never puts source text in the recovery copy", async () => {
+  const excerpt = "Local teaching text. ".repeat(250);
+  const brief = { goal, guide: "pip", audience: "Year five", section: "Bridges", instructions: "Continue the ferry journey.", excerpt };
+  for (const bad of [{ excerpt: "x".repeat(6001) }, { guide: "unknown" }, { instructions: "x".repeat(601) }, { file: "private" }]) {
+    expect((await post({ ...brief, ...bad })).status).toBe(400);
+  }
+  expect(provider).not.toHaveBeenCalled();
+  const requestId = crypto.randomUUID();
+  expect((await post({ ...brief, requestId })).status).toBe(200);
+  const payload = JSON.parse(String(provider.mock.calls[0][1]?.body));
+  expect(payload.messages[0].content).toContain(excerpt.trim());
+  expect(payload.messages[0].content).not.toContain(requestId);
+  const result = await GET(new Request("https://starfall.test/api/starfall/drafts?recovery=1", {
+    headers: { cookie: "tidegrove_session=" + owner.sessionToken, "x-idea-branch-ui": "1" },
+  }));
+  expect(await result.json()).toEqual({ latest: { book, requestId } });
+});
+
+it("reports insufficient source material without spending a credit", async () => {
+  provider.mockResolvedValueOnce(providerReply({}));
+  const response = await post({ goal, excerpt: "A different subject." });
+  expect(response.status).toBe(422);
+  expect(await balance()).toEqual({ credits: 1 });
 });

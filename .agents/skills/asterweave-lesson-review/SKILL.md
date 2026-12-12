@@ -28,6 +28,12 @@ description: Check Asterweave problems, answers, hints, worked examples, pacing 
 - For graded trials, inspect the response before submission. It must omit keys, future items, solution traces and other players’ answers. Use synthetic accounts and data.
 - Story Studio books are take-home material. Preview and export intentionally include answers. Check independent copies, revocation, bookmarks and separation from campaign rewards. Solve generated questions yourself and verify that a learner can reach each answer from the scene. Exercise hosted drafts with a mocked provider, including stale sessions, duplicate requests, lost responses, credit limits and recovery on the right account.
 
+## Explore and return
+
+- Play a first visit, skip, voluntary explanation, independent practice and return. Check which story detail the learner changes by moving a control. Check boundary values and make sure the scene, units and explanation still agree. Keep old foundations reachable. Look for an unnecessary repeated introduction, an unrelated second problem or a story that ends the same way regardless of what the learner did.
+- Run `npm run check:classroom -- http://127.0.0.1:PORT` on the same isolated setup as the scene review. Verify local PDF reading, missing pages, removed names staying out of prompts, skipped sections, independent playtest, closing and reopening the course. Check the teacher file against the source. Confirm that a class story never enters campaign or public editions.
+- Exercise classroom MCP separately from garden access. Check that it offers only briefing and validation. Test unsupported material, disallowed models, private errors and a wrong answer that still passes schema validation. Require human review of facts, hints, character continuity and consequences before sharing.
+
 ## Read the screen
 
 Apply the local visual skill for UI work. Check phone, tablet, split view and desktop with long text and enlarged type. Try keyboard and touch. Check a miss, a corrected step, a successful review and the next exercise. Keep the prompt, relevant units and next action easy to find. Offer working once on demand, avoid repeated banners, and keep feedback understandable without colour.

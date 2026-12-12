@@ -61,7 +61,7 @@ export function gameRoute(area: Area, endpoint: Endpoint) {
     let response: Response;
     try {
       response = await endpoint(req, async () => {
-        const data = await readJson(req, area === "drafts" ? 2048 : 65536);
+        const data = await readJson(req, area === "drafts" ? 24576 : 65536);
         if (area === "drafts") operation = "draft";
         else if (data && typeof data === "object" && "action" in data &&
           typeof data.action === "string" && operations.has(data.action)) operation = data.action;
